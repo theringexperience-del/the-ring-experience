@@ -17,3 +17,5 @@ November baseline: 174 organic clicks / 2,690 impressions; 144 mobile clicks; we
 
 ## Outstanding
 Cloudflare/GBP/GA4 account changes, production delivery test, Ring Studio Manager integration, persistent server idempotency (requires transactional storage), verified photo assets, actual bookings and lead data, mobile browser and performance measurements.
+
+- Attribution is stored only after analytics consent; unknown sources are expected for declined consent. Disable GA4 enhanced outbound/form tracking if it could collect personal data from any remaining pages, and inspect DebugView. Design and booking WhatsApp drafts use explicit button actions instead of tracked outbound links.

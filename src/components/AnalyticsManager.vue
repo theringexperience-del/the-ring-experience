@@ -42,9 +42,11 @@ const handleConsentChange = (event) => {
   if (consent === 'accepted') {
     window[GA_DISABLE_FLAG] = false
     loadAnalytics()
+    rememberSource()
     return
   }
 
+  try { sessionStorage.removeItem("tre_lead_source") } catch {}
   if (GA_ID) {
     window[GA_DISABLE_FLAG] = true
   }
