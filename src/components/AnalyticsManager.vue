@@ -7,6 +7,8 @@ import {
   hasAnalyticsConsent,
 } from '../utils/consentState'
 
+import { trackEvent, rememberSource } from '../utils/growthTracking.js'
+function trackClick(event){const link=event.target?.closest?.('a[href]');if(!link)return;const href=link.getAttribute('href')||'';if(/wa\.me|api\.whatsapp\.com|whatsapp:\/\//i.test(href))trackEvent('whatsapp_click');else if(href.startsWith('tel:'))trackEvent('phone_click');else if(/maps\.google|google\.[^/]+\/maps|maps\.app\.goo\.gl/i.test(href))trackEvent('directions_click');else if(href.includes('/bookexperience')&&href.includes('package='))trackEvent('select_package')}
 const GA_ID = import.meta.env.VITE_GA_MEASUREMENT_ID
 const GA_DISABLE_FLAG = `ga-disable-${GA_ID}`
 const GA_SCRIPT_ID = 'tre-ga-script'
@@ -40,9 +42,11 @@ const handleConsentChange = (event) => {
   if (consent === 'accepted') {
     window[GA_DISABLE_FLAG] = false
     loadAnalytics()
+    rememberSource()
     return
   }
 
+  try { sessionStorage.removeItem("tre_lead_source") } catch {}
   if (GA_ID) {
     window[GA_DISABLE_FLAG] = true
   }
@@ -54,10 +58,13 @@ onMounted(() => {
   }
 
   handleConsentChange()
+  rememberSource()
+  document.addEventListener('click',trackClick)
   window.addEventListener(COOKIE_CONSENT_EVENT, handleConsentChange)
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('click',trackClick)
   window.removeEventListener(COOKIE_CONSENT_EVENT, handleConsentChange)
 })
 </script>

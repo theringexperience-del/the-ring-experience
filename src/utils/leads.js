@@ -29,6 +29,7 @@ export async function submitLead(payload) {
     return withTimeout(
         request.then((response) => {
             if (!response.ok) throw new Error('Lead API failed');
+            return response.json().then(result => { if (result?.ok !== true) throw new Error('Lead not accepted'); });
         }),
         15000
     );

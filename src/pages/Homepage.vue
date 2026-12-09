@@ -13,17 +13,18 @@
                     <h1 class="hero-heading font-display font-medium text-(--color-lightbeige)">
                         Make Your Own Ring in Negombo, Sri Lanka
                     </h1>
-                    <p class="mt-3 font-display text-xl italic text-[#F1E8DC] sm:text-2xl">{{ heroContent.headline }}</p>
+                    <p class="mt-3 font-display text-xl italic text-[#F1E8DC] sm:text-2xl">Make a ring. Keep a memory forever.</p>
                     <p class="mt-4 max-w-lg text-base leading-relaxed text-[#F1E8DC] sm:mt-6 sm:text-lg">
-                        {{ heroContent.subheadline }}
+                        Create a personal ring with a local jeweller in our private Negombo studio. No experience needed.
                     </p>
 
+                    <p v-if="homepagePackages[0]?.tag" class="mt-3 text-sm font-semibold text-[#F1E8DC]">From {{ homepagePackages[0].tag.split(" · ")[0] }}</p>
                     <div class="mt-5 flex w-full flex-col gap-2 sm:mt-8 sm:w-auto sm:flex-row sm:gap-3">
-                        <router-link :to="heroContent.buttonLink">
-                            <Button as="span" class="w-full min-w-[11rem]">{{ heroContent.buttonLabel }}</Button>
+                        <router-link to="/bookexperience">
+                            <Button as="span" class="w-full min-w-[11rem]">Check availability</Button>
                         </router-link>
-                        <router-link :to="heroContent.secondaryButtonLink">
-                            <Button as="span" class="hero-secondary w-full min-w-[11rem]" variant="navLight">{{ heroContent.secondaryButtonLabel }}</Button>
+                        <router-link to="/ouroffers">
+                            <Button as="span" class="hero-secondary w-full min-w-[11rem]" variant="navLight">Explore workshops</Button>
                         </router-link>
                     </div>
                     <div class="hero-google mt-4 inline-flex max-w-full items-center overflow-hidden divide-x divide-white/25 rounded-full border border-white/50 bg-[#271D17]/80 text-xs text-white backdrop-blur-sm sm:mt-7 sm:bg-black/15 sm:text-sm">
@@ -39,6 +40,38 @@
                 <p v-for="(step,index) in cmsHomepageContent.atAGlance" :key="index" class="py-4 text-center text-xs uppercase tracking-[.16em] sm:px-4"><span class="font-display text-xl italic normal-case tracking-normal">0{{ index+1 }}</span> &nbsp; {{ step }}</p>
             </div>
         </div>
+        <section v-if="packagesPreviewContent.enabled !== false" id="packages" data-reveal class="workshops-section w-full bg-(--color-darkbrown) py-20 text-(--color-lightbeige) sm:py-24 lg:py-28">
+            <div class="mx-auto w-11/12 sm:w-10/12">
+                <div class="mx-auto max-w-3xl text-center">
+                    <p class="text-xs tracking-[0.2em] uppercase" style="opacity: 0.75;">{{ packagesPreviewContent.eyebrow }}</p>
+                    <h2 class="mt-3 font-display text-4xl leading-tight sm:text-5xl">{{ packagesPreviewContent.heading }}</h2>
+                    <p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#E9DED0]">{{ pricingExplanation }}</p>
+
+                </div>
+
+                <div class="mx-auto mt-8 h-px w-24 bg-(--color-noisette)"></div>
+
+                <div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    <article v-for="pkg in homepagePackages" :key="pkg.key || pkg.name" class="workshop-card relative flex flex-col border p-7 sm:p-8"
+                        :style="{ borderColor: pkg.key === 'signature' ? '#CDA866' : 'color-mix(in srgb, var(--color-lightbeige) 28%, transparent)', background: pkg.key === 'signature' ? 'rgba(187,141,71,.12)' : undefined }">
+
+                        <p class="text-xs tracking-[0.16em] uppercase text-(--color-accent-light)">{{ pkg.tag }}</p>
+                        <h3 class="mt-3 font-display text-3xl leading-tight sm:text-4xl">{{ pkg.name }}</h3>
+                        <p v-if="pkg.duration" class="mt-2 text-sm tracking-[0.08em] uppercase" style="opacity: 0.76;">{{ pkg.duration }}</p>
+                        <p class="mt-5 grow text-base leading-relaxed" style="opacity: 0.88;">{{ pkg.summary || pkg.fullDescription }}</p>
+                        <router-link :to="{path:'/bookexperience',query:{package:pkg.name}}" class="ui-button ui-button-light mt-5 inline-flex min-h-12 items-center justify-center px-4 py-3">Choose {{ pkg.name }}</router-link>
+                    </article>
+                </div>
+
+                <div class="mt-10 text-center">
+                    <router-link :to="packagesPreviewContent.ctaLink">
+                        <Button as="span" variant="navLight">{{ packagesPreviewContent.ctaLabel }}</Button>
+                    </router-link>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-(--color-panel) px-[6%] py-10 text-(--color-darkbrown)" aria-labelledby="create-heading"><div class="mx-auto max-w-6xl"><h2 id="create-heading" class="font-display text-3xl">What would you love to create?</h2><div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><RouterLink v-for="item in creationLinks" :key="item.href" :to="item.href" class="flex min-h-14 items-center justify-between border border-(--color-border) bg-white px-4 py-3 text-sm">{{ item.label }} <span aria-hidden="true">→</span></RouterLink></div></div></section>
         <section id="aMoment" data-reveal class="w-full bg-(--color-lightbeige) py-14 sm:py-20">
             <div class="mx-auto grid w-11/12 items-center gap-8 sm:w-10/12 lg:grid-cols-2 lg:gap-16">
                 <figure class="relative overflow-hidden"><img @error="useClientImage($event, fallbackHomepage.aMoment.image)" :src="toWebImage(cmsHomepageContent.aMoment?.image)" :alt="cmsHomepageContent.aMoment?.imageAlt" width="934" height="1685" loading="lazy" decoding="async" class="moment-photo w-full object-cover"><figcaption class="absolute bottom-4 left-4 bg-(--color-lightbeige)/95 px-4 py-3 font-display text-lg italic text-(--color-mutedbrown) sm:bottom-7 sm:left-7">{{ cmsHomepageContent.aMoment?.caption }}</figcaption></figure>
@@ -59,37 +92,6 @@
                     <Card v-for="(card,index) in experienceCards" :fallback-image="fallbackCardImage(card,index)" :key="card.key"
                         class="experience-card mx-auto w-full max-w-md md:max-w-none" :title="card.title" :line-one="card.lineOne || ''"
                         :line-two="card.lineTwo || ''" :image="card.image" :image-alt="card.imageAlt" />
-                </div>
-            </div>
-        </section>
-
-        <section v-if="packagesPreviewContent.enabled !== false" id="packages" data-reveal class="workshops-section w-full bg-(--color-darkbrown) py-20 text-(--color-lightbeige) sm:py-24 lg:py-28">
-            <div class="mx-auto w-11/12 sm:w-10/12">
-                <div class="mx-auto max-w-3xl text-center">
-                    <p class="text-xs tracking-[0.2em] uppercase" style="opacity: 0.75;">{{ packagesPreviewContent.eyebrow }}</p>
-                    <h2 class="mt-3 font-display text-4xl leading-tight sm:text-5xl">{{ packagesPreviewContent.heading }}</h2>
-                    <p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#E9DED0]">{{ pricingExplanation }}</p>
-
-                </div>
-
-                <div class="mx-auto mt-8 h-px w-24 bg-(--color-noisette)"></div>
-
-                <div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-                    <article v-for="pkg in homepagePackages" :key="pkg.key || pkg.name" class="workshop-card relative flex flex-col border p-7 sm:p-8"
-                        :style="{ borderColor: pkg.key === 'signature' ? '#CDA866' : 'color-mix(in srgb, var(--color-lightbeige) 28%, transparent)', background: pkg.key === 'signature' ? 'rgba(187,141,71,.12)' : undefined }">
-
-                        <p class="text-xs tracking-[0.16em] uppercase text-(--color-accent-light)">{{ pkg.tag }}</p>
-                        <h3 class="mt-3 font-display text-3xl leading-tight sm:text-4xl">{{ pkg.name }}</h3>
-                        <p v-if="pkg.duration" class="mt-2 text-sm tracking-[0.08em] uppercase" style="opacity: 0.76;">{{ pkg.duration }}</p>
-                        <p class="mt-5 grow text-base leading-relaxed" style="opacity: 0.88;">{{ pkg.summary || pkg.fullDescription }}</p>
-                        <router-link to="/ouroffers" class="mt-8 border-t border-white/20 pt-5 text-sm text-(--color-accent-light)">Explore {{ pkg.name }} <span aria-hidden="true">↗</span></router-link>
-                    </article>
-                </div>
-
-                <div class="mt-10 text-center">
-                    <router-link :to="packagesPreviewContent.ctaLink">
-                        <Button as="span" variant="navLight">{{ packagesPreviewContent.ctaLabel }}</Button>
-                    </router-link>
                 </div>
             </div>
         </section>
@@ -246,6 +248,7 @@ const packagesPreviewContent = computed(() => ({
     ctaLabel: cmsHomepageContent.value?.packagesPreview?.ctaLabel ?? 'Discover all offers',
     ctaLink: cmsHomepageContent.value?.packagesPreview?.ctaLink ?? '/ouroffers'
 }));
+const creationLinks = [{label:"Wedding rings together",href:"/wedding-rings-sri-lanka"},{label:"Engagement & custom rings",href:"/custom-jewellery-sri-lanka/"},{label:"Choose a gemstone",href:"/gemstones/"},{label:"Explore your own design",href:"/design-your-ring/"}];
 const homepagePackages = computed(() => (
     currentWorkshopPackages(cmsOffersContent.value?.packages)
 ));
@@ -464,7 +467,11 @@ onBeforeUnmount(() => {
 .workshop-card { background: rgba(255,255,255,.035); transition: background .2s, transform .2s; }
 .workshop-card:hover { background: rgba(255,255,255,.07); transform: translateY(-4px); }
 @media (max-width: 639px) {
-    .home-hero { min-height: 680px; min-height: max(640px, 92svh); padding-block: 5.5rem 4rem; }
+    .home-hero { min-height: 0; padding-block: 6rem 3.25rem; }
+    .hero-heading { font-size: clamp(2rem, 9vw, 2.75rem); }
+    .hero-scroll { display:none; }
+    .workshops-section { padding-block: 2.5rem; }
+    .workshop-card { padding: 1.25rem; }
     .hero-shade { background: linear-gradient(90deg, rgba(24,21,17,.85), rgba(24,21,17,.52)); }
     .craft-atmosphere { height: 500px; }
     .craft-atmosphere img { object-position: center 51%; transform: scale(1.35); transform-origin: 50% 58%; }

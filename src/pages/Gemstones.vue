@@ -10,10 +10,11 @@
                     </p>
                 </div>
 
-                <div class="mx-auto mt-8 h-px w-24 bg-(--color-noisette)"></div>
+                <div class="mt-6 text-center"><RouterLink :to="{path:'/bookexperience',query:{package:'Signature Gem Discovery'}}" class="ui-button ui-button-solid inline-flex min-h-12 items-center px-6">Make a gemstone ring</RouterLink></div>
+                <label class="mx-auto mt-6 grid max-w-sm gap-2 text-sm">Filter by colour or stone name<input v-model="filter" class="min-h-12 border border-(--color-border) bg-white px-3" placeholder="e.g. blue, sapphire"></label>
 
                 <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                    <article v-for="stone in gemstones" :key="stone.key || stone.name"
+                    <article v-for="stone in filteredGemstones" :key="stone.key || stone.name"
                         class="gem-card w-full overflow-hidden border bg-(--color-lightbeige)"
                         style="border-color: color-mix(in srgb, var(--color-darkbrown) 16%, transparent);">
                         <img :src="toWebImage(stone.image, { width: 900, quality: 78 })" :alt="stone.name"
@@ -31,7 +32,7 @@
                             </p>
                             <p class="mt-4 text-sm text-(--color-mutedbrown)">
                                 Tone: <span class="text-(--color-brown)">{{ stone.tone }}</span>
-                            </p>
+                            </p><RouterLink :to="{path:'/bookexperience',query:{package:'Signature Gem Discovery',stone:stone.name}}" class="ui-button ui-button-solid mt-5 inline-flex min-h-12 w-full items-center justify-center px-3 text-center">Enquire about {{ stone.name }}</RouterLink><RouterLink :to="{path:'/bookexperience',query:{type:'custom',stone:stone.name}}" class="mt-3 inline-flex min-h-11 items-center text-sm underline">Request a custom ring quote</RouterLink>
                         </div>
                     </article>
                 </div>
@@ -76,6 +77,8 @@ const introContent = computed(() => ({
 const gemstones = computed(() => (
     (Array.isArray(cmsGemstonesContent.value?.gemstones) ? cmsGemstonesContent.value.gemstones : []).filter((stone) => stone?.isVisible !== false)
 ));
+const filter = ref("");
+const filteredGemstones = computed(()=>{const term=filter.value.trim().toLowerCase();return gemstones.value.filter(stone=>[stone.name,stone.tone,stone.description].filter(Boolean).join(" ").toLowerCase().includes(term))});
 const offersCalloutContent = computed(() => ({
     eyebrow: 'Our offers',
     heading: 'Pair your favorite stone with the right package',

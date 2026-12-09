@@ -4,6 +4,7 @@ const Homepage = () => import('./pages/Homepage.vue')
 const AboutUs = () => import('./pages/AboutUs.vue')
 const OurOffers = () => import('./pages/OurOffers.vue')
 const DesignYourRing = () => import('./pages/DesignYourRing.vue')
+const WeddingRings = () => import('./pages/WeddingRings.vue')
 const CustomJewellery = () => import('./pages/CustomJewellery.vue')
 const RingSketchPrompt = () => import('./pages/RingSketchPrompt.vue')
 const Gemstones = () => import('./pages/Gemstones.vue')
@@ -86,6 +87,7 @@ const routes = [
       },
     },
   },
+  { path: '/wedding-rings-sri-lanka', component: WeddingRings, meta: { seo: { title: 'Wedding Rings in Sri Lanka | The Ring Experience', description: 'Make wedding bands together in our Negombo studio or request a personalised wedding ring quotation. Explore silver, gold and engraving options.' } } },
   {
     path: '/custom-jewellery-sri-lanka',
     component: CustomJewellery,
