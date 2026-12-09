@@ -163,7 +163,7 @@ function buildLeadSubject(leadData) {
 
 async function sendLeadEmail(env, leadData) {
   const resendApiKey = env.RESEND_API_KEY;
-  const recipientEmail = env.RESEND_TO_EMAIL || env.LEAD_NOTIFICATION_EMAIL || leadData.recipientEmail || '';
+  const recipientEmail = env.RESEND_TO_EMAIL || env.LEAD_NOTIFICATION_EMAIL || '';
   const fromEmail = env.RESEND_FROM_EMAIL;
   const replyToEmail = leadData.email || undefined;
   const subject = buildLeadSubject(leadData);
@@ -197,10 +197,11 @@ async function sendLeadEmail(env, leadData) {
 
 export async function onRequestPost(context) {
   try {
-    const leadData = await context.request.json();
-
-    if (!leadData?.name || !leadData?.email) {
-      return textResponse({ ok: false, error: 'missing_required_fields' }, 400);
+    const input = await context.request.json();
+    const clean = (key,max) => typeof input?.[key] === 'string' ? input[key].trim().slice(0,max) : '';
+    const leadData = {name:clean('name',120),email:clean('email',254),phone:clean('phone',40),source:clean('source',120),packageName:clean('packageName',120),preferredDate:clean('preferredDate',20),message:clean('message',6000),submittedAt:new Date().toISOString(),newsletterConsent:input?.newsletterConsent===true && Boolean(clean('email',254))};
+    if (!leadData.name || (!leadData.email && !leadData.phone) || (leadData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadData.email)) || (leadData.phone && leadData.phone.replace(/\D/g,'').length<7)) {
+      return textResponse({ ok: false, error: 'invalid_contact_details' }, 400);
     }
 
     const deliveryResults = await Promise.allSettled([
@@ -223,7 +224,7 @@ export async function onRequestPost(context) {
     return textResponse({ ok: true });
   } catch (error) {
     return textResponse(
-      { ok: false, error: error instanceof Error ? error.message : 'unknown_error' },
+      { ok: false, error: 'lead_delivery_failed' },
       500
     );
   }

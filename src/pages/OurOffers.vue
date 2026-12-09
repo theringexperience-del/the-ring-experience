@@ -32,8 +32,8 @@
                                 </ul>
                             </div>
                             <div class="flex shrink-0 flex-col items-start gap-3 lg:items-end">
-                                <Button type="button" @click="focusFormForPackage(pkg.name)">{{ pkg.buttonLabel }}</Button>
-                                <RouterLink :to="{ path: '/bookexperience', query: { package: pkg.name } }" class="ui-button ui-button-outline inline-flex min-h-12 items-center justify-center px-6 py-3">Check availability</RouterLink>
+                                <RouterLink :to="{ path: '/bookexperience', query: { package: pkg.name } }" class="ui-button ui-button-solid inline-flex min-h-12 items-center justify-center px-6 py-3">{{ pkg.buttonLabel }}</RouterLink>
+                                <RouterLink to="/gemstones/" class="inline-flex min-h-11 items-center underline text-sm">Explore gemstone options</RouterLink>
                             </div>
                         </div>
                     </article>
