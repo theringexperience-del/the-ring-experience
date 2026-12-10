@@ -41,6 +41,16 @@ assert.ok(offersPage.includes('href="/ring-making-guide"'), 'Offers page must li
 for (const pathname of ['/ring-making-guide', '/things-to-do-in-negombo', '/bookexperience']) {
   assert.ok(locations.some(location => new URL(location).pathname === `${pathname}/`), pathname + ' must appear in the sitemap');
 }
+const ringGuide = await readFile(new URL('ring-making-guide/index.html', dist), 'utf8');
+for (const [sectionId, expectedEntries] of [['silver-ring-steps', 8], ['ring-making-questions', 7]]) {
+  const section = ringGuide.match(new RegExp('<section[^>]+id="' + sectionId + '"[^>]*>([\\s\\S]*?)</section>'))?.[1];
+  assert.ok(section, `Ring guide must expose ${sectionId} before JavaScript`);
+  assert.equal((section.match(/<h3[\s>]/g) || []).length, expectedEntries, `Unexpected entry count in ${sectionId}`);
+  assert.ok(ringGuide.includes(`href="#${sectionId}"`), `Ring guide needs a jump link to ${sectionId}`);
+}
+for (const path of ['/ouroffers', '/design-your-ring', '/journal/buying-ceylon-sapphire-sri-lanka', '/custom-jewellery-sri-lanka']) {
+  assert.ok(ringGuide.includes(`href="${path}"`), `Ring guide must link to ${path}`);
+}
 const faq = await readFile(new URL('faq/index.html', dist), 'utf8');
 assert.ok(faq.includes('wedding rings or marriage bands'), 'Wedding questions need to exist before JavaScript');
 assert.ok(faq.includes('63/1 Porutota Road'), 'Visit answers need the studio address');
