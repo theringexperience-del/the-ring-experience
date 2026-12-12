@@ -41,6 +41,9 @@ assert.ok(offersPage.includes('href="/ring-making-guide"'), 'Offers page must li
 for (const pathname of ['/ring-making-guide', '/things-to-do-in-negombo', '/bookexperience']) {
   assert.ok(locations.some(location => new URL(location).pathname === `${pathname}/`), pathname + ' must appear in the sitemap');
 }
+const journalPage = await readFile(new URL('journal/index.html', dist), 'utf8');
+assert.match(journalPage, /href="\/ring-making-guide\/"[^>]*>How to Make a Sterling Silver Ring: 8 Steps at Our Negombo Studio/, 'Journal must list the illustrated guide under its published title');
+assert.match(journalPage, /<img[^>]+src="\/ring-guide\/hammer-mandrel\.webp"[^>]+alt="[^"]+"/, 'Journal guide card needs its studio cover and alt text');
 const ringGuide = await readFile(new URL('ring-making-guide/index.html', dist), 'utf8');
 for (const [sectionId, expectedEntries] of [['silver-ring-steps', 8], ['ring-making-questions', 7]]) {
   const section = ringGuide.match(new RegExp('<section[^>]+id="' + sectionId + '"[^>]*>([\\s\\S]*?)</section>'))?.[1];
