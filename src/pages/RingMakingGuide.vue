@@ -1,20 +1,22 @@
 <template>
   <article class="pb-20 text-(--color-darkbrown)">
-    <header class="bg-(--color-panel) pb-16 pt-36 sm:pb-20 sm:pt-44"><div class="mx-auto w-11/12 max-w-5xl sm:w-10/12"><p class="text-xs tracking-[.2em] text-(--color-action) uppercase">{{ section('hero').eyebrow }}</p><h1 class="mt-5 max-w-4xl font-display text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">{{ section('hero').heading }}</h1><CmsRichText :blocks="section('hero').body" class="mt-7 max-w-2xl text-lg leading-relaxed text-(--color-mutedbrown)"/></div></header>
+    <header class="bg-(--color-panel) pb-16 pt-36 sm:pb-20 sm:pt-44"><div class="mx-auto w-11/12 max-w-5xl sm:w-10/12"><p class="text-xs tracking-[.2em] text-(--color-action) uppercase">{{ section('hero').eyebrow }}</p><h1 class="mt-5 max-w-4xl font-display text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">How to Make a Sterling Silver Ring: 8 Steps at Our Negombo Studio</h1><p class="mt-7 max-w-2xl text-lg leading-relaxed text-(--color-mutedbrown)">At The Ring Experience in Negombo, you start with a strip of silver and leave wearing a ring you’ve made with a jeweller. You’ll finish your ring and take it home at the end of your workshop. How long that takes depends on the design you choose.</p></div></header>
     <div class="mx-auto grid w-11/12 max-w-5xl gap-12 pt-16 sm:w-10/12 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-20">
       <div class="space-y-14 text-base leading-[1.8] sm:text-lg">
         <section id="silver-ring-steps" aria-labelledby="silver-ring-steps-heading" class="scroll-mt-32">
           <p class="text-xs uppercase tracking-[.18em] text-(--color-action)">From strip to finished band</p>
           <h2 id="silver-ring-steps-heading" class="mt-3 font-display text-3xl leading-tight sm:text-4xl">How to make a sterling silver ring: 8 steps</h2>
-          <p class="mt-5">A plain silver band begins as a flat strip. You measure it, cut and shape it, join the ends, then refine the fit and finish. The inside edge matters as much as the surface: a ring can look finished and still feel sharp on your finger.</p>
-          <p class="mt-4">This is the usual sequence for a simple fabricated band. A cast ring or an intricate stone-set ring follows a different sequence. At our Negombo workshop, the jeweller helps you choose a design that fits your time and explains which steps you can do at the bench.</p>
-          <p class="mt-4"><strong>What’s on the bench:</strong> a ring sizer, sterling silver strip, a jeweller’s saw and file, a ring mandrel and mallet, soldering equipment, and abrasives for the finish.</p>
+          <div class="mt-6"><figure class="min-w-0"><img src="/ring-guide/hammer-mandrel.webp" width="1126" height="706" alt="Hands working a band on a steel ring mandrel with a hammer" loading="eager" decoding="async" class="block h-auto w-full rounded-sm"><figcaption class="mt-2 text-sm leading-relaxed text-(--color-mutedbrown)">At the bench: shaping a band with a hammer and a tapered ring mandrel.</figcaption></figure></div>
+          <p class="mt-6">These steps show how we make a simple band from a silver strip. A cast ring or an intricate stone setting takes a different sequence.</p>
           <ol class="mt-8 list-decimal space-y-7 pl-6 marker:font-semibold marker:text-(--color-action)">
-            <li v-for="step in silverSteps" :key="step[0]" class="border-t border-(--color-border) pt-5 pl-2">
+            <li v-for="(step, index) in silverSteps" :key="step[0]" class="border-t border-(--color-border) pt-5 pl-2">
               <h3 class="font-display text-2xl leading-snug">{{ step[0] }}</h3>
               <p class="mt-2">{{ step[1] }}</p>
+              <div v-if="index === 5" class="mt-5 grid grid-cols-2 gap-3 sm:gap-5"><figure class="min-w-0"><img src="/ring-guide/torch-at-bench.webp" width="538" height="580" alt="Torch aimed at a small piece of metal on a heatproof block at the studio bench" loading="lazy" decoding="async" class="block h-auto w-full rounded-sm"><figcaption class="mt-2 text-sm leading-relaxed text-(--color-mutedbrown)">Torch work at the studio bench. This stage is supervised.</figcaption></figure><figure class="min-w-0"><img src="/ring-guide/textured-band-at-bench.webp" width="538" height="580" alt="Close-up of hands working on a textured ring at the bench" loading="lazy" decoding="async" class="block h-auto w-full rounded-sm"><figcaption class="mt-2 text-sm leading-relaxed text-(--color-mutedbrown)">Close-up of tools working on a textured band.</figcaption></figure></div>
+              <div v-else-if="index === 7" class="mt-5 grid grid-cols-2 gap-3 sm:gap-5"><figure class="min-w-0"><img src="/ring-guide/polished-band.webp" width="538" height="808" alt="Fingers holding a polished, textured ring" loading="lazy" decoding="async" class="block h-auto w-full rounded-sm"><figcaption class="mt-2 text-sm leading-relaxed text-(--color-mutedbrown)">A close-up of a polished, textured band from the studio.</figcaption></figure><figure class="min-w-0"><img src="/ring-guide/makers-with-rings.webp" width="538" height="808" alt="Two workshop participants holding out their hands to show their rings" loading="lazy" decoding="async" class="block h-auto w-full rounded-sm"><figcaption class="mt-2 text-sm leading-relaxed text-(--color-mutedbrown)">Two workshop participants showing their rings at the studio.</figcaption></figure></div>
             </li>
           </ol>
+          <p class="mt-5 text-sm leading-relaxed text-(--color-mutedbrown)">These workshop photos illustrate bench work and possible finishes. They aren’t a continuous sequence of the silver band described in the guide.</p>
           <p class="mt-6 text-sm text-(--color-mutedbrown)">Further reading: <a class="underline underline-offset-4" href="https://www.gia.edu/bench-tip-how-to-use-the-conduction-soldering-technique">GIA’s bench soldering guidance</a> and <RouterLink class="underline underline-offset-4" to="/journal/care-for-silver-gold-and-gemstone-rings">our ring-care guide</RouterLink>.</p>
         </section>
         <section v-for="item in guideSections" :id="item.key" :key="item.key"><h2 class="font-display text-3xl leading-tight sm:text-4xl">{{ item.heading }}</h2><CmsRichText :blocks="item.body" class="mt-5"/></section>
@@ -49,72 +51,72 @@ const { page, section } = useEditorialPage('/ring-making-guide');
 const guideSections = computed(() => page.value?.sections?.filter(section => ['what-to-expect','beginners','choose-workshop','plan-visit'].includes(section.key)) ?? []);
 const silverSteps = [
   [
-    "Sketch one detail you want to keep",
-    "Bring a photo or draw the ring you have in mind. Start with the band shape, then decide whether texture, an inscription or a stone is the detail you care about most. If you want the most time using the tools yourself, tell us now. A simple band gives you more room to practise than a ring that needs a complex setting."
+    "Choose a design",
+    "Decide what you want to notice when you look down at your hand: a smooth band, hammer marks, an inscription or a stone. If you’ve never made jewellery before, a plain or hammered band gives you plenty of time to work with the tools."
   ],
   [
-    "Measure your finger and choose the band width",
-    "Try a ring sizer on the finger you’ll wear it on. A broad band can feel tighter than a narrow one marked the same size, so check the fit with the planned width in mind. The jeweller uses the size, width and metal thickness to work out how much strip the band needs."
+    "Measure the finger you’ll wear it on",
+    "Try a ring sizer and tell us how wide you want the band. Wider bands can feel snugger than narrow bands in the same size. The jeweller uses your size and the thickness of the silver to mark out the length you need."
   ],
   [
-    "Mark, cut and file the sterling silver",
-    "Mark the length on a strip of sterling silver and cut just outside the line. Then file the ends square and bring them to the mark. This is one of the details that matters most later: two flat ends that meet cleanly are easier to join than ends with a visible gap. Depending on the design, your artisan may guide you through the sawing or filing."
+    "Cut the silver and file the ends flat",
+    "Saw just outside the mark, then file back to it. Check both ends against each other. If you can see daylight through the join, the ends need a little more filing before they’re ready for soldering."
   ],
   [
-    "Curve the strip until the ends meet",
-    "The strip is bent gradually around a tapered steel tool called a ring mandrel. If the silver has stiffened with working, the jeweller may soften it with controlled heat, a process called annealing. At this stage, spend more time checking the seam than trying to make a perfect circle. The final rounding comes after joining."
+    "Bend the strip into a band",
+    "Curve the silver around a tapered steel tool called a mandrel. At this point the band can be a little oval. First get the two ends to meet flush; you’ll round it properly after joining."
   ],
   [
-    "Join the seam and clean the band",
-    "The fitted ends are joined with jewellery solder. The jeweller checks the join, lets the piece cool as appropriate, then removes the residue and surface oxides before further work. Torch work and chemical cleaning are supervised bench operations. Your artisan will explain what you can safely do and what they need to handle."
+    "Solder the join",
+    "At the soldering bench, the jeweller shows you how the two ends are joined. They supervise or handle the torch work and clean the band before it goes back on the mandrel."
   ],
   [
-    "Round the band and check the fit again",
-    "The joined band goes back on the mandrel. Gentle, even taps bring it into round, and the jeweller checks the size before too much metal is removed. If the fit needs adjusting, this is the point to speak up. A ring should go over the knuckle without feeling loose once it is on."
+    "Round the band and check your size",
+    "A few light taps bring the band into round. Try it on before finishing: it should slide over the knuckle without needing to be forced and sit securely once it’s on."
   ],
   [
-    "Refine the edges, then choose your finish",
-    "Work from coarser abrasives to finer ones, taking out the previous scratches before switching. Smooth the inside edges as well as the outside; that is the part you’ll feel every day. Choose a brushed surface, a bright polish or a hammered texture. The point at which texture is added can vary by design."
+    "Smooth the edges and add your finish",
+    "Run a fingertip along the inside edge. That’s where a small burr can make a ring uncomfortable even when the outside looks polished. Smooth the edges, then work towards your chosen finish. With a hammered band, the jeweller can help you keep the marks even without erasing the texture during polishing."
   ],
   [
-    "Check the ring before it leaves the bench",
-    "Try it on again. Check the fit, the inside edges and the finish in good light. If there is a gemstone, the jeweller checks that it is secure before handover. A stone also changes the order of work: the setting must suit the exact stone, and specialist stages may need extra time or a later collection."
+    "Try it on and take it home",
+    "Check the fit and finish in good light. If you chose a stone, the jeweller checks that it’s secure. This is your chance to ask how to look after the ring before you put it on and leave the studio."
   ]
 ];
 const ringQuestions = [
   [
     "Do I need jewellery-making experience?",
-    "No. A guided session starts with your design and size. A plain or textured silver band is a practical first project if you want plenty of time with the tools.",
+    "No. Your jeweller will talk you through the design and show you how to use the tools. A simple band is a good first project.",
     null
   ],
   [
-    "Will I solder or set the gemstone myself?",
-    "Not necessarily. What you can do depends on the design, tools and supervision available. Ask before booking if hands-on time matters most. The jeweller may take over the seam or setting when safety, fit or accuracy calls for it.",
+    "Will I do the soldering or set the gemstone myself?",
+    "It depends on the design. Your jeweller may handle the torch work or setting when the piece needs more precision. If you want as much bench time as possible, tell us when you choose your design.",
     null
   ],
   [
-    "Can I finish my ring in one visit?",
-    "A straightforward band is the best candidate. A special stone, intricate setting or custom engraving can take longer. If you are travelling onward or need the ring for a certain date, get a handover estimate before you book.",
+    "Can I finish my ring and take it home the same day?",
+    "Yes. You’ll finish your ring during the workshop and take it home. A plain band is usually quicker; a more detailed design, engraving or gemstone setting can take longer. If you have a flight or another booking afterwards, tell us your timing when you book.",
     "offers"
   ],
   [
-    "How much does it cost to make a ring in Negombo?",
-    "Use the workshop’s current price and included silver allowance as the starting point. Before you commit, check the total for your design, including extra metal, any gemstone or setting, and engraving. Gold is quoted for the specific design.",
+    "How much does a ring-making workshop cost in Negombo?",
+    "Start with the workshop package and check how much silver it includes. Extra metal, engraving and gemstones can change the total. We quote gold for the design you choose.",
     "offers"
   ],
   [
     "What does 925 mean on a silver ring?",
-    "925 denotes sterling silver: 925 parts silver per thousand by mass. The number describes the alloy, not whether a surface is polished or plated. A stamp alone is not an independent test of a particular ring.",
+    "It means the alloy is 92.5% silver by weight. A 925 stamp tells you the stated purity; it isn’t an independent test of the ring.",
     "silver"
   ],
   [
-    "Can I choose a Ceylon sapphire for my ring?",
-    "Tell us the colour, shape and budget you have in mind. Ask about the exact stone, availability, any known treatment and what supports its stated origin. A sapphire bought in Sri Lanka is not necessarily mined there.",
+    "Can I choose a Ceylon sapphire?",
+    "Tell us the colour, shape and budget you have in mind so we can check what’s available. If Sri Lankan origin matters to you, ask what evidence supports it and whether the stone has any known treatment.",
     "sapphire"
   ],
   [
-    "Can I commission a ring instead of making it?",
-    "Yes, you can send a sketch, size and target date for an artisan to review. A workshop gives you guided bench time; a commission lets the jeweller assess the full design and quote the work separately.",
+    "Can I commission a ring instead of making it myself?",
+    "Yes. Send us your sketch or a reference photo, your ring size if you know it, and when you need it. We’ll review the design and quote the work separately.",
     "custom"
   ]
 ];

@@ -51,6 +51,14 @@ for (const [sectionId, expectedEntries] of [['silver-ring-steps', 8], ['ring-mak
 for (const path of ['/ouroffers', '/design-your-ring', '/journal/buying-ceylon-sapphire-sri-lanka', '/custom-jewellery-sri-lanka']) {
   assert.ok(ringGuide.includes(`href="${path}"`), `Ring guide must link to ${path}`);
 }
+assert.match(ringGuide, /finish your ring and take it home at the end of your workshop/, 'Guide introduction must state same-visit take-home');
+assert.match(ringGuide, /finish your ring during the workshop and take it home/, 'Guide FAQ must agree with the workshop take-home promise');
+assert.doesNotMatch(ringGuide, /later collection/, 'Guide must not imply later collection for this workshop');
+for (const name of ['hammer-mandrel', 'textured-band-at-bench', 'polished-band', 'torch-at-bench', 'makers-with-rings']) {
+  assert.match(ringGuide, new RegExp('<img[^>]+src="/ring-guide/' + name + '\\.webp"[^>]+alt="[^"]+"'), `Guide must prerender ${name} with alt text`);
+  const bytes = await readFile(new URL(`ring-guide/${name}.webp`, dist));
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `${name} must deploy as a WebP asset`);
+}
 const faq = await readFile(new URL('faq/index.html', dist), 'utf8');
 assert.ok(faq.includes('wedding rings or marriage bands'), 'Wedding questions need to exist before JavaScript');
 assert.ok(faq.includes('63/1 Porutota Road'), 'Visit answers need the studio address');
