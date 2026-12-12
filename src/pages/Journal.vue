@@ -15,10 +15,13 @@
     </div>
     <section aria-label="Articles" class="editorial-container grid gap-6 py-12 sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3 sm:py-16 lg:gap-8 lg:py-20">
       <article v-for="(post, index) in filteredPosts" :key="post.slug" class="flex min-w-0 flex-col border border-(--color-border) bg-white p-6 sm:p-8">
+        <RouterLink v-if="post.cover" :to="post.path" class="mb-5 block overflow-hidden rounded-sm">
+          <img :src="post.cover.src" :alt="post.cover.alt" width="1126" height="706" loading="lazy" decoding="async" class="block aspect-[8/5] w-full object-cover" />
+        </RouterLink>
         <p class="text-xs tracking-[.16em] uppercase text-[#8A6844]">{{ String(index + 1).padStart(2, '0') }} · {{ post.category }}</p>
-        <h2 class="mt-7 font-display text-2xl leading-tight sm:text-3xl"><RouterLink :to="`/journal/${post.slug}`" class="hover:underline">{{ post.title }}</RouterLink></h2>
+        <h2 class="mt-7 font-display text-2xl leading-tight sm:text-3xl"><RouterLink :to="post.path || `/journal/${post.slug}`" class="hover:underline">{{ post.title }}</RouterLink></h2>
         <p class="mt-5 grow leading-relaxed text-(--color-mutedbrown)">{{ post.description }}</p>
-        <RouterLink :to="`/journal/${post.slug}`" class="mt-8 border-t border-(--color-border) pt-5 text-sm font-medium text-(--color-action)">Read article <span aria-hidden="true">↗</span></RouterLink>
+        <RouterLink :to="post.path || `/journal/${post.slug}`" class="mt-8 border-t border-(--color-border) pt-5 text-sm font-medium text-(--color-action)">{{ post.path ? 'Read the 8-step guide' : 'Read article' }} <span aria-hidden="true">↗</span></RouterLink>
       </article>
     </section>
     <div class="editorial-container pb-20"><RouterLink to="/ouroffers" class="ui-button ui-button-outline inline-flex px-6 py-3">Explore workshops</RouterLink></div>
@@ -34,9 +37,22 @@ import { RouterLink } from 'vue-router';
 import { journalPosts, loadJournal } from '../content/journal.js';
 loadJournal();
 const search = ref('');
+// Feature the approved guide in the Journal without publishing a second copy.
+const ringMakingGuide = {
+  slug: 'ring-making-guide',
+  path: '/ring-making-guide/',
+  title: 'How to Make a Sterling Silver Ring: 8 Steps at Our Negombo Studio',
+  category: 'Ring making',
+  description: 'Follow a strip of sterling silver from the first hammer taps to the final polish, with photos from our Negombo workshop.',
+  sections: [],
+  cover: {
+    src: '/ring-guide/hammer-mandrel.webp',
+    alt: 'Hands shaping a silver band with a hammer and steel ring mandrel',
+  },
+};
 const filteredPosts = computed(() => {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-  return journalPosts.value.filter(post => {
+  return [ringMakingGuide, ...journalPosts.value.filter(post => post.slug !== ringMakingGuide.slug)].filter(post => {
     const text = `${post.title} ${post.description} ${post.category} ${post.sections.map(section => section.heading).join(' ')}`.toLowerCase();
     return words.every(word => text.includes(word));
   });
