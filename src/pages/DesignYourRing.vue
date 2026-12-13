@@ -49,7 +49,7 @@
           <div v-if="form.notes" class="py-3"><dt class="text-xs uppercase tracking-wide text-(--color-mutedbrown)">Your story</dt><dd class="mt-1 break-words text-sm leading-relaxed">{{ form.notes }}</dd></div>
         </dl>
         <button type="button" @click="carryToBooking" class="ui-button ui-button-solid mt-7 min-h-12 w-full px-5 py-3 focus:outline-2 focus:outline-offset-2 focus:outline-(--color-action)">Check workshop availability ↗</button>
-        <a :href="whatsappHref" target="_blank" rel="noopener noreferrer" class="ui-button ui-button-outline mt-3 flex min-h-12 w-full items-center justify-center px-4 py-3">Discuss this design on WhatsApp ↗</a>
+        <button v-if="publicLinks.whatsappUrl" type="button" @click="openDesignWhatsApp" class="ui-button ui-button-outline mt-3 flex min-h-12 w-full items-center justify-center px-4 py-3">Discuss this design on WhatsApp ↗</button>
         <button type="button" @click="copyBrief" class="mt-4 text-sm underline underline-offset-4">Copy design notes</button>
         <p role="status" class="mt-2 text-sm">{{ copyMessage }}</p>
         <CmsRichText :blocks="section('brief').body" class="mt-5 text-xs leading-relaxed text-(--color-mutedbrown)"/>
@@ -71,6 +71,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useBusinessLinks } from '../composables/useBusinessLinks.js';
 const publicLinks = useBusinessLinks();
 import { saveRingBrief } from '../utils/ringBrief.js'
+import { trackEvent } from '../utils/growthTracking.js'
 
 const router = useRouter()
 const choiceFields = computed(() => page.value?.choices ?? []);
@@ -79,7 +80,8 @@ watch(choiceFields, fields => { for (const field of fields) if (!form[field.key]
 const brief = computed(() => ['My ring design ideas', ...choiceFields.value.map(f => `${f.label}: ${form[f.key]}`), form.size && `Ring size: ${form.size}`, form.engraving && `Engraving idea: ${form.engraving}`, form.notes && `Notes: ${form.notes}`].filter(Boolean).join('\n'))
 const whatsappHref = computed(() => `${publicLinks.value.whatsappUrl}?text=${encodeURIComponent(`Hello The Ring Experience, I would like to discuss a workshop in Negombo.\n\n${brief.value}`)}`)
 const copyMessage = ref('')
-function carryToBooking() { saveRingBrief(brief.value); router.push('/bookexperience?from=design') }
+function openDesignWhatsApp(){trackEvent("whatsapp_click");trackEvent("design_complete");window.open(whatsappHref.value,"_blank","noopener,noreferrer")}
+function carryToBooking() { trackEvent('design_complete'); saveRingBrief(brief.value); router.push('/bookexperience?from=design') }
 async function copyBrief() {
   try { await navigator.clipboard.writeText(brief.value); copyMessage.value = 'Design notes copied.' }
   catch { copyMessage.value = 'Copy is unavailable in this browser. You can send the notes through WhatsApp or the booking request.' }

@@ -9,7 +9,7 @@
       </transition>
     </router-view>
   </main>
-  <Footer />
+  <div class="pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"><Footer /></div>
   <MobileContactCta />
   <AnalyticsManager />
   <CookieBanner />
