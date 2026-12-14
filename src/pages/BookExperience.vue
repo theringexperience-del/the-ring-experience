@@ -37,7 +37,7 @@
           <p v-if="submitMessage" role="status" class="text-sm leading-relaxed" :class="submitState === 'error' ? 'text-red-800' : 'text-(--color-mutedbrown)'">{{ submitMessage }}</p>
           <button v-if="submitState === 'success'" type="button" @click="startNewRequest" class="justify-self-start text-sm underline underline-offset-4">Start a new request</button>
           <p class="text-xs leading-relaxed text-(--color-mutedbrown)">We use your contact details to reply to this inquiry. A request does not reserve a session until we confirm availability with you. <RouterLink to="/privacy-policy" class="underline">Privacy policy</RouterLink></p>
-          <a :href="whatsappHref" target="_blank" rel="noopener noreferrer" class="ui-button ui-button-outline inline-flex min-h-12 items-center justify-center px-4 py-3">Prefer WhatsApp? Review &amp; send your request ↗</a>
+          <a :href="whatsappHref" @click="trackWhatsAppIntent" target="_blank" rel="noopener noreferrer" class="ui-button ui-button-outline inline-flex min-h-12 items-center justify-center px-4 py-3">Prefer WhatsApp? Review &amp; send your request ↗</a>
           <p class="text-xs leading-relaxed text-(--color-mutedbrown)">WhatsApp opens a draft with your details. Review it and tap send in WhatsApp.</p>
         </form>
       </section>
@@ -72,6 +72,13 @@ const isSubmitting = ref(false), submitState = ref('idle'), submitMessage = ref(
 const inquiryMessage = computed(() => [`Number of makers: ${form.makers}`,form.message,designBrief.value].filter(Boolean).join('\n\n'))
 const whatsappHref = computed(() => `${publicLinks.value.whatsappUrl}?text=${encodeURIComponent(['Hello The Ring Experience, I would like to plan a workshop.', `Workshop: ${form.packageName}`,`Number of makers: ${form.makers}`,form.name && `Name: ${form.name}`,form.email && `Email: ${form.email}`,form.phone && `Phone: ${form.phone}`,form.preferredDate && `Preferred date: ${form.preferredDate}`,form.message,designBrief.value].filter(Boolean).join('\n\n'))}`)
 function removeDesignBrief() { designBrief.value = ''; clearRingBrief() }
+function trackBookingEvent(name) {
+  // Never send visitor contact details to analytics; honour the existing consent-gated gtag loader.
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function' && window['ga-disable-' + import.meta.env.VITE_GA_MEASUREMENT_ID] !== true) {
+    window.gtag('event', name, { page_location: window.location.origin + window.location.pathname });
+  }
+}
+function trackWhatsAppIntent() { trackBookingEvent('booking_whatsapp_link_clicked') }
 function startNewRequest() { Object.assign(form,{packageName:'Help me choose',name:'',email:'',phone:'',preferredDate:'',makers:'1',message:'',newsletterConsent:false}); removeDesignBrief(); submitState.value = 'idle'; submitMessage.value = '' }
 async function sendRequest() {
   if (isSubmitting.value || submitState.value === 'success') return
@@ -81,7 +88,7 @@ async function sendRequest() {
     const saved = await submitLead({ source:'book-experience', packageName:form.packageName, name:form.name, email:form.email, phone:form.phone, preferredDate:form.preferredDate, message:inquiryMessage.value, newsletterConsent:form.newsletterConsent })
     submitState.value = saved ? 'success' : 'error'
     submitMessage.value = saved ? 'Thank you — your request was delivered. We will reply to discuss availability and confirm the details. Your session is not reserved yet.' : 'We could not confirm delivery. Your details are still here; use the WhatsApp button below to contact the workshop.'
-    if (saved) clearRingBrief()
+    if (saved) { clearRingBrief(); trackBookingEvent('booking_request_submitted') }
   } finally { isSubmitting.value = false }
 }
 onMounted(async () => {
