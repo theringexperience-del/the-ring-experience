@@ -24,6 +24,12 @@
         <nav aria-label="Explore the studio" class="flex flex-wrap gap-x-7 gap-y-4 border-t border-white/15 pt-6 text-sm text-(--color-accent-light)">
           <RouterLink v-for="link in footerData.studioLinks" :key="link.to" :to="link.to">{{ link.label }}</RouterLink>
         </nav>
+        <nav aria-label="Negombo travel guides" class="flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-sm text-[#E6DDD1]">
+          <RouterLink to="/things-to-do-in-negombo/">Things to do in Negombo</RouterLink>
+          <RouterLink to="/things-to-do-near-colombo-airport/">Near Colombo Airport</RouterLink>
+          <RouterLink to="/things-to-do-in-negombo-for-couples/">Negombo for couples</RouterLink>
+          <RouterLink to="/ring-making-guide/">How to make a ring</RouterLink>
+        </nav>
         <Credits :footer-data="footerData" />
       </div>
     </div>
