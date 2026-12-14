@@ -10,5 +10,12 @@ export const BUSINESS_SCHEMA = {
   description: 'Guided ring-making and jewellery workshops in Negombo, Sri Lanka.',
   telephone: '+94 76 901 2344', email: 'theringexperience@gmail.com',
   address: { '@type': 'PostalAddress', streetAddress: '63/1 Porutota Rd', addressLocality: 'Negombo', postalCode: '11500', addressCountry: 'LK' },
-  hasMap: GOOGLE_MAPS_URL, sameAs: [GOOGLE_MAPS_URL],
+  image: 'https://www.theringexperience.lk/uploads/negombo-workshop-hero.webp',
+  areaServed: [
+    { '@type': 'City', name: 'Negombo' },
+    { '@type': 'Country', name: 'Sri Lanka' }
+  ],
+  knowsAbout: ['Ring-making workshops', 'Handmade sterling silver rings', 'Jewellery making', 'Sri Lankan gemstones'],
+  ...(GOOGLE_MAPS_URL ? { hasMap: GOOGLE_MAPS_URL } : {}),
+  sameAs: [GOOGLE_MAPS_URL, WORKSHOP_INSTAGRAM].filter(Boolean),
 }

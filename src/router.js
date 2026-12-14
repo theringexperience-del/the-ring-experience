@@ -15,6 +15,8 @@ const PrivacyPolicy = () => import('./pages/PrivacyPolicy.vue')
 const CookiePolicy = () => import('./pages/CookiePolicy.vue')
 const RingMakingGuide = () => import('./pages/RingMakingGuide.vue')
 const ThingsToDoNegombo = () => import('./pages/ThingsToDoNegombo.vue')
+const NearColomboAirport = () => import('./pages/NearColomboAirport.vue')
+const NegomboCouples = () => import('./pages/NegomboCouples.vue')
 const Journal = () => import('./pages/Journal.vue')
 const JournalArticle = () => import('./pages/JournalArticle.vue')
 
@@ -60,6 +62,22 @@ const routes = [
     meta: { seo: {
       title: 'Things to Do in Negombo | The Ring Experience',
       description: 'Ideas for a day in Negombo: make your own ring, visit the fish market, explore the lagoon and canal, and enjoy the beach. Plan a private jewellery workshop.'
+    } },
+  },
+  {
+    path: '/things-to-do-near-colombo-airport',
+    component: NearColomboAirport,
+    meta: { seo: {
+      title: 'Things to Do Near Colombo Airport | Negombo Guide',
+      description: 'How to spend a half-day or overnight stop near Bandaranaike Airport: Negombo Beach, the fish market, lagoon and a guided ring-making workshop.'
+    } },
+  },
+  {
+    path: '/things-to-do-in-negombo-for-couples',
+    component: NegomboCouples,
+    meta: { seo: {
+      title: 'Things to Do in Negombo for Couples | Local Ideas',
+      description: 'Ideas for a couples day in Negombo, Sri Lanka: make matching silver rings, explore the beach and lagoon, and plan a memorable local experience.'
     } },
   },
   {
