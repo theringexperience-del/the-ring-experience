@@ -1,3 +1,5 @@
+import { sendBookingToStudio } from './studio-booking.js';
+
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 const RESEND_API_URL = 'https://api.resend.com/emails';
@@ -133,6 +135,8 @@ function getLeadSummaryHtml(leadData) {
     ['Preferred date', leadData.preferredDate || '-'],
     ['Newsletter consent', leadData.newsletterConsent ? 'Yes' : 'No'],
     ['Message', leadData.message || '-'],
+    ...(leadData.studioDelivery?.status === 'synced' ? [['Ring Studio', 'Saved for receptionist review · ' + leadData.studioDelivery.id]]
+      : leadData.studioDelivery?.status === 'failed' ? [['Ring Studio', 'Not synced. Review this request manually.']] : []),
   ];
 
   const rows = fields
@@ -203,9 +207,11 @@ export async function onRequestPost(context) {
       return textResponse({ ok: false, error: 'missing_required_fields' }, 400);
     }
 
+    const studioDelivery = sendBookingToStudio(context.env, leadData);
     const deliveryResults = await Promise.allSettled([
       appendLeadToSheet(context.env, leadData),
-      sendLeadEmail(context.env, leadData),
+      (async () => sendLeadEmail(context.env, { ...leadData, studioDelivery: await studioDelivery }))(),
+      studioDelivery.then((result) => ({ skipped: result.status !== 'synced' })),
     ]);
 
     const hasSuccess = deliveryResults.some((result) => result.status === 'fulfilled' && result.value?.skipped !== true);
