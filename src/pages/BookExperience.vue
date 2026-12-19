@@ -85,7 +85,7 @@ async function sendRequest() {
   if (form.preferredDate && form.preferredDate < todayInColombo) { submitState.value = 'error'; submitMessage.value = 'Please choose today or a future date.'; return }
   isSubmitting.value = true; submitState.value = 'idle'; submitMessage.value = ''
   try {
-    const saved = await submitLead({ source:'book-experience', packageName:form.packageName, name:form.name, email:form.email, phone:form.phone, preferredDate:form.preferredDate, message:inquiryMessage.value, newsletterConsent:form.newsletterConsent })
+    const saved = await submitLead({ source:'book-experience', packageName:form.packageName, name:form.name, email:form.email, phone:form.phone, preferredDate:form.preferredDate, makers:form.makers, message:inquiryMessage.value, newsletterConsent:form.newsletterConsent })
     submitState.value = saved ? 'success' : 'error'
     submitMessage.value = saved ? 'Thank you — your request was delivered. We will reply to discuss availability and confirm the details. Your session is not reserved yet.' : 'We could not confirm delivery. Your details are still here; use the WhatsApp button below to contact the workshop.'
     if (saved) { clearRingBrief(); trackBookingEvent('booking_request_submitted') }

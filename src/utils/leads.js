@@ -16,6 +16,7 @@ function withTimeout(promise, timeoutMs = 1600) {
 export async function submitLead(payload) {
     const body = {
         ...payload,
+        submissionId: crypto.randomUUID(),
         submittedAt: new Date().toISOString()
     };
 
