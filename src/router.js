@@ -28,9 +28,9 @@ const routes = [
     component: Homepage,
     meta: {
       seo: {
-        title: 'Ring Making Workshop Negombo | The Ring Experience',
+        title: 'Ring Making in Negombo, Sri Lanka | The Ring Experience',
         description:
-          'Make your own ring in a guided jewellery workshop in Negombo, Sri Lanka. Explore private sessions, silver designs and gemstone options.',
+          'Make a silver ring with a local jeweller in Negombo, Sri Lanka. Private workshops for beginners and couples. Choose your finish and take your ring home.',
       },
     },
   },
@@ -39,9 +39,9 @@ const routes = [
     component: OurOffers,
     meta: {
       seo: {
-        title: 'Jewellery Making Workshop Negombo | The Ring Experience',
+        title: 'Ring Making Workshop Prices in Negombo, Sri Lanka',
         description:
-          'Compare private ring-making workshops in Negombo, Sri Lanka. Choose a session for beginners, couples, wedding bands or a personal custom ring.',
+          'Compare prices, duration and silver included in each Negombo ring-making workshop. See gemstone allowances, setting costs and engraving options.',
       },
     },
   },
@@ -50,9 +50,9 @@ const routes = [
     component: RingMakingGuide,
     meta: {
       seo: {
-        title: 'Ring Making Guide Negombo | The Ring Experience',
+        title: 'How to Make a Sterling Silver Ring in 8 Steps | Negombo',
         description:
-          'How a guided ring-making workshop in Negombo works, what beginners can expect, and how to choose a jewellery experience for your Sri Lanka visit.',
+          'Follow eight steps with photos from our Negombo studio. See how a jeweller helps you size, shape, texture and polish a sterling silver ring.',
       },
     },
   },
@@ -60,8 +60,8 @@ const routes = [
     path: '/things-to-do-in-negombo',
     component: ThingsToDoNegombo,
     meta: { seo: {
-      title: 'Things to Do in Negombo | The Ring Experience',
-      description: 'Ideas for a day in Negombo: make your own ring, visit the fish market, explore the lagoon and canal, and enjoy the beach. Plan a private jewellery workshop.'
+      title: 'Things to Do in Negombo | Half-Day and One-Day Itineraries',
+      description: 'Plan a half day or a full day in Negombo, Sri Lanka. Visit the fish market, explore the lagoon, make a silver ring or catch sunset at the beach.'
     } },
   },
   {
@@ -133,9 +133,9 @@ const routes = [
     component: Gemstones,
     meta: {
       seo: {
-        title: 'Sri Lankan Gemstones for Rings | The Ring Experience',
+        title: 'Gemstones for Rings in Sri Lanka | Sapphire to Moonstone',
         description:
-          'Explore gemstone ideas for a personal ring in Negombo. Ask about available stones, suitability, treatments, setting work and care before choosing your design.',
+          'Compare sapphire, garnet, moonstone and other gems for a custom ring in Negombo. Learn what to ask about origin, treatments, setting and care.',
       },
     },
   },
@@ -166,9 +166,9 @@ const routes = [
     component: BookExperience,
     meta: {
       seo: {
-        title: 'Book a Ring Making Workshop in Negombo | The Ring Experience',
+        title: 'Book a Private Ring Making Workshop in Negombo',
         description:
-          'Request a private ring-making workshop in Negombo, Sri Lanka. Share your date, number of makers and custom ring ideas, then confirm details with our artisan.',
+          'Request a date for a private ring-making workshop in Negombo. Tell us your group size and design ideas. We’ll confirm availability and costs with you.',
       },
     },
   },

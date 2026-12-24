@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { pricePerPerson, formatLkr } from '../src/content/workshopPackages.js';
+import { pageLink } from '../src/utils/pageLinks.js';
 import { readFile } from 'node:fs/promises';
 
 const dist = new URL('../dist/', import.meta.url);
-const { JOURNAL_POSTS_QUERY: journalPosts } = JSON.parse(await readFile(new URL('cms-snapshot.json', dist), 'utf8'));
+const { JOURNAL_POSTS_QUERY: journalPosts, OFFERS_PAGE_QUERY: { packages } } = JSON.parse(await readFile(new URL('cms-snapshot.json', dist), 'utf8'));
 const sitemap = await readFile(new URL('sitemap.xml', dist), 'utf8');
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 assert.equal(new Set(locations).size, locations.length, 'Sitemap must not repeat URLs');
@@ -26,6 +28,14 @@ for (const location of locations) {
   assert.ok(/<meta[^>]*name="description" content="[^"]+"/.test(html), `${pathname} needs a description`);
   for (const match of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)) JSON.parse(match[1]);
 }
+assert.equal(pageLink('/bookexperience?package=Silver#request'), '/bookexperience/?package=Silver#request');
+for (const href of ['/#theExperience', '#plan', '/journal/', '/sitemap.xml', 'https://example.com/path', '//example.org']) {
+  assert.equal(pageLink(href), href);
+}
+for (const tag of ['Quote on request', 'LKR 30,000 per couple', 'LKR 10,000–15,000 / person']) {
+  assert.equal(pricePerPerson({ tag }), null);
+}
+assert.equal(pricePerPerson({ tag: 'LKR 15,999 / person · Our flagship' }), 15999);
 const missing = await readFile(new URL('404.html', dist), 'utf8');
 assert.ok(missing.includes('name="robots" content="noindex, follow"'), 'Missing pages must be noindex');
 assert.ok(missing.includes('Explore ring-making workshops'), '404 must help visitors find real pages');
@@ -37,7 +47,7 @@ for (const path of ['/ring-making-guide/', '/gemstones/', '/design-your-ring/', 
 }
 const offersPage = await readFile(new URL('ouroffers/index.html', dist), 'utf8');
 assert.ok(offersPage.includes('Make your own ring in Negombo, Sri Lanka'), 'Offers page must expose location-specific workshop text');
-assert.ok(offersPage.includes('href="/ring-making-guide"'), 'Offers page must link to the beginner guide');
+assert.ok(offersPage.includes('href="/ring-making-guide/"'), 'Offers page must link to the beginner guide');
 for (const pathname of ['/ring-making-guide', '/things-to-do-in-negombo', '/bookexperience']) {
   assert.ok(locations.some(location => new URL(location).pathname === `${pathname}/`), pathname + ' must appear in the sitemap');
 }
@@ -52,7 +62,7 @@ for (const [sectionId, expectedEntries] of [['silver-ring-steps', 8], ['ring-mak
   assert.ok(ringGuide.includes(`href="#${sectionId}"`), `Ring guide needs a jump link to ${sectionId}`);
 }
 for (const path of ['/ouroffers', '/design-your-ring', '/journal/buying-ceylon-sapphire-sri-lanka', '/custom-jewellery-sri-lanka']) {
-  assert.ok(ringGuide.includes(`href="${path}"`), `Ring guide must link to ${path}`);
+  assert.ok(ringGuide.includes(`href="${path}/"`), `Ring guide must link to ${path}`);
 }
 assert.match(ringGuide, /finish your ring and take it home at the end of your workshop/, 'Guide introduction must state same-visit take-home');
 assert.match(ringGuide, /finish your ring during the workshop and take it home/, 'Guide FAQ must agree with the workshop take-home promise');
@@ -67,6 +77,25 @@ assert.ok(faq.includes('wedding rings or marriage bands'), 'Wedding questions ne
 assert.ok(faq.includes('63/1 Porutota Road'), 'Visit answers need the studio address');
 const offers = await readFile(new URL('ouroffers/index.html', dist), 'utf8');
 assert.ok(offers.includes('The Essential') && offers.includes('Signature Gem Discovery') && offers.includes('The Ceremony'), 'All current workshop options must be readable');
+const schema = html => Array.from(html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs), item => JSON.parse(item[1]));
+assert.ok(schema(home).some(node => node['@type'] === 'WebSite'));
+const priced = packages.filter(pkg => pkg.name && pricePerPerson(pkg));
+const catalogue = schema(offers).find(node => node['@type'] === 'OfferCatalog');
+assert.deepEqual((catalogue?.itemListElement ?? []).map(offer => [offer.name, offer.price, offer.priceCurrency]), priced.map(pkg => [pkg.name, pricePerPerson(pkg), 'LKR']));
+for (const [slug, makers] of [['sri-lankan-jewellery-making-experience', 1], ['make-your-own-wedding-rings-sri-lanka', 2]]) {
+  const path = '/journal/' + slug + '/';
+  assert.ok(home.includes(`href="${path}"`), 'Homepage must link to ' + path);
+  const article = await readFile(new URL('.' + path + 'index.html', dist), 'utf8');
+  assert.ok(schema(article).some(node => node['@type'] === 'BreadcrumbList' && node.itemListElement.at(-1).item.endsWith(path)));
+  const body = article.split('<body>')[1];
+  if (packages.length) {
+    assert.ok(body.includes('id="class-prices"'));
+    assert.ok(body.includes('href="/ouroffers/"') && body.includes('href="/bookexperience/"'));
+  }
+  for (const pkg of priced) assert.ok(body.includes(formatLkr(makers * pricePerPerson(pkg))), 'Workshop price missing on ' + path);
+}
+const guide = await readFile(new URL('things-to-do-in-negombo/index.html', dist), 'utf8');
+for (const id of ['half-day', 'plan']) assert.ok(guide.includes(`id="${id}"`), 'Missing itinerary ' + id);
 const feed = await readFile(new URL('journal/feed.xml', dist), 'utf8');
 assert.equal((feed.match(/<item>/g) || []).length, journalPosts.length, 'Feed should include every journal article');
 for (const post of journalPosts) {

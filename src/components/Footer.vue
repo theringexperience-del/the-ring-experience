@@ -22,7 +22,7 @@
         </div>
 
         <nav aria-label="Explore the studio" class="flex flex-wrap gap-x-7 gap-y-4 border-t border-white/15 pt-6 text-sm text-(--color-accent-light)">
-          <RouterLink v-for="link in footerData.studioLinks" :key="link.to" :to="link.to">{{ link.label }}</RouterLink>
+          <RouterLink v-for="link in studioLinks" :key="link.to" :to="link.to">{{ link.label }}</RouterLink>
         </nav>
         <nav aria-label="Negombo travel guides" class="flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-sm text-[#E6DDD1]">
           <RouterLink to="/things-to-do-in-negombo/">Things to do in Negombo</RouterLink>
@@ -37,8 +37,9 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { pageLink } from '../utils/pageLinks.js'
 import Credits from './Credits.vue'
 import { fetchFooterContentFromSanity, initialContent } from '../utils/sanity'
 
@@ -52,6 +53,12 @@ const defaultFooterData = {
 }
 
 const footerData = ref(initialContent('FOOTER_QUERY') ?? defaultFooterData)
+
+// Travel links already have their own row below the studio navigation.
+const guidePaths = new Set(['/things-to-do-in-negombo/', '/things-to-do-near-colombo-airport/', '/things-to-do-in-negombo-for-couples/', '/ring-making-guide/'])
+const studioLinks = computed(() => (footerData.value.studioLinks ?? [])
+  .map(link => ({ ...link, to: pageLink(link.to) }))
+  .filter(link => !guidePaths.has(link.to)))
 
 onMounted(async () => {
   const sanityFooter = await fetchFooterContentFromSanity()

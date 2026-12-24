@@ -18,13 +18,13 @@
         <RouterLink
           v-for="link in primaryLinks"
           :key="link.to"
-          :to="link.to"
+          :to="pageLink(link.to)"
           class="nav-link transition-colors duration-200"
-          :aria-current="route.path === link.to ? 'page' : undefined"
+          :aria-current="pageLink(route.path) === pageLink(link.to) ? 'page' : undefined"
         >
           {{ link.label }}
         </RouterLink>
-        <RouterLink :to="cmsNavbar.bookingLink || '/bookexperience'" class="booking-link">
+        <RouterLink :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'" class="booking-link">
           <Button
             as="span" size="sm"
             :variant="isSolid ? 'nav' : 'navLight'"
@@ -69,17 +69,17 @@
           <RouterLink
             v-for="link in primaryLinks"
             :key="`mobile-${link.to}`"
-            :to="link.to"
+            :to="pageLink(link.to)"
             class="border-b border-[#2A1E17]/10 py-3 transition-all duration-200 hover:italic"
             @click="isMobileOpen = false"
           >
             {{ link.label }}
           </RouterLink>
           <div class="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-xs text-[#6F5644]">
-            <RouterLink v-for="link in studioLinks" :key="link.to" :to="link.to" @click="isMobileOpen = false">{{ link.label }}</RouterLink>
+            <RouterLink v-for="link in studioLinks" :key="link.to" :to="pageLink(link.to)" @click="isMobileOpen = false">{{ link.label }}</RouterLink>
           </div>
           <RouterLink
-            :to="cmsNavbar.bookingLink || '/bookexperience'"
+            :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'"
             class="mt-4"
             @click="isMobileOpen = false"
           >
@@ -100,6 +100,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { pageLink } from '../utils/pageLinks.js'
 import Button from './Button.vue'
 import { fetchNavbarContentFromSanity, initialContent } from '../utils/sanity'
 

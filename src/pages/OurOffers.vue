@@ -1,5 +1,5 @@
 <template>
-    <main id="ourOffers" ref="offersRoot" class="w-full">
+    <div id="ourOffers" ref="offersRoot" class="w-full">
         <section data-reveal class="w-full pt-28 pb-20 sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-28">
             <div class="mx-auto w-11/12 sm:w-10/12">
                 <div class="mx-auto max-w-3xl text-center">
@@ -33,7 +33,7 @@
                             </div>
                             <div class="flex shrink-0 flex-col items-start gap-3 lg:items-end">
                                 <Button type="button" @click="focusFormForPackage(pkg.name)">{{ pkg.buttonLabel }}</Button>
-                                <RouterLink :to="{ path: '/bookexperience', query: { package: pkg.name } }" class="ui-button ui-button-outline inline-flex min-h-12 items-center justify-center px-6 py-3">Check availability</RouterLink>
+                                <RouterLink :to="{ path: '/bookexperience/', query: { package: pkg.name } }" class="ui-button ui-button-outline inline-flex min-h-12 items-center justify-center px-6 py-3">Check availability</RouterLink>
                             </div>
                         </div>
                     </article>
@@ -44,7 +44,7 @@
         <section aria-label="Ring-making workshop in Negombo" class="mx-auto w-11/12 max-w-5xl py-12 text-(--color-darkbrown) sm:w-10/12">
             <h2 class="font-display text-3xl">Make your own ring in Negombo, Sri Lanka</h2>
             <p class="mt-4 leading-relaxed">Our private jewellery-making workshops welcome beginners, couples and travellers. Design a personal sterling-silver ring with guidance from a local artisan, explore optional gemstones, and take home your finished piece. Visit The Ring Experience at 63/1 Porutota Road, Negombo.</p>
-            <p class="mt-4 text-sm"><RouterLink to="/ring-making-guide" class="underline">How ring making works</RouterLink> · <RouterLink to="/things-to-do-in-negombo" class="underline">Explore Negombo activities</RouterLink> · <RouterLink to="/bookexperience" class="underline">Request a workshop</RouterLink></p>
+            <p class="mt-4 text-sm"><RouterLink to="/ring-making-guide/" class="underline">How ring making works</RouterLink> · <RouterLink to="/journal/make-your-own-wedding-rings-sri-lanka/" class="underline">Wedding band costs for two</RouterLink> · <RouterLink to="/things-to-do-in-negombo/" class="underline">Explore Negombo activities</RouterLink> · <RouterLink to="/bookexperience/" class="underline">Request a workshop</RouterLink></p>
         </section>
         <section id="offers-form" data-reveal class="w-full bg-(--color-lightbeige) py-20 sm:py-24 lg:py-28">
             <div class="mx-auto w-11/12 sm:w-10/12">
@@ -116,7 +116,7 @@
 
         <GemstonesOffersCallout :content="gemstonesCalloutContent" />
         <SocialSection :content="cmsSocialContent" />
-    </main>
+    </div>
 </template>
 
 <script setup>
@@ -128,7 +128,8 @@ import GemstonesOffersCallout from '../components/GemstonesOffersCallout.vue';
 import SocialSection from '../components/SocialSection.vue';
 import { useRevealAnimations } from '../composables/useRevealAnimations';
 import { submitLead } from '../utils/leads';
-import { currentWorkshopPackages } from '../content/workshopPackages.js';
+import { useHead } from '@unhead/vue';
+import { currentWorkshopPackages, workshopOffers } from '../content/workshopPackages.js';
 import { phoneCodes } from '../utils/phoneCodes';
 import { fetchContactFormContentFromSanity, fetchOffersPageContentFromSanity, fetchSocialContentFromSanity } from '../utils/sanity';
 
@@ -150,6 +151,19 @@ const packagesSectionContent = computed(() => ({
 const packagesContent = computed(() => (
     currentWorkshopPackages(cmsOffersContent.value?.packages)
 ));
+useHead(() => {
+    const url = 'https://www.theringexperience.lk/ouroffers/';
+    const offers = workshopOffers(packagesContent.value, url);
+    return { script: offers.length ? [{
+        key: 'workshop-offers',
+        type: 'application/ld+json',
+        textContent: JSON.stringify({
+            '@context': 'https://schema.org', '@type': 'OfferCatalog',
+            name: 'Private ring-making workshops in Negombo', url,
+            itemListElement: offers
+        }).replaceAll('<', '\\u003c')
+    }] : [] };
+});
 const packageOptions = computed(() => packagesContent.value.map((pkg) => pkg.name).filter(Boolean));
 const mergedFormContent = computed(() => ({
     enabled: cmsFormContent.value?.enabled ?? true,

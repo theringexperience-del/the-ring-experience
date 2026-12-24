@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import AnalyticsManager from './components/AnalyticsManager.vue'
@@ -26,6 +26,8 @@ import GlobalBackground from './components/GlobalBackground.vue'
 import MobileContactCta from './components/MobileContactCta.vue'
 import Navbar from './components/Navbar.vue'
 import { getJournalPost, loadJournal } from './content/journal.js'
+import { fetchOffersPageContentFromSanity, initialContent } from './utils/sanity.js'
+import { formatLkr, pricePerPerson } from './content/workshopPackages.js'
 import { BUSINESS_SCHEMA } from './utils/businessProfile.js'
 
 loadJournal();
@@ -46,29 +48,59 @@ const journalSeoTitles = {
   "creative-things-to-do-in-sri-lanka": "Creative Things to Do in Sri Lanka | The Ring Experience",
   "engagement-ring-design-workshop-guide": "Engagement Ring Design Guide | The Ring Experience",
   "make-a-silver-ring-in-negombo": "Make a Silver Ring in Negombo | The Ring Experience",
-  "make-your-own-wedding-rings-sri-lanka": "Make Wedding Rings in Sri Lanka | The Ring Experience",
+  "make-your-own-wedding-rings-sri-lanka": "Wedding Bands in Sri Lanka | Workshop Costs for Two",
   "ring-size-and-fit-for-a-handmade-ring": "Handmade Ring Sizing Guide | The Ring Experience",
   "silver-or-gold-for-a-handmade-ring": "Silver vs Gold Rings | The Ring Experience",
   "sri-lankan-gemstones-for-rings": "Ceylon Gemstone Buying Guide | The Ring Experience",
-  "sri-lankan-jewellery-making-experience": "Jewellery Making in Sri Lanka | The Ring Experience"
+  "sri-lankan-jewellery-making-experience": "Ring Making Classes in Sri Lanka | Prices and What to Expect"
 }
 const article = computed(() => route.name === 'journalArticle' ? getJournalPost(route.params.slug) : null)
-const seo = computed(() => article.value ? {
-  title: journalSeoTitles[route.params.slug] || `${article.value.title} | The Ring Experience`,
-  description: article.value.description,
-} : (route.meta?.seo ?? {}))
+const offers = ref(initialContent('OFFERS_PAGE_QUERY'))
+if (typeof window !== 'undefined') {
+  watch(() => route.path, async path => {
+    if (path === '/') offers.value = await fetchOffersPageContentFromSanity() ?? offers.value
+  }, { immediate: true })
+}
+const startingPrice = computed(() => {
+  const prices = (offers.value?.packages ?? []).map(pricePerPerson)
+  return prices.length && prices.every(Boolean) ? formatLkr(Math.min(...prices)) : null
+})
+const seo = computed(() => {
+  if (route.path === '/' && startingPrice.value) return {
+    ...route.meta.seo,
+    description: `Make a silver ring in a private workshop in Negombo, Sri Lanka, from ${startingPrice.value} per person. Beginners welcome. Take your ring home the same day.`,
+  }
+  return article.value ? {
+    title: journalSeoTitles[route.params.slug] || `${article.value.title} | The Ring Experience`,
+    description: article.value.description,
+  } : (route.meta?.seo ?? {})
+})
 // Cloudflare Pages serves prerendered /page/index.html at /page/.
 // Keep the canonical URL aligned with that public directory URL.
 const canonicalPath = computed(() => route.path === '/' ? '/' : `${route.path.replace(/\/+$/, '')}/`)
 const canonicalUrl = computed(() => `${siteUrl}${canonicalPath.value}`)
 const ogImage = computed(() => seo.value.image || defaultOgImage)
-const jsonLd = computed(() => JSON.stringify({ ...BUSINESS_SCHEMA, image: ogImage.value }))
+const jsonLd = computed(() => JSON.stringify({ ...BUSINESS_SCHEMA, '@id': siteUrl + '/#studio', image: ogImage.value }))
+const siteLd = JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'WebSite',
+  name: BUSINESS_SCHEMA.name, url: siteUrl + '/', publisher: { '@id': siteUrl + '/#studio' }
+})
+const breadcrumbLd = computed(() => article.value ? JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'The Ring Experience', item: siteUrl + '/' },
+    { '@type': 'ListItem', position: 2, name: 'The Journal', item: siteUrl + '/journal/' },
+    { '@type': 'ListItem', position: 3, name: article.value.title, item: canonicalUrl.value }
+  ]
+}) : null)
 const articleLd = computed(() => article.value ? JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
   headline: article.value.title,
   description: article.value.description,
   datePublished: article.value.published,
+  image: ogImage.value,
   author: { '@type': 'Organization', name: 'The Ring Experience', url: siteUrl },
   publisher: { '@type': 'Organization', name: 'The Ring Experience', url: siteUrl },
   mainEntityOfPage: canonicalUrl.value,
@@ -115,6 +147,8 @@ useHead(() => ({
       type: 'application/ld+json',
       textContent: jsonLd.value,
     },
+    ...(route.path === '/' ? [{ key: 'website-jsonld', type: 'application/ld+json', textContent: siteLd }] : []),
+    ...(breadcrumbLd.value ? [{ key: 'breadcrumb-jsonld', type: 'application/ld+json', textContent: breadcrumbLd.value }] : []),
     ...(articleLd.value ? [{ key: 'article-jsonld', type: 'application/ld+json', textContent: articleLd.value }] : []),
   ],
 }))
