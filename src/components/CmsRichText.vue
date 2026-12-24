@@ -9,10 +9,11 @@
   </div>
 </template>
 <script setup>
+import { pageLink } from '../utils/pageLinks.js';
 defineProps({ blocks: Array });
 const link = (block, span) => {
   const href = block.markDefs?.find(mark => span.marks?.includes(mark._key) && mark._type === 'link')?.href;
-  return typeof href === 'string' && /^(\/|#|https:\/\/|mailto:|tel:)/.test(href) ? href : null;
+  return typeof href === 'string' && /^(\/|#|https:\/\/|mailto:|tel:)/.test(href) ? pageLink(href) : null;
 };
 </script>
 <style scoped>

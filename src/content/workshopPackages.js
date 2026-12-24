@@ -15,3 +15,30 @@ export function currentWorkshopPackages(cmsPackages = []) {
     return pkg;
   });
 }
+
+// Interpret only explicit, whole-rupee, per-person prices. A quote or range
+// remains readable on the card and is never advertised as a fixed amount.
+export function pricePerPerson(pkg) {
+  const match = pkg?.tag?.match(/^LKR\s+(\d{1,3}(?:,\d{3})+|\d+)\s*\/\s*person(?:\s*·.*)?$/i);
+  const amount = match && Number(match[1].replaceAll(',', ''));
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+}
+
+export const formatLkr = amount => 'LKR ' + amount.toLocaleString('en-US');
+
+export function workshopOffers(packages, url) {
+  return packages.filter(pkg => pkg.name && pricePerPerson(pkg)).map(pkg => ({
+    '@type': 'Offer',
+    name: pkg.name,
+    url,
+    price: pricePerPerson(pkg),
+    priceCurrency: 'LKR',
+    itemOffered: {
+      '@type': 'Service',
+      name: pkg.name,
+      serviceType: 'Private ring-making workshop in Negombo',
+      description: pkg.summary || pkg.fullDescription,
+      provider: { '@id': new URL('/#studio', url).href }
+    }
+  }));
+}

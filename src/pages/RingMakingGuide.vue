@@ -17,7 +17,7 @@
             </li>
           </ol>
           <p class="mt-5 text-sm leading-relaxed text-(--color-mutedbrown)">These workshop photos illustrate bench work and possible finishes. They aren’t a continuous sequence of the silver band described in the guide.</p>
-          <p class="mt-6 text-sm text-(--color-mutedbrown)">Further reading: <a class="underline underline-offset-4" href="https://www.gia.edu/bench-tip-how-to-use-the-conduction-soldering-technique">GIA’s bench soldering guidance</a> and <RouterLink class="underline underline-offset-4" to="/journal/care-for-silver-gold-and-gemstone-rings">our ring-care guide</RouterLink>.</p>
+          <p class="mt-6 text-sm text-(--color-mutedbrown)">Further reading: <a class="underline underline-offset-4" href="https://www.gia.edu/bench-tip-how-to-use-the-conduction-soldering-technique">GIA’s bench soldering guidance</a> and <RouterLink class="underline underline-offset-4" to="/journal/care-for-silver-gold-and-gemstone-rings/">our ring-care guide</RouterLink>.</p>
         </section>
         <section v-for="item in guideSections" :id="item.key" :key="item.key"><h2 class="font-display text-3xl leading-tight sm:text-4xl">{{ item.heading }}</h2><CmsRichText :blocks="item.body" class="mt-5"/></section>
         <section id="ring-making-questions" aria-labelledby="ring-making-questions-heading" class="scroll-mt-32">
@@ -31,20 +31,21 @@
             </div>
           </div>
           <div class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-(--color-action)">
-            <RouterLink to="/design-your-ring" class="underline underline-offset-4">Sketch your ring before your visit</RouterLink>
-            <RouterLink to="/gallery" class="underline underline-offset-4">See rings made in the studio</RouterLink>
-            <RouterLink to="/faq" class="underline underline-offset-4">More workshop FAQs</RouterLink>
+            <RouterLink to="/design-your-ring/" class="underline underline-offset-4">Sketch your ring before your visit</RouterLink>
+            <RouterLink to="/gallery/" class="underline underline-offset-4">See rings made in the studio</RouterLink>
+            <RouterLink to="/faq/" class="underline underline-offset-4">More workshop FAQs</RouterLink>
           </div>
         </section>
-        <aside class="border border-(--color-border) bg-(--color-panel) p-7 sm:p-9"><p class="text-xs tracking-[.18em] text-(--color-action) uppercase">{{ section('closing').eyebrow }}</p><h2 class="mt-3 font-display text-3xl">{{ section('closing').heading }}</h2><CmsRichText :blocks="section('closing').body" class="mt-3"/><RouterLink v-for="link in section('closing').links" :key="link.href" :to="link.href" class="ui-button ui-button-solid mt-6 inline-block px-6 py-3">{{ link.label }}</RouterLink></aside>
+        <aside class="border border-(--color-border) bg-(--color-panel) p-7 sm:p-9"><p class="text-xs tracking-[.18em] text-(--color-action) uppercase">{{ section('closing').eyebrow }}</p><h2 class="mt-3 font-display text-3xl">{{ section('closing').heading }}</h2><CmsRichText :blocks="section('closing').body" class="mt-3"/><RouterLink v-for="link in section('closing').links" :key="link.href" :to="pageLink(link.href)" class="ui-button ui-button-solid mt-6 inline-block px-6 py-3">{{ link.label }}</RouterLink></aside>
       </div>
-      <nav aria-label="On this page" class="order-first self-start border-t border-(--color-border) lg:order-none pt-5 text-sm text-(--color-mutedbrown) lg:sticky lg:top-28"><p class="mb-4 font-medium tracking-[.12em] uppercase">{{ section('navigation').heading }}</p><a href="#silver-ring-steps" class="block py-2 hover:underline">8 steps to make a silver ring</a><a href="#ring-making-questions" class="block py-2 hover:underline">Ring-making questions</a><a v-for="link in section('navigation').links" :key="link.href" :href="link.href" class="block py-2 hover:underline">{{ link.label }}</a></nav>
+      <nav aria-label="On this page" class="order-first self-start border-t border-(--color-border) lg:order-none pt-5 text-sm text-(--color-mutedbrown) lg:sticky lg:top-28"><p class="mb-4 font-medium tracking-[.12em] uppercase">{{ section('navigation').heading }}</p><a href="#silver-ring-steps" class="block py-2 hover:underline">8 steps to make a silver ring</a><a href="#ring-making-questions" class="block py-2 hover:underline">Ring-making questions</a><a v-for="link in section('navigation').links" :key="link.href" :href="pageLink(link.href)" class="block py-2 hover:underline">{{ link.label }}</a></nav>
     </div>
   </article>
 </template>
 <script setup>
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { pageLink } from '../utils/pageLinks.js';
 import CmsRichText from '../components/CmsRichText.vue';
 import { useEditorialPage } from '../composables/useEditorialPage.js';
 const { page, section } = useEditorialPage('/ring-making-guide');
@@ -121,9 +122,9 @@ const ringQuestions = [
   ]
 ];
 const nextLinks = {
-  offers: { to: '/ouroffers', label: 'Compare current workshop packages' },
+  offers: { to: '/ouroffers/', label: 'Compare current workshop packages' },
   silver: { href: 'https://ngja.gov.lk/business_services/assaying-hallmarking-regulations/', label: 'See Sri Lanka’s published silver standards' },
-  sapphire: { to: '/journal/buying-ceylon-sapphire-sri-lanka', label: 'Read our Ceylon sapphire buying guide' },
-  custom: { to: '/custom-jewellery-sri-lanka', label: 'Explore custom ring commissions' }
+  sapphire: { to: '/journal/buying-ceylon-sapphire-sri-lanka/', label: 'Read our Ceylon sapphire buying guide' },
+  custom: { to: '/custom-jewellery-sri-lanka/', label: 'Explore custom ring commissions' }
 };
 </script>
