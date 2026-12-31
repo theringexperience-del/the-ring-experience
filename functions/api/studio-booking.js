@@ -33,10 +33,13 @@ async function deliver(target, send, body) {
   try {
     const headers = { Authorization: target.authorization, Accept: 'application/json' };
     if (!readOnly) headers['Content-Type'] = 'application/json';
+    // Workers rejects redirect: 'error' before sending. Inspect the first
+    // response ourselves and never forward credentials to a redirect.
     const response = await send(target.href, {
-      method: readOnly ? 'GET' : 'POST', headers, redirect: 'error', ...(readOnly ? { cache: 'no-store' } : {}),
+      method: readOnly ? 'GET' : 'POST', headers, redirect: 'manual',
       signal: controller.signal, ...(readOnly ? {} : { body }),
     });
+    if (response.status >= 300 && response.status < 400) return failed('route');
     if (!response.ok) {
       if ([401, 403].includes(response.status)) return failed('authentication');
       if ([404, 405].includes(response.status)) return failed('route');

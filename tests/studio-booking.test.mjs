@@ -18,7 +18,7 @@ test('only the two booking forms forward and only minimum fields travel',async()
  assert.equal(calls[0].json.preferredDate,'');
  assert.equal(calls[0].json.people,null);
  assert.match(calls[0].json.notes,/2026-02-30/);
- assert.equal(calls[0].r.redirect,'error');
+ assert.equal(calls[0].r.redirect,'manual');
  assert.equal(calls[0].r.headers.Authorization,'Bearer ' + env.STUDIO_WEBSITE_INTAKE_TOKEN);
  assert.deepEqual(await sendBookingToStudio(env,{...lead,source:'contact'},()=>assert.fail()),{status:'not-a-booking'});
 });
@@ -39,8 +39,8 @@ test('server health check is read-only and never reports upstream data',async()=
  const [request]=calls;
  assert.equal(request.url,env.STUDIO_WEBSITE_INTAKE_URL);
  assert.equal(request.method,'GET');
- assert.equal(request.redirect,'error');
- assert.equal(request.cache,'no-store');
+ assert.equal(request.redirect,'manual');
+ assert.equal(request.cache,undefined);
  assert.equal(request.body,undefined);
  assert.equal(request.headers.Authorization,'Bearer '+env.STUDIO_WEBSITE_INTAKE_TOKEN);
  for(const [status,code] of [[401,'authentication'],[405,'route'],[409,'busy'],[503,'unavailable'],[400,'rejected'],[200,'unexpected_response']]){
@@ -115,4 +115,18 @@ test('no provider error details or staff diagnostics in the public response',asy
  const response=await submit(staffEnv);
  assert.equal(response.status,500);
  assert.deepEqual(await response.json(),{ok:false,error:'lead_delivery_failed'});
+});
+
+test('Workers-compatible requests reject every redirect without resending a token or guest data',async()=>{
+ for(const status of [301,302,303,307,308]){
+  for(const run of [send=>checkStudioHealth(env,send),send=>sendBookingToStudio(env,lead,send)]){
+   const calls=[];
+   const result=await run((url,options)=>{
+    calls.push([url,options.redirect]);
+    return new Response(null,{status,headers:{Location:'https://untrusted.example.invalid/'}});
+   });
+   assert.deepEqual(result,{status:'failed',code:'route'});
+   assert.deepEqual(calls,[[env.STUDIO_WEBSITE_INTAKE_URL,'manual']]);
+  }
+ }
 });
