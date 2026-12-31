@@ -1,4 +1,4 @@
-import { checkStudioHealth, sendBookingToStudio, studioSubmissionId } from './studio-booking.js';
+import { sendBookingToStudio, studioSubmissionId } from './studio-booking.js';
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
@@ -231,27 +231,4 @@ export async function onRequestPost(context) {
   } catch {
     return textResponse({ ok: false, error: 'lead_delivery_failed' }, 500);
   }
-}
-
-// Short deployment check. Report only channel availability. No request data,
-// HTTP headers or caller-supplied destinations are forwarded to Studio.
-let lastCheck;
-export async function onRequestGet({ request, env }) {
-  const url = new URL(request.url);
-  if (url.search !== '?check=studio' || Date.now() >= Date.parse('2026-12-31T10:15:00Z') ||
-      !['theringexperience.lk', 'www.theringexperience.lk'].includes(url.hostname)) {
-    return new Response(null, {status: 405, headers: {Allow: 'POST'}});
-  }
-  const reply = (channel) => Response.json({channel}, {headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
-  if (env.STUDIO_WEBSITE_INTAKE_URL !== 'https://ring-studio-720.pages.dev/api/integrations/website-requests') return reply('not connected');
-  if (lastCheck && Date.now() - lastCheck.time < 60000) return reply(lastCheck.channel);
-  lastCheck = { time: Date.now(), channel: 'checking' };
-  const result = await checkStudioHealth(env);
-  const channel = result.status === 'ready' ? 'ready' :
-    result.code === 'authentication' ? 'access declined' :
-    result.code === 'configuration' || result.status === 'disabled' ? 'not connected' :
-    result.code === 'route' ? 'route unavailable' :
-    result.code === 'unavailable' ? 'service unavailable' : 'unreachable';
-  lastCheck = { time: Date.now(), channel };
-  return reply(channel);
 }
