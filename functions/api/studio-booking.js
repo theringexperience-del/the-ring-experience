@@ -5,38 +5,81 @@ const dateOnly = value => {
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value ? value : '';
 };
 const trim = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+const failed = code => ({ status: 'failed', code });
+
+// Resolve once before delivery so a retry and a later receipt import use the same key.
+export function studioSubmissionId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{7,99}$/.test(value)
+    ? value : crypto.randomUUID();
+}
+
+function destination(env) {
+  const url = env.STUDIO_WEBSITE_INTAKE_URL;
+  const token = env.STUDIO_WEBSITE_INTAKE_TOKEN;
+  if (!url && !token) return { status: 'disabled' };
+  if (typeof token !== 'string' || token.length < 32 || token.length > 256 || /\s/.test(token)) return failed('configuration');
+  let target;
+  try { target = new URL(url); } catch { return failed('configuration'); }
+  if (target.protocol !== 'https:' || target.pathname !== '/api/integrations/website-requests' ||
+      target.search || target.hash || target.username || target.password) return failed('configuration');
+  return { href: target.href, authorization: 'Bearer ' + token };
+}
+
+// No provider bodies, headers, addresses or exception text leave the relay.
+async function deliver(target, send, body) {
+  const readOnly = body === undefined;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+  try {
+    const headers = { Authorization: target.authorization, Accept: 'application/json' };
+    if (!readOnly) headers['Content-Type'] = 'application/json';
+    const response = await send(target.href, {
+      method: readOnly ? 'GET' : 'POST', headers, redirect: 'error', ...(readOnly ? { cache: 'no-store' } : {}),
+      signal: controller.signal, ...(readOnly ? {} : { body }),
+    });
+    if (!response.ok) {
+      if ([401, 403].includes(response.status)) return failed('authentication');
+      if ([404, 405].includes(response.status)) return failed('route');
+      if ([409, 429].includes(response.status)) return failed('busy');
+      if (response.status >= 500) return failed('unavailable');
+      return failed('rejected');
+    }
+    const result = await response.json().catch(() => null);
+    if (readOnly) return result?.status === 'ready' ? { status: 'ready' } : failed('unexpected_response');
+    if (result?.status === 'received' && typeof result.id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(result.id)) {
+      return { status: 'synced', id: result.id };
+    }
+    return failed('unexpected_response');
+  } catch (error) {
+    return failed(['TimeoutError', 'AbortError'].includes(error?.name) ? 'timeout' : 'connection');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Server-side helper only. No Pages handler, submitted lead or workspace write.
+export async function checkStudioHealth(env, send = fetch) {
+  const target = destination(env);
+  return target.status ? target : deliver(target, send);
+}
 
 export async function sendBookingToStudio(env, data, send = fetch) {
   if (!bookingSources.has(data.source)) return { status: 'not-a-booking' };
-  if (!env.STUDIO_WEBSITE_INTAKE_URL && !env.STUDIO_WEBSITE_INTAKE_TOKEN) return { status: 'disabled' };
-  let url;
-  try { url = new URL(env.STUDIO_WEBSITE_INTAKE_URL); } catch { return { status: 'failed' }; }
-  if (url.protocol !== 'https:' || url.pathname !== '/api/integrations/website-requests' || url.search ||
-      url.hash || url.username || url.password || !env.STUDIO_WEBSITE_INTAKE_TOKEN) return { status: 'failed' };
+  const target = destination(env);
+  if (target.status) return target;
   const rawDate = trim(data.preferredDate, 32);
   const preferredDate = dateOnly(rawDate);
   const rawMakers = String(data.makers ?? '').trim();
   const people = /^(?:[1-9]|1[0-9]|20)$/.test(rawMakers) ? Number(rawMakers) : null;
   const payload = {
-    idempotencyKey: typeof data.submissionId === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(data.submissionId)
-      ? data.submissionId : crypto.randomUUID(),
+    idempotencyKey: studioSubmissionId(data.submissionId),
     name: trim(data.name, 100), email: trim(data.email, 150), phone: trim(data.phone, 50),
     packageName: trim(data.packageName, 100), preferredDate, people,
     notes: [rawDate && !preferredDate ? 'Preferred date needs review: ' + rawDate : '', trim(data.message, 3000)]
       .filter(Boolean).join('\n\n').slice(0, 3000),
   };
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const response = await send(url.href, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(2400),
-        headers: { 'Authorization': 'Bearer ' + env.STUDIO_WEBSITE_INTAKE_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload) });
-      if (response.ok) {
-        const result = await response.json();
-        if (result?.id && result.status === 'received') return { status: 'synced', id: result.id };
-        return { status: 'failed' };
-      }
-      if (![409, 429, 500, 502, 503, 504].includes(response.status)) return { status: 'failed' };
-    } catch { /* The same submission ID is safe to retry if the first response was lost. */ }
-  }
-  return { status: 'failed' };
+  const body = JSON.stringify(payload);
+  const result = await deliver(target, send, body);
+  return ['busy', 'unavailable', 'timeout', 'connection', 'unexpected_response'].includes(result.code)
+    ? deliver(target, send, body) : result;
 }

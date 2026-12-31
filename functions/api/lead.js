@@ -1,4 +1,4 @@
-import { sendBookingToStudio } from './studio-booking.js';
+import { checkStudioHealth, sendBookingToStudio, studioSubmissionId } from './studio-booking.js';
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
@@ -62,8 +62,7 @@ async function createGoogleAccessToken(clientEmail, privateKeyRaw) {
   });
 
   if (!tokenResponse.ok) {
-    const detail = await tokenResponse.text();
-    throw new Error(`google_token_failed:${detail}`);
+    throw new Error('google_token_failed');
   }
 
   const tokenPayload = await tokenResponse.json();
@@ -110,8 +109,7 @@ async function appendLeadToSheet(env, leadData) {
   });
 
   if (!appendResponse.ok) {
-    const detail = await appendResponse.text();
-    throw new Error(`google_sheets_append_failed:${detail}`);
+    throw new Error('google_sheets_append_failed');
   }
 }
 
@@ -124,7 +122,8 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function getLeadSummaryHtml(leadData) {
+function getLeadSummaryHtml(leadData, staffRecipient) {
+  const studio = leadData.studioDelivery;
   const fields = [
     ['Submitted at', leadData.submittedAt || new Date().toISOString()],
     ['Source', leadData.source || 'website'],
@@ -135,8 +134,12 @@ function getLeadSummaryHtml(leadData) {
     ['Preferred date', leadData.preferredDate || '-'],
     ['Newsletter consent', leadData.newsletterConsent ? 'Yes' : 'No'],
     ['Message', leadData.message || '-'],
-    ...(leadData.studioDelivery?.status === 'synced' ? [['Ring Studio', 'Saved for receptionist review · ' + leadData.studioDelivery.id]]
-      : leadData.studioDelivery?.status === 'failed' ? [['Ring Studio', 'Not synced. Review this request manually.']] : []),
+    ...(staffRecipient && studio.status !== 'not-a-booking' ? [
+      ['Submission ID', leadData.submissionId],
+      ['Ring Studio', studio.status === 'synced'
+        ? 'Saved for receptionist review · ' + studio.id
+        : 'Not synced. Review this request manually. (' + (studio.code || 'disabled') + ')'],
+    ] : []),
   ];
 
   const rows = fields
@@ -167,7 +170,8 @@ function buildLeadSubject(leadData) {
 
 async function sendLeadEmail(env, leadData) {
   const resendApiKey = env.RESEND_API_KEY;
-  const recipientEmail = env.RESEND_TO_EMAIL || env.LEAD_NOTIFICATION_EMAIL || leadData.recipientEmail || '';
+  const staffRecipient = env.RESEND_TO_EMAIL || env.LEAD_NOTIFICATION_EMAIL;
+  const recipientEmail = staffRecipient || leadData.recipientEmail || '';
   const fromEmail = env.RESEND_FROM_EMAIL;
   const replyToEmail = leadData.email || undefined;
   const subject = buildLeadSubject(leadData);
@@ -187,13 +191,12 @@ async function sendLeadEmail(env, leadData) {
       to: [recipientEmail],
       reply_to: replyToEmail ? [replyToEmail] : undefined,
       subject,
-      html: getLeadSummaryHtml(leadData),
+      html: getLeadSummaryHtml(leadData, staffRecipient),
     }),
   });
 
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`resend_send_failed:${detail}`);
+    throw new Error('resend_send_failed');
   }
 
   return response.json();
@@ -207,6 +210,7 @@ export async function onRequestPost(context) {
       return textResponse({ ok: false, error: 'missing_required_fields' }, 400);
     }
 
+    leadData.submissionId = studioSubmissionId(leadData.submissionId);
     const studioDelivery = sendBookingToStudio(context.env, leadData);
     const deliveryResults = await Promise.allSettled([
       appendLeadToSheet(context.env, leadData),
@@ -221,16 +225,33 @@ export async function onRequestPost(context) {
       return textResponse({ ok: false, error: 'no_delivery_channel_configured' }, 500);
     }
 
-    if (!hasSuccess) {
-      const firstFailure = deliveryResults.find((result) => result.status === 'rejected');
-      throw firstFailure?.reason || new Error('lead_delivery_failed');
-    }
+    if (!hasSuccess) return textResponse({ ok: false, error: 'lead_delivery_failed' }, 500);
 
     return textResponse({ ok: true });
-  } catch (error) {
-    return textResponse(
-      { ok: false, error: error instanceof Error ? error.message : 'unknown_error' },
-      500
-    );
+  } catch {
+    return textResponse({ ok: false, error: 'lead_delivery_failed' }, 500);
   }
+}
+
+// Short deployment check. Report only channel availability. No request data,
+// HTTP headers or caller-supplied destinations are forwarded to Studio.
+let lastCheck;
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  if (url.search !== '?check=studio' || Date.now() >= Date.parse('2026-12-31T10:15:00Z') ||
+      !['theringexperience.lk', 'www.theringexperience.lk'].includes(url.hostname)) {
+    return new Response(null, {status: 405, headers: {Allow: 'POST'}});
+  }
+  const reply = (channel) => Response.json({channel}, {headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
+  if (env.STUDIO_WEBSITE_INTAKE_URL !== 'https://ring-studio-720.pages.dev/api/integrations/website-requests') return reply('not connected');
+  if (lastCheck && Date.now() - lastCheck.time < 60000) return reply(lastCheck.channel);
+  lastCheck = { time: Date.now(), channel: 'checking' };
+  const result = await checkStudioHealth(env);
+  const channel = result.status === 'ready' ? 'ready' :
+    result.code === 'authentication' ? 'access declined' :
+    result.code === 'configuration' || result.status === 'disabled' ? 'not connected' :
+    result.code === 'route' ? 'route unavailable' :
+    result.code === 'unavailable' ? 'service unavailable' : 'unreachable';
+  lastCheck = { time: Date.now(), channel };
+  return reply(channel);
 }
