@@ -46,21 +46,22 @@ const missing = await readFile(new URL('404.html', dist), 'utf8');
 assert.ok(missing.includes('name="robots" content="noindex, follow"'), 'Missing pages must be noindex');
 assert.ok(missing.includes('Explore ring-making workshops'), '404 must help visitors find real pages');
 const home = await readFile(new URL('index.html', dist), 'utf8');
-assert.ok(home.includes('Make Your Own Ring in Negombo, Sri Lanka'), 'Homepage must expose its descriptive H1 in static HTML');
+assert.match(home, /<h1[^>]*>Made by hand\.[\s\S]*?Yours\.<\/em><\/h1>/);
+assert.ok(home.includes('Make Your Own Ring in Negombo, Sri Lanka'));
 // Google must be able to discover important workshop pages through real HTML links, not only the sitemap.
-for (const path of ['/ring-making-guide/', '/gemstones/', DESIGN_STUDIO_URL, '/custom-jewellery-sri-lanka/', '/faq/', '/gallery/']) {
+for (const path of ['/ring-making-guide/', '/gemstones/', DESIGN_STUDIO_URL, '/design-a-ring/', '/custom-jewellery-sri-lanka/', '/faq/', '/gallery/']) {
   assert.ok(home.includes(`href="${path}"`), `Homepage must link to ${path} in its static HTML`);
 }
 const hero = home.match(/<section id="hero"[^>]*>([\s\S]*?)<\/section>/)?.[1] || '';
 const actions = Array.from(hero.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ([, href, content]) => [href, content.replace(/<[^>]*>/g, '').trim()]);
 assert.deepEqual(actions.slice(0, 2), [
-  [DESIGN_STUDIO_URL, 'Design Ring'],
-  ['/ouroffers/', 'Explore Packages'],
+  ['/bookexperience/', 'Find a time'],
+  [DESIGN_STUDIO_URL, 'Design my ring'],
 ]);
 for (const network of ['Instagram', 'TikTok']) {
   const profile = contactLinks[network.toLowerCase() + 'Url'];
-  const link = [...hero.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+  const link = [...home.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
     .find(([, attrs]) => attrs.includes(`href="${profile?.replaceAll('&', '&amp;')}"`));
   assert.ok(link, `The homepage needs a direct ${network} profile link`);
   assert.ok(link[1].includes(`aria-label="${network}`) && link[2].includes('<svg'), 'Social icons need an accessible name');
@@ -109,6 +110,29 @@ const offers = await readFile(new URL('ouroffers/index.html', dist), 'utf8');
 assert.ok(offers.includes('The Essential') && offers.includes('Signature Gem Discovery') && offers.includes('The Ceremony'), 'All current workshop options must be readable');
 const schema = html => Array.from(html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs), item => JSON.parse(item[1]));
 assert.ok(schema(home).some(node => node['@type'] === 'WebSite'));
+// Public search results should lead to an informative page, never an
+// individual design, booking or a client-side editor URL with a draft.
+const designGuide = await readFile(new URL('design-a-ring/index.html', dist), 'utf8');
+const commission = await readFile(new URL('custom-jewellery-sri-lanka/index.html', dist), 'utf8');
+for (const [slug, html, type] of [
+  ['design-a-ring', designGuide, 'WebApplication'],
+  ['custom-jewellery-sri-lanka', commission, 'Service']
+]) {
+  const url = 'https://www.theringexperience.lk/' + slug + '/';
+  assert.ok(locations.includes(url));
+  const entry = schema(html).find(node => node['@type'] === 'WebPage');
+  assert.equal(entry?.url, url);
+  assert.equal(entry?.mainEntity?.['@type'], type);
+  assert.equal(entry?.publisher?.['@id'], 'https://www.theringexperience.lk/#studio');
+  assert.match(html, /name="robots" content="index, follow/);
+  assert.ok(html.includes('href="/studio/"'));
+}
+for (const key of ['reference', 'draw', 'ideas']) {
+  assert.ok(designGuide.includes('href="/studio/client?' + key + '=1"'));
+}
+assert.ok(commission.includes('id="enquire"') && commission.includes('Ask about delivery'));
+assert.ok(commission.includes('delivery enquiries within Sri Lanka and overseas'));
+assert.ok(!locations.some(location => new URL(location).pathname.startsWith('/studio/')));
 const priced = packages.filter(pkg => pkg.name && pricePerPerson(pkg));
 const catalogue = schema(offers).find(node => node['@type'] === 'OfferCatalog');
 assert.deepEqual((catalogue?.itemListElement ?? []).map(offer => [offer.name, offer.price, offer.priceCurrency]), priced.map(pkg => [pkg.name, pricePerPerson(pkg), 'LKR']));

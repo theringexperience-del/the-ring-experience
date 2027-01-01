@@ -9,20 +9,30 @@
                         {{ introContent.description }}
                     </p>
                     <nav aria-label="Gemstone guides" class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-(--color-action)">
+                        <a href="#live-stones" class="underline underline-offset-4">Try a Gem Lab stone in 3D</a>
                         <RouterLink to="/journal/buying-ceylon-sapphire-sri-lanka/" class="underline underline-offset-4">Choosing a Ceylon sapphire</RouterLink>
                         <RouterLink to="/ouroffers/" class="underline underline-offset-4">Gemstone workshop prices</RouterLink>
                     </nav>
                 </div>
 
-                <div class="mx-auto mt-8 h-px w-24 bg-(--color-noisette)"></div>
+                <LiveStones />
+                <p class="atelier-label text-center">Gemstone guide · Illustrative colours</p>
 
                 <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                    <article v-for="(stone, index) in gemstones" :key="stone.key || stone.name"
+                    <article v-for="stone in gemstones" :key="stone.key || stone.name"
                         class="gem-card w-full overflow-hidden border bg-(--color-lightbeige)"
                         style="border-color: color-mix(in srgb, var(--color-darkbrown) 16%, transparent);">
-                        <img :src="toWebImage(stone.image, { width: 900, quality: 78 })" :alt="stone.name"
-                            width="900" height="900" :loading="index === 0 ? 'eager' : 'lazy'" decoding="async"
-                            class="gem-card-image h-64 w-full object-cover object-center">
+                        <div class="gem-card-image stone-tone" aria-hidden="true" :style="{color: stone.tint}">
+                            <svg viewBox="0 0 180 116" fill="currentColor" stroke="#fff8ec" stroke-width=".7" stroke-linejoin="round">
+                                <path d="M28 39 56 12H124L152 39V77L124 104H56L28 77Z"/>
+                                <path fill="#fff" opacity=".45" d="M28 39 56 12H124L110 32H70L48 47Z"/>
+                                <path fill="#211503" opacity=".32" d="M152 39V77L124 104 110 84 132 69V47Z"/>
+                                <path fill="#fff" opacity=".33" d="M28 77 48 69 70 84 56 104ZM152 39 132 47 110 32 124 12Z"/>
+                                <path fill="#211503" opacity=".19" d="M56 104 70 84H110L124 104ZM28 39 48 47 70 32 56 12Z"/>
+                                <path fill="none" d="M37 43 63 22H117L142 43V73L117 94H63L37 73ZM48 47 70 32H110L132 47V69L110 84H70L48 69Z"/>
+                                <path fill="#fff" opacity=".15" d="M48 47 70 32H110L70 84 48 69Z"/>
+                            </svg>
+                        </div>
                         <div class="p-6 sm:p-7">
                             <p class="text-xs tracking-[0.14em] text-(--color-mutedbrown) uppercase">{{ stone.origin }}</p>
                             <h2 class="mt-2 font-display text-3xl leading-tight text-(--color-brown)">{{ stone.name }}</h2>
@@ -57,6 +67,7 @@
 <script setup>
 import { pageLink } from '../utils/pageLinks.js';
 import { clientFallbacks } from '../content/clientFallback.js';
+import LiveStones from '../components/LiveStones.vue';
 import CmsRichText from '../components/CmsRichText.vue';
 import { useEditorialPage } from '../composables/useEditorialPage.js';
 const { page: editorialPage, section } = useEditorialPage('/gemstones');
@@ -67,7 +78,7 @@ import { RouterLink } from 'vue-router';
 import GemstonesOffersCallout from '../components/GemstonesOffersCallout.vue';
 import SocialSection from '../components/SocialSection.vue';
 import { useRevealAnimations } from '../composables/useRevealAnimations';
-import { fetchGemstonesPageContentFromSanity, fetchSocialContentFromSanity, toWebImage } from '../utils/sanity';
+import { fetchGemstonesPageContentFromSanity, fetchSocialContentFromSanity } from '../utils/sanity';
 
 const cmsGemstonesContent = ref(initialContent('GEMSTONES_PAGE_QUERY') ?? {});
 const cmsSocialContent = ref(initialContent('SOCIAL_QUERY') ?? {});
@@ -85,9 +96,13 @@ const introContent = computed(() => {
             : intro.description
     };
 });
+// Illustrative hues only. Listings and availability belong to the live section above.
+const tones = { Moonstone:'#a1bac9', Garnet:'#842638', Amethyst:'#79579d', Aquamarine:'#75bdbf',
+    Diamond:'#b0bdcb', Emerald:'#127655', Alexandrite:'#3e6365', Ruby:'#a30f39', Peridot:'#97af48',
+    Sapphire:'#234892', Opal:'#a6beb8', Citrine:'#d59223' };
 const gemstones = computed(() => (cmsGemstonesContent.value?.gemstones ?? [])
     .filter(stone => stone && stone.isVisible !== false)
-    .map(stone => ({ ...stone, origin: stone.origin?.trim().replace(/Srilanka/gi, 'Sri Lanka') })));
+    .map(stone => ({ ...stone, tint: tones[stone.name] || '#a28665', origin: stone.origin?.trim().replace(/Srilanka/gi, 'Sri Lanka') })));
 const offersCalloutContent = computed(() => ({
     eyebrow: 'Our offers',
     heading: 'Pair your favorite stone with the right package',
@@ -109,6 +124,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.stone-tone { display:grid; place-items:center; min-height:154px; background:#f9f2e8; }
+.stone-tone svg { width:min(44%,175px); transform:rotate(-12deg); }
 .gem-card {
     position: relative;
     transition: transform 0.32s ease, box-shadow 0.32s ease, border-color 0.32s ease;

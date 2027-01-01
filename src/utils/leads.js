@@ -12,10 +12,10 @@ export function createLeadSender() {
         try {
             const response = await fetch('/api/lead', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...(payload.design ? {'X-Ring-Design':'1'} : {}) },
                 body: JSON.stringify({ ...payload, submissionId, submittedAt:new Date().toISOString() }),
                 signal:controller.signal,
-                keepalive:true
+                ...(payload.design ? {} : { keepalive:true })
             })
             const data = await response.json()
             if (response.ok && data?.ok === true) {

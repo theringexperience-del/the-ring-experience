@@ -1,8 +1,8 @@
 <template>
-  <main ref="privacyRoot" class="mx-auto w-10/12 max-w-4xl py-20">
+  <article ref="privacyRoot" class="mx-auto w-10/12 max-w-4xl pb-20 pt-32">
     <p data-reveal class="text-xs tracking-[0.2em] text-(--color-mutedbrown) uppercase">Legal</p>
     <h1 data-reveal class="mt-3 font-display text-4xl leading-tight text-(--color-brown) sm:text-5xl">Privacy Policy</h1>
-    <p data-reveal class="mt-4 text-sm text-(--color-brown)" style="opacity: 0.8;">Last updated: February 24, 2026</p>
+    <p data-reveal class="mt-4 text-sm text-(--color-brown)" style="opacity: 0.8;">Updated 2 January 2027</p>
 
     <section class="mt-8 space-y-7 text-(--color-brown)">
       <div data-reveal>
@@ -17,7 +17,21 @@
         <h2 class="font-medium">2. Categories of Personal Data</h2>
         <p class="mt-2 text-base leading-relaxed" style="opacity: 0.9;">
           We may process identification and contact data (for example name, email, phone), booking details,
-          communication content, and technical usage data (device/browser, IP-related diagnostics, consent preferences).
+          messages, delivery enquiries (including city and country) and technical usage data (device/browser,
+          IP-related diagnostics, consent preferences).
+        </p>
+        <p class="mt-2 text-base leading-relaxed" style="opacity: 0.9;">
+          When you take a design to the booking or custom enquiry form, your browser temporarily holds the
+          design in the current tab. If you agree to attach it, our team receives an editable copy, including
+          any engraving, to assess the work and prepare a quote or workshop. The attachment does not include
+          the original reference photo. Anyone you send an editable share link to can view the shared design.
+        </p>
+        <p class="mt-2 text-base leading-relaxed" style="opacity: 0.9;">
+          In a live Design Studio session, anyone with the invitation link can see and change the pair of
+          rings. The session stores the curves, metal and stone choices. Any voice recording used to draw
+          a curve stays on the device. We use a temporary network identifier to limit requests. Live access
+          ends after 30 minutes or when a participant ends the session. Expired records are cleared when
+          the session is next accessed or a new one starts. Participants may still have their own copies.
         </p>
       </div>
 
@@ -80,7 +94,7 @@
         </p>
       </div>
     </section>
-  </main>
+  </article>
 </template>
 
 <script setup>
@@ -88,7 +102,7 @@ import { onMounted, ref } from 'vue'
 import { useRevealAnimations } from '../composables/useRevealAnimations'
 
 const LEGAL_NAME = 'The Ring Experience'
-const LEGAL_ADDRESS = 'Sri Lanka (full legal address to be added)'
+const LEGAL_ADDRESS = '63/1 Porutota Road, Negombo 11500, Sri Lanka'
 const privacyRoot = ref(null)
 const { setupRevealAnimations } = useRevealAnimations(privacyRoot, { start: 'top 92%', y: 24, duration: 0.65 })
 

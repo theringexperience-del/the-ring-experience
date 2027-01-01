@@ -30,10 +30,11 @@ export function groupStarts(times) {
   return [...groups.values()]
 }
 
-export function visitPayload({ source, tier, packageName, makers, preferredDate, preferredTime, name, email, phone, message, newsletterConsent }) {
+export function visitPayload({ source, tier, packageName, makers, preferredDate, preferredTime, name, email, phone, message, newsletterConsent, design, designConsent }) {
   if (preferredTime && !isGuestStart(preferredTime)) throw new Error('Choose a start time on the quarter hour.')
   if (preferredTime && (!preferredDate || !['1','2','3'].includes(makers))) throw new Error('Choose the date and number of makers first.')
   return {
+    ...(design && designConsent === true ? { design, designConsent:true } : {}),
     source, tier, packageName, makers, preferredDate, ...(preferredTime ? { preferredTime } : {}),
     name:name.trim(), email:email.trim(), phone:phone.trim(), message:message.trim(), newsletterConsent:Boolean(newsletterConsent)
   }

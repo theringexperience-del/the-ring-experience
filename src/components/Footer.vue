@@ -10,12 +10,14 @@
         </div>
         <nav aria-label="Explore the studio">
           <p class="studio-label">The studio</p>
-          <WorkshopLink v-for="link in studioLinks" :key="link.to" :to="link.to">{{ link.label }}</WorkshopLink>
+          <RouterLink to="/design-a-ring/">Design a ring online</RouterLink>
+          <WorkshopLink v-for="link in studioLinks" :key="link.to" :to="link.to"><template #studio>Open Design Studio</template>{{ link.label }}</WorkshopLink>
         </nav>
         <nav aria-label="Negombo travel guides">
           <p class="studio-label">Plan a visit</p>
           <RouterLink to="/bookexperience/">Check workshop times</RouterLink>
-          <RouterLink to="/bookexperience/?mode=enquiry">Send an enquiry</RouterLink>
+          <RouterLink to="/bookexperience/?mode=enquiry">Workshop enquiries</RouterLink>
+          <RouterLink to="/custom-jewellery-sri-lanka/#enquire">Custom orders and delivery</RouterLink>
           <RouterLink to="/things-to-do-in-negombo/">Things to do in Negombo</RouterLink>
           <RouterLink to="/things-to-do-near-colombo-airport/">Near Colombo Airport</RouterLink>
           <RouterLink to="/things-to-do-in-negombo-for-couples/">Negombo for couples</RouterLink>
@@ -51,7 +53,7 @@ const footerData = ref(initialContent('FOOTER_QUERY') ?? defaultFooterData)
 const guidePaths = new Set(['/things-to-do-in-negombo/', '/things-to-do-near-colombo-airport/', '/things-to-do-in-negombo-for-couples/', '/ring-making-guide/'])
 const studioLinks = computed(() => (footerData.value.studioLinks ?? [])
   .map(link => ({ ...link, to: pageLink(link.to) }))
-  .filter(link => !guidePaths.has(link.to)))
+  .filter(link => !guidePaths.has(link.to) && link.to !== '/design-a-ring/'))
 
 onMounted(async () => {
   const sanityFooter = await fetchFooterContentFromSanity()

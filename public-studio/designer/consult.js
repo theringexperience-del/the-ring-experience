@@ -63,7 +63,7 @@ function flushDraft(){
    const rings=slots.map(s=>{
     const start=Math.max(0,(s.position||0)-span);
     const steps=span?s.trail?.slice(start,start+span+6).map(({cfg,head,group,band})=>({cfg:compact(cfg),head,group,band})):[];
-    return {model:s.model,steps,at:s.position-start,unit:s.unit,goal:s.goal,pkg:s.pkg,gold:s.gold,source:s.source}
+    return {model:s.model,steps,at:s.position-start,unit:s.unit,goal:s.goal,pkg:s.pkg,gold:s.gold,source:s.source,market:s.market}
    });
    const item={id:draftId,time:Date.now(),mode:guided?'client':'designer',rings,versions,sideIndex};
    try{sessionStorage.setItem(draftKey,JSON.stringify([item,...(span?others:[])]));return}catch{others.pop()}
@@ -79,7 +79,7 @@ function recover(item){
    const cfg=fillModel({c:t.cfg,variant:head??0}).c,group=t.group==='natural'?'natural':'settings';
    return {cfg,head,group,band:Object.hasOwn(R.styles,t.band)?t.band:'classic',rack:null,key:JSON.stringify([head,group,compact(cfg),null])}
   });
-  return {model,trail:steps,position:Number.isInteger(s.at)?s.at:0,unit:s.unit,goal:Number.isFinite(s.goal)?s.goal:null,pkg:s.pkg,gold:s.gold,source:workshopSource(s.source)}
+  return {model,trail:steps,position:Number.isInteger(s.at)?s.at:0,unit:s.unit,goal:Number.isFinite(s.goal)?s.goal:null,pkg:s.pkg,gold:s.gold,source:workshopSource(s.source),market:marketRef(s,model.c)?s.market:null}
  });
  const old=(item.versions||[]).slice(0,12).map(row=>({name:String(row.name).slice(0,44),model:fillModel(row.model)}));
  slots=models;sideIndex=slots.length===2&&item.sideIndex===1?1:0;versions=old;loadSlot();return true
@@ -108,10 +108,14 @@ function newConsultRing(){
  history.replaceState({consult:draftId},'',modeURL(guided));
  slots[sideIndex]={};
 }
-let receivedQuote=false;
+let receivedQuote=false,planVisit=false;
 function finishOpening(){
  loaded=true;resetExpiry();if(typeof startEdition==='function')startEdition();studioExtras?.install();consultChanged();
- if(receivedQuote&&!deskRole)workshopRequest(true).catch(fail)
+ if(!deskRole&&slots.some(s=>s.market)){
+  checkMarket();
+  if(marketRef(currentSlot(),c))toast('Gem Lab stone added. The studio will confirm price and availability.')
+ }
+ if((receivedQuote||planVisit)&&!deskRole)workshopRequest(receivedQuote).catch(fail)
 }
 // Reuse the live controls, including their values and event handlers, across rotations.
 function installMobilePanels(){
@@ -293,7 +297,9 @@ async function startConsultation(){
    const quote=query.get('quote')==='1';
    slots=decoded.rings.map((model,i)=>({model,pkg:model.package,source:quote?workshopSource(query.get(i?'pair':'design')):''}));
    sideIndex=decoded.active;loadSlot();
-   receivedQuote=quote;return
+   const code=query.get('stone');
+   if(!deskRole&&/^GL-[A-F0-9]{12}$/.test(code)&&!c.bare)currentSlot().market={code,shape:marketShape(c)};
+   receivedQuote=quote;planVisit=!quote&&query.get('plan')==='1';return
   }catch{throw Error('This shared design could not be opened. Ask for the full link or a new copy.')}
  }
  try{if(recover(stored().find(t=>t.id===draftId)))return}catch{slots=[{}];sideIndex=0;versions=[];clearJob()}

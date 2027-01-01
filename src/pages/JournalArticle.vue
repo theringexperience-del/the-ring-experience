@@ -25,6 +25,10 @@
       <aside class="min-w-0 xl:sticky xl:top-28 xl:self-start">
         <p class="border-t border-(--color-border) pt-5 text-xs uppercase tracking-[.18em] text-(--color-mutedbrown)">{{ section('related').eyebrow || section('related').body?.[0]?.children?.[0]?.text }}</p>
         <ul class="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-1"><li v-for="related in relatedPosts" :key="related.slug"><RouterLink :to="`/journal/${related.slug}/`" class="font-display text-xl leading-snug hover:underline">{{ related.title }}</RouterLink></li></ul>
+        <nav aria-label="Design and commission" class="mt-7 grid gap-2 text-sm text-(--color-action) underline underline-offset-4">
+          <RouterLink class="py-2" to="/design-a-ring/">Design a ring online in 3D</RouterLink>
+          <RouterLink class="py-2" to="/custom-jewellery-sri-lanka/#enquire">Request a custom quote or ask about delivery</RouterLink>
+        </nav>
         <RouterLink v-for="link in section('related').links" :key="link.href" :to="pageLink(link.href)" class="mt-8 inline-block text-sm text-(--color-action) underline underline-offset-4">{{ link.label }}</RouterLink>
       </aside>
     </div>

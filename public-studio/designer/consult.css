@@ -156,3 +156,8 @@
 @media(max-width:360px){
  #modal.rqDialog #rqCopyLink,#modal.rqDialog .rqReview summary{font-size:12px}
 }
+
+.rqDialog .requestRoutes {display:grid;gap:9px;margin:12px 0}
+.rqDialog .requestRoutes a#rqBook,.rqDialog .requestRoutes a#rqCommission {display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;line-height:1.3;text-decoration:none;padding:12px;border-radius:11px;font-size:15px}
+.rqDialog .requestRoutes a#rqBook {background:#3d1e0e;color:#fffbf5}
+.rqDialog .requestRoutes a#rqCommission {background:#fffbf5;border:1px solid #bb9b77;color:#3d1e0e}

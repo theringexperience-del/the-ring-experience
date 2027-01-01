@@ -1,3 +1,5 @@
+import {Script} from 'node:vm';
+import {drawSheet} from "./illustrations.mjs";
 // Build a guest-only static application within the workshop website.
 // The entry point uses no staff bundle, backend URL, database or credentials.
 import {build, transform} from 'esbuild';
@@ -28,6 +30,7 @@ const art=[...new Set(printRings.map(r=>r.image))];
 assert.equal(new Set(printRings.map(r=>r.id)).size,510);
 assert.equal(art.length,31);
 for(const image of art){
+ await drawSheet("public"+image,"dist"+image);
  const bytes=read('dist'+image);
  assert.equal(bytes.toString('ascii',8,12),'WEBP',image);
 }
@@ -62,6 +65,8 @@ const blob=body=>createHash('sha256').update(body).digest('base64');
 const apply=(str,entries)=>str.replace(/\/\*__([A-Z]+)__\*\//g,(_,key)=>entries[key]);
 const head='<link rel="manifest" href="/studio/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Design Studio">';
 function protect(html){
+ // Parse the assembled editor too. The script modules share one scope.
+ for(const [,src] of html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/gi))new Script(src);
  // The renderer builds local workers from script text. Pin each script instead
  // of permitting arbitrary inline JS or loading any external scripts.
  const hashes=[...html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/gi)].map(([,src])=>"'sha256-"+blob(src)+"'");

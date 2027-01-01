@@ -1,58 +1,46 @@
 <template>
     <div ref="homepageRoot" class="relative isolate w-full overflow-hidden">
         <section id="hero" class="home-hero">
+            <figure class="bench">
+                <img src="/uploads/sawing-silver-ring-negombo.jpeg" alt="Cutting a silver ring with a jeweller’s saw at our Negombo workbench" width="941" height="1672" fetchpriority="high" decoding="async">
+            </figure>
             <div class="hero-copy">
-                <p class="hero-label atelier-label">{{ heroLabel }}</p>
-                <h1 class="hero-heading">Make Your Own Ring in Negombo, Sri Lanka</h1>
-                <p class="hero-description">{{ heroDescription }}</p>
-                <div class="hero-actions">
-                    <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer" class="ui-button ui-button-solid">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round">
-                            <path d="m7.5 5 2-2.5h5L16.5 5 12 9.5zM7.5 5h9"/>
-                            <circle cx="12" cy="14.5" r="7"/>
-                        </svg>
-                        Design Ring
-                    </a>
-                    <RouterLink to="/ouroffers/" class="ui-button ui-button-outline">Explore Packages</RouterLink>
-                </div>
-                <div class="session-link">
-                    <p v-if="fromPrice">From <strong>{{ fromPrice }}</strong> per person</p>
-                    <RouterLink to="/bookexperience/" aria-label="See times for a workshop">
-                        See times
-                        <svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+                <div>
+                    <p class="place">Negombo, Sri Lanka</p>
+                    <h1>Made by hand.<br><em>Yours.</em></h1>
+                    <p class="starting">Ring making<span v-if="fromPrice"> from {{ fromPrice }} per person</span><span v-else> with a local jeweller</span></p>
+                    <RouterLink to="/bookexperience/" class="find-time">Find a time
+                        <svg width="25" height="22" aria-hidden="true" viewBox="0 0 26 22" stroke="currentColor" stroke-width="1.35" fill="none"><path d="M1 11h23m-8-8 8 8-8 8"/></svg>
                     </RouterLink>
-                </div>
-            </div>
-            <div class="hero-gallery" role="group" aria-label="Workshop photography"
-                @touchstart.passive="beginPhotoSwipe" @touchend.passive="endPhotoSwipe" @touchcancel="swipe = null"
-                @keydown.left.prevent="changePhoto(-1)" @keydown.right.prevent="changePhoto(1)">
-                <img :key="heroPhoto.image" :src="toWebImage(heroPhoto.image)" :alt="heroPhoto.alt"
-                    @error="useClientImage($event, heroPhoto.fallback)" width="934" height="1685"
-                    fetchpriority="high" decoding="async" class="hero-photo" :style="{objectPosition: heroPhoto.position}">
-                <div class="hero-social" role="group" aria-label="Follow the studio" @touchstart.stop @keydown.stop>
-                    <SocialLink network="Instagram" icon-only />
-                    <SocialLink network="TikTok" icon-only />
-                </div>
-                <div class="hero-selector">
-                    <span aria-live="polite" aria-atomic="true">
-                        <span class="sr-only">{{ photo + 1 }} of {{ heroPhotos.length }}. {{ heroPhoto.alt }}</span>
-                        <span class="photo-index" aria-hidden="true">0{{ photo + 1 }}</span>
-                        <span class="photo-track" aria-hidden="true">
-                            <i v-for="(_,idx) in heroPhotos" :key="idx" :class="{ active:idx === photo }"></i>
-                        </span>
-                        <span class="photo-index" aria-hidden="true">0{{ heroPhotos.length }}</span>
-                    </span>
-                    <button v-for="step in [-1,1]" :key="step" type="button"
-                        :aria-label="step === 1 ? 'Next workshop photo' : 'Previous workshop photo'"
-                        @click="changePhoto(step)">
-                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                            <path :d="step === 1 ? 'M3 10h14m-6-6 6 6-6 6' : 'M17 10H3m6-6-6 6 6 6'"/>
-                        </svg>
-                    </button>
+                    <a :href="DESIGN_STUDIO_URL" class="design-mine">Design my ring</a>
                 </div>
             </div>
         </section>
-
+        <section class="atelier-wrap choose" aria-labelledby="occasion-title">
+            <div class="occasion-top">
+                <p class="atelier-label">Your visit</p>
+                <div class="follow"><SocialLink network="Instagram" icon-only /><SocialLink network="TikTok" icon-only /></div>
+            </div>
+            <h2 class="atelier-title" id="occasion-title">What brings you here?</h2>
+            <div class="occasion-options" role="group" aria-label="Choose your occasion">
+                <button v-for="(choice,i) in occasions" :key="choice.name" :aria-pressed="occasion === i" @click="occasion=i">{{ choice.name }}</button>
+            </div>
+            <div class="occasion-detail">
+                <img :src="'/uploads/'+idea.image+'.webp'" :alt="idea.alt" loading="lazy" width="450" height="450">
+                <div aria-live="polite">
+                    <h3>{{ idea.title }}</h3>
+                    <p>{{ idea.description }}</p>
+                    <div class="paths">
+                        <RouterLink :to="idea.path" class="atelier-text-link">{{ idea.cta }} →</RouterLink>
+                        <RouterLink v-if="idea.tier" :to="{path:'/ouroffers/',query:{tier:idea.tier}}" class="atelier-text-link">Explore {{ idea.tierName }} rings →</RouterLink>
+                    </div>
+                </div>
+            </div>
+            <div class="commission">
+                <div><h3>Prefer us to make it?</h3><p>Share an idea for a custom piece. Ask about collection in Negombo, delivery in Sri Lanka or international shipping.</p></div>
+                <RouterLink class="atelier-text-link" to="/custom-jewellery-sri-lanka/">Enquire about custom jewellery →</RouterLink>
+            </div>
+        </section>
         <section v-if="packagesPreviewContent.enabled !== false" id="packages" class="atelier-wrap workshop-preview">
             <div class="preview-head">
                 <div>
@@ -94,7 +82,7 @@
 
         <section id="aMoment" class="w-full bg-(--color-panel) py-12 sm:py-20">
             <div class="mx-auto grid w-11/12 items-center gap-8 sm:w-10/12 lg:grid-cols-2 lg:gap-16">
-                <figure class="relative overflow-hidden rounded-2xl"><img @error="useClientImage($event, fallbackHomepage.hero.image)" :src="toWebImage(heroContent.image)" :alt="heroContent.imageAlt" width="934" height="1685" loading="lazy" decoding="async" class="moment-photo w-full object-cover"><figcaption class="absolute bottom-4 left-4 bg-(--color-lightbeige)/95 px-4 py-3 font-display text-lg italic text-(--color-mutedbrown) sm:bottom-7 sm:left-7">{{ cmsHomepageContent.aMoment?.caption }}</figcaption></figure>
+                <figure class="relative overflow-hidden rounded-2xl"><img src="/uploads/negombo-ring-making-bench.webp" alt="Two guests finishing their rings side by side" width="707" height="1536" loading="lazy" decoding="async" class="moment-photo w-full object-cover"><figcaption class="absolute bottom-4 left-4 bg-(--color-lightbeige)/95 px-4 py-3 font-display text-lg italic text-(--color-mutedbrown) sm:bottom-7 sm:left-7">{{ cmsHomepageContent.aMoment?.caption }}</figcaption></figure>
                 <div class="max-w-lg"><p class="text-xs uppercase tracking-[.2em] text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.eyebrow }}</p><h2 class="mt-4 font-display whitespace-pre-line text-4xl leading-tight text-(--color-darkbrown) sm:text-6xl">{{ cmsHomepageContent.aMoment?.title }}</h2><p class="mt-5 max-w-sm text-base leading-relaxed text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.paragraphOne }}</p><div class="mt-7 flex flex-wrap gap-x-7 gap-y-2"><WorkshopLink v-for="link in cmsHomepageContent.aMoment?.links" :key="link.href" :to="pageLink(link.href)" class="craft-link inline-flex min-h-11 items-center gap-6 border-b border-[#9D7A4B] text-sm text-(--color-action)">{{ link.label }} <span aria-hidden="true">→</span></WorkshopLink></div></div>
             </div>
         </section>
@@ -117,7 +105,7 @@
         </section>
 
         <section id="values" class="craft-atmosphere relative isolate w-full overflow-hidden bg-[#30251B]" aria-labelledby="craft-moment-title">
-            <img @error="useClientImage($event, fallbackHomepage.values.backgroundImage)" :src="toWebImage(cmsHomepageContent.values?.backgroundImage)" :alt="cmsHomepageContent.values?.imageAlt" width="986" height="1595" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover">
+            <img src="/uploads/shaping-a-band-negombo.jpeg" alt="A maker positioning a band with tweezers at the soldering bench" width="941" height="1672" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-t from-[#20180F]/80 via-transparent to-transparent"></div>
             <div class="absolute inset-x-0 bottom-0 mx-auto w-11/12 pb-9 text-[#FAF7F1] sm:w-10/12 sm:pb-12"><p class="text-[.65rem] uppercase tracking-[.22em]">{{ cmsHomepageContent.values?.eyebrow }}</p><h2 id="craft-moment-title" class="mt-3 font-display text-4xl sm:text-6xl">{{ cmsHomepageContent.values?.heading }}</h2></div>
         </section>
@@ -188,13 +176,14 @@
         <section class="bg-(--color-lightbeige) py-12 text-(--color-brown) sm:py-16" aria-labelledby="explore-workshop-guides">
             <div class="mx-auto w-11/12 max-w-6xl sm:w-10/12">
                 <p class="text-xs uppercase tracking-[.2em] text-(--color-mutedbrown)">Plan your visit</p>
-                <h2 id="explore-workshop-guides" class="mt-3 font-display text-3xl sm:text-4xl">Explore the craft before you book</h2>
+                <h2 id="explore-workshop-guides" class="mt-3 font-display text-3xl sm:text-4xl">Make Your Own Ring in Negombo, Sri Lanka</h2>
                 <p class="mt-3 max-w-2xl text-sm leading-relaxed text-(--color-mutedbrown) sm:text-base">Planning your first class? See what you can make in a single visit, or work out the cost of two bands for your wedding.</p>
                 <nav aria-label="Ring-making guides" class="mt-7 flex flex-wrap gap-x-7 gap-y-4 text-sm text-(--color-action)">
                     <RouterLink to="/journal/sri-lankan-jewellery-making-experience/" class="underline underline-offset-4">Ring-making classes for beginners</RouterLink>
                     <RouterLink to="/journal/make-your-own-wedding-rings-sri-lanka/" class="underline underline-offset-4">Make your own wedding bands</RouterLink>
                     <RouterLink to="/ring-making-guide/" class="underline underline-offset-4">How ring making works</RouterLink>
                     <RouterLink to="/gemstones/" class="underline underline-offset-4">Gemstones for your ring</RouterLink>
+                    <RouterLink to="/design-a-ring/" class="underline underline-offset-4">Design a ring online</RouterLink>
                     <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Design your ring in 3D</a>
                     <RouterLink to="/custom-jewellery-sri-lanka/" class="underline underline-offset-4">Custom jewellery in Sri Lanka</RouterLink>
                     <RouterLink to="/faq/" class="underline underline-offset-4">Workshop questions and answers</RouterLink>
@@ -210,12 +199,10 @@
 
 <script setup>
 import { clientFallbacks } from '../content/clientFallback.js';
-import { useClientImage } from '../utils/contentFallback.js';
 const fallbackHomepage = clientFallbacks.HOMEPAGE_QUERY;
 const fallbackCardImage = (card,index) => (fallbackHomepage.experienceCards.find(item => item.key === card.key) ?? fallbackHomepage.experienceCards[index])?.image;
 import CmsRichText from '../components/CmsRichText.vue';
 import { useEditorialPage } from '../composables/useEditorialPage.js';
-import { toWebImage } from '../utils/sanity.js';
 const { page: editorialPage, section } = useEditorialPage('/');
 const visitSteps = computed(() => editorialPage.value?.sections?.filter(item => /^visitStep/.test(item.key)) ?? []);
 import { initialContent } from '../utils/sanity.js';
@@ -259,35 +246,22 @@ const cmsFaqContent = ref(initialContent('FAQ_PAGE_QUERY') ?? {});
 const googleReviews = ref([]);
 const reviewSlideIndex = ref(0);
 
-const heroContent = computed(() => cmsHomepageContent.value?.hero ?? {});
-// Keep fresh editorial text from Sanity. Shorten the original copy where
-// the place name is already in the headline.
-const heroLabel = computed(() => heroContent.value.eyebrow === fallbackHomepage.hero.eyebrow
-    ? 'Private jewellery workshops' : heroContent.value.eyebrow);
-const heroDescription = computed(() => heroContent.value.subheadline === fallbackHomepage.hero.subheadline
-    ? 'Shape, solder and polish your ring with a local jeweller. No experience needed. Wear it home the same day.'
-    : heroContent.value.subheadline);
-const photo = ref(0);
-function changePhoto(delta) {
-    photo.value = (photo.value + delta + heroPhotos.value.length) % heroPhotos.value.length;
-}
-let swipe = null;
-function beginPhotoSwipe(event) {
-    swipe = event.touches.length === 1 ? event.touches[0] : null;
-}
-function endPhotoSwipe(event) {
-    if (!swipe) return;
-    const dx = event.changedTouches[0].clientX - swipe.clientX;
-    const dy = event.changedTouches[0].clientY - swipe.clientY;
-    swipe = null;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy)) changePhoto(dx < 0 ? 1 : -1);
-}
-const heroPhotos = computed(() => [
-    { image:cmsHomepageContent.value.aMoment?.image, alt:cmsHomepageContent.value.aMoment?.imageAlt, fallback:fallbackHomepage.aMoment.image, position:'50% 43%' },
-    { image:heroContent.value.image, alt:heroContent.value.imageAlt, fallback:fallbackHomepage.hero.image, position:'50% 49%' },
-    { image:'/uploads/guests-take-rings-home.webp', alt:'Two workshop guests showing their handmade rings', fallback:fallbackHomepage.hero.image, position:'50% 42%' },
-]);
-const heroPhoto = computed(() => heroPhotos.value[photo.value]);
+const occasion = ref(0);
+const occasions = [
+    {name:'A date together', image:'guests-take-rings-home', alt:'Two guests showing their handmade rings', title:'One afternoon, two rings',
+     description:'Sit side by side at the bench. Start with simple silver bands, then choose a different finish for each of you.', path:'/bookexperience/?tier=essential&makers=2', cta:'Find a time for two', tier:'essential', tierName:'Essential'},
+    {name:'Wedding rings', image:'artisan-crafting-ring', alt:'Working on a ring at the bench', title:'Make each other’s wedding bands',
+     description:'Plan a private Ceremony session. Try a pair of designs first, then ask your jeweller to check the fit, metal and finishing time.', path:'/bookexperience/?tier=ceremony&makers=2', cta:'Plan our Ceremony',tier:'ceremony',tierName:'Ceremony'},
+    {name:'A gift',image:'guest-designing-ring', alt:'Sketching a gift on paper', title:'Start with the person you have in mind',
+     description:'Tell us about their favourite colour or a detail you share. We can help with a gemstone choice, a surprise size or a delivery enquiry.', path:'/custom-jewellery-sri-lanka/#enquire',cta:'Ask about a gift',tier:'signature',tierName:'Signature'},
+    {name:'Just for me',image:'negombo-ring-making-bench',alt:'A guest finishing a ring at the workshop bench', title:'Make a ring you’ll wear every day',
+     description:'Try a plain band, an organic edge or a tiny stone. See the shape in 3D before choosing your workshop.',path:'/design-a-ring/',cta:'Find my design',tier:'essential',tierName:'Essential'},
+    {name:'A proposal',image:'artisan-crafting-ring',alt:'A jeweller at the workbench', title:'Plan the surprise in private',
+     description:'Share your inspiration, budget and date with the jeweller. We’ll check the stone, setting and lead time before you decide.', path:'/custom-jewellery-sri-lanka/#enquire',cta:'Discuss an engagement ring',tier:'signature',tierName:'Signature'},
+    {name:'Learning the craft',image:'negombo-workshop-hero',alt:'The tools and workbenches in our Negombo studio', title:'Your first time at the bench',
+     description:'See how a strip of silver becomes a finished ring. A jeweller will guide you through measuring, shaping and polishing.', path:'/ring-making-guide/',cta:'See the process',tier:'essential',tierName:'Essential'}
+];
+const idea = computed(()=>occasions[occasion.value]);
 const theExperienceContent = computed(() => ({
     eyebrow: cmsHomepageContent.value?.theExperience?.eyebrow || 'The experience',
     title: cmsHomepageContent.value?.theExperience?.title || 'A keepsake in the making.'
@@ -305,7 +279,7 @@ const packagesPreviewContent = computed(() => ({
     ctaLink: cmsHomepageContent.value?.packagesPreview?.ctaLink ?? '/ouroffers'
 }));
 const homepagePackages = computed(() => (
-    currentWorkshopPackages(cmsOffersContent.value?.packages).map(pkg => ({ ...pkg, designs:catalog.filter(item => item.package === pkg.key) }))
+    currentWorkshopPackages(cmsOffersContent.value?.packages).map(pkg => ({ ...pkg, designs:catalog.filter(item => item.package === pkg.key).sort((a,b) => Number(isPrint(a))-Number(isPrint(b))) }))
 ));
 const fromPrice = computed(() => {
     const prices = homepagePackages.value.map(pricePerPerson);
@@ -517,45 +491,56 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) { .craft-link span { transform: none !important; } .craft-link::after { transition: none; } }
 .moment-photo { aspect-ratio: 4 / 5; max-height: 37rem; object-position: center 55%; }
 .craft-atmosphere { height: clamp(360px, 50vw, 580px); }
-.craft-atmosphere img { object-position: center 53%; filter: saturate(.7) contrast(1.03); }
+.craft-atmosphere img { object-position: center 69%; }
+/* Keep the first visit and the installed designer on the same ivory canvas. */
 .home-hero {
-  width:min(92%,82.5rem); margin:calc(var(--mast-height) + clamp(1rem,2.3vh,1.9rem)) auto 0;
-  display:grid; grid-template-columns:1fr 1.03fr; overflow:hidden; border-radius:22px;
-  background:linear-gradient(105deg,#f4ede1,#ede1cd);
+  margin-top:var(--mast-height); display:grid; grid-template-columns:1.04fr 1fr;
+  background:#fffaf2; color:#391b0b; min-height:clamp(490px,calc(100svh - var(--mast-height) - var(--consent-height,0px)),940px);
 }
-.hero-copy {
-  padding:clamp(2rem,min(5.2vw,6.8svh),5rem) clamp(1.65rem,3.75vw,4rem);
-  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+.bench { position:relative; overflow:hidden; background:#977451; }
+.bench img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:58% 81%; }
+.hero-copy { display:grid; place-items:center; padding:clamp(2.5rem,5vw,6rem) 0; }
+.hero-copy > div { width:min(84%, 38rem); }
+.place { font:500 clamp(.78rem,1.1vw,1rem)/1.4 var(--atelier-sans); letter-spacing:.2em; text-transform:uppercase; color:#85542f; }
+.hero-copy h1 { font:400 clamp(3rem,6.8vw,6.6rem)/.98 var(--atelier-serif); letter-spacing:-.052em; margin:.22em 0 .25em; }
+.hero-copy em { font-weight:400; letter-spacing:-.045em; }
+.starting { font:400 clamp(1rem,1.45vw,1.36rem)/1.4 var(--atelier-sans); letter-spacing:-.015em; }
+.find-time,.design-mine { display:flex; align-items:center; justify-content:center; width:100%; min-height:46px; }
+.find-time { margin-top:clamp(1.4rem,3.7vh,2.6rem); gap:1.1rem; padding:.7rem 1rem; min-height:60px; border-radius:12px; color:#fffbf4; background:#3c1c0c; font:400 1.55rem/1.1 var(--atelier-serif); transition:background .2s; }
+.find-time:hover { background:#63381f; }
+.design-mine { margin-top:.5rem; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.28em; font-size:1.15rem; }
+.design-mine:hover { color:#915625; }
+.choose { padding-top:clamp(2rem,4vw,4rem); }
+.occasion-top,.commission { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.follow,.occasion-options,.paths { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
+.occasion-options { margin:1.5rem 0; }
+.occasion-options button { cursor:pointer; min-height:44px; border:1px solid #c5af96; color:#593923; border-radius:100px; padding:.55rem 1.1rem; font-size:.94rem; }
+.occasion-options button[aria-pressed=true] { background:#402312; color:#fffbf5; border-color:#402312; }
+.occasion-detail { display:grid; grid-template-columns:34% auto; align-items:center; background:#f4eada; }
+.occasion-detail img { width:100%; height:clamp(270px,26vw,380px); object-fit:cover; }
+.occasion-detail > div { padding:clamp(24px,5vw,5rem); }
+.choose h3 { color:#432614; font:400 clamp(1.8rem,3vw,3.3rem)/1.07 var(--atelier-serif); letter-spacing:-.035em; }
+.choose p:not(.atelier-label) { max-width:56ch; color:#64513e; font-size:1rem; margin-top:.8rem; }
+.paths { margin-top:1rem; gap:.35rem 1.6rem; }
+.commission { border-bottom:1px solid #d6c3ac; padding:2.1rem 0; }
+.commission h3 { font-size:clamp(1.6rem,2.5vw,2.6rem); }
+@media(max-width:849px) and (orientation:portrait), (max-width:650px) {
+  .home-hero { grid-template-columns:100%; min-height:0; }
+  .bench { height:clamp(165px,calc(100svh - var(--mast-height) - var(--consent-height,0px) - clamp(311px,87vw,470px)),min(110vw,56svh)); }
+  .hero-copy { padding:clamp(1.25rem,5.8vw,2.25rem) 0 1.15rem; }
+  .hero-copy > div { width:92%; text-align:center; }
+  .place { font-size:clamp(.73rem,3.25vw,.94rem); font-weight:600; letter-spacing:.28em; }
+  .hero-copy h1 { font-size:clamp(2.8rem,15.65vw,5rem); line-height:.95; margin:.16em 0 .21em; }
+  .starting { font-size:clamp(.85rem,4.25vw,1.22rem); }
+  .find-time { border-radius:9px; min-height:clamp(50px,13vw,62px); font-size:clamp(1.3rem,5.65vw,1.65rem); margin-top:clamp(1.25rem,5.85vw,1.8rem); }
+  .find-time svg { width:21px; }
+  .design-mine { margin-top:.32rem; font-size:clamp(1rem,4.5vw,1.22rem); }
+  .occasion-detail { grid-template-columns:1fr; }
+  .occasion-detail img { height:13rem; object-position:50% 48%; }
+  .occasion-options { gap:.45rem; }
+  .occasion-options button { padding:.5rem .78rem; font-size:.84rem; }
+  .commission { align-items:flex-start; flex-direction:column; }
 }
-.hero-label { display:flex; align-items:center; gap:12px; }
-.hero-label::before { content:""; flex:none; width:30px; height:1px; background:#a68060; }
-.hero-heading {
-  font:400 clamp(2.7rem,min(5.05vw,8.8svh),4.9rem)/1.02 var(--atelier-serif);
-  letter-spacing:-.047em; margin:1.3rem 0 1.15rem; max-width:15ch;
-}
-.hero-description { max-width:38ch; font-size:clamp(.96rem,1.23vw,1.12rem); line-height:1.55; color:#645549; }
-.hero-actions { display:flex; gap:.7rem; margin-top:1.8rem; }
-.hero-actions a { min-height:51px; gap:.6rem; padding:.75rem clamp(1rem,1.75vw,1.8rem); }
-.session-link { display:flex; width:100%; flex-wrap:wrap; align-items:center; gap:0 16px; margin:1rem 0 -.5rem; font-size:.87rem; color:#645549; }
-.session-link strong { color:var(--color-darkbrown); font-weight:600; }
-.session-link a { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--color-action); font-weight:600; }
-.session-link a svg { transition:transform .22s ease; }
-.session-link a:hover svg { transform:translateX(4px); }
-.hero-gallery { touch-action:pan-y pinch-zoom; position:relative; overflow:hidden; color:white; background:#66503f; }
-.hero-social { position:absolute; top:clamp(.75rem,2vw,1.5rem); left:clamp(.85rem,2vw,1.6rem); display:flex; align-items:center; border-radius:999px; border:1px solid #ffffff85; background:#24170fb3; backdrop-filter:blur(8px); }
-.hero-social::before { content:""; width:1px; height:17px; background:#ffffff66; order:1; }
-.hero-social a { border-radius:50%; }
-.hero-social a:last-child { order:2; }
-.hero-social a:is(:hover,:focus-visible) { background:var(--color-lightbeige); color:var(--color-darkbrown); }
-.hero-photo { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; animation:showPhoto .36s ease-out; }
-@keyframes showPhoto { from {opacity:.7} to {opacity:1} }
-.hero-selector { display:flex; position:absolute; inset:auto 0 0; gap:10px; align-items:center; padding:4.4rem 1.6rem 1.45rem; background:linear-gradient(#24170700,#1b130b99); }
-.hero-selector > span { display:flex; flex:1; align-items:center; gap:10px; font-size:.72rem; font-variant-numeric:tabular-nums; line-height:1; letter-spacing:.08em; font-weight:600; }
-.photo-track { display:flex; width:70px; }
-.photo-track i { flex:1; height:2px; background:#ffffff50; }
-.photo-track .active { background:#fff; }
-.hero-selector button { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:#2c1d1444; backdrop-filter:blur(8px); border:1px solid #ffffffb3; cursor:pointer; }
-.hero-selector button:is(:hover,:focus-visible) { background:var(--color-lightbeige); color:var(--color-darkbrown); }
 .workshop-preview { padding-block:clamp(3rem,5vw,5.25rem); }
 .preview-head,.preview-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
 .preview-head a,.preview-foot a { flex-shrink:0; }
@@ -583,26 +568,9 @@ onBeforeUnmount(() => {
 #reviews button { cursor:pointer; }
 #reviews button:hover { background-color:var(--color-panel); }
 @media(max-width:1040px) {
-  .hero-actions a { min-height:48px; gap:.35rem; padding:.7rem .95rem; font-size:.84rem; }
-  .hero-actions { gap:.5rem; }
   .preview-foot > div { flex-direction:column; gap:.2rem; }
 }
 @media(max-width:849px) {
-  .home-hero { width:min(91%,40rem); grid-template-columns:100%; margin-top:calc(var(--mast-height) + .85rem); border-radius:18px; }
-  .hero-gallery { grid-row:1; height:clamp(12rem,31svh,19rem); }
-  .hero-selector { gap:7px; padding:2.4rem 1rem .8rem; }
-  .hero-selector button { width:44px; height:44px; }
-  .hero-selector > span { font-size:.68rem; gap:7px; }
-  .photo-track { width:54px; }
-  .hero-copy { padding:clamp(1.2rem,5.6vw,2.2rem) clamp(1rem,5vw,2.3rem) 1.1rem; }
-  .hero-heading { font-size:clamp(1.82rem,9.32vw,3.7rem); max-width:18ch; margin:.72rem 0; }
-  .hero-label { font-size:.625rem; letter-spacing:.16em; gap:8px; }
-  .hero-label::before { width:19px; }
-  .hero-description { font-size:.94rem; line-height:1.5; max-width:46ch; }
-  .hero-actions { width:100%; margin-top:1.15rem; }
-  .hero-actions a { flex:1; padding:.65rem .28rem; min-height:46px; gap:.32rem; font-size:clamp(.75rem,3.4vw,.93rem); }
-  .session-link { gap:0 10px; justify-content:space-between; margin-top:.35rem; font-size:clamp(.74rem,3.28vw,.9rem); }
-  .session-link a { gap:4px; }
   .preview-head,.preview-foot { display:block; }
   .preview-grid { margin:.35rem 0 0; grid-template-columns:1fr; gap:0; }
   .workshop-card { flex-direction:row; align-items:center; gap:1rem; padding:1rem 0; border-top:1px solid var(--color-border); }
@@ -623,11 +591,6 @@ onBeforeUnmount(() => {
   .craft-atmosphere { height:24rem; }
 }
 @media(max-width:370px) {
-  .hero-actions a { font-size:.755rem; }
-  .hero-gallery { height:clamp(10.5rem,28svh,12rem); }
-  .hero-description { font-size:.88rem; }
-  .hero-copy { padding:1.15rem .9rem .9rem; }
-  .session-link { gap:0 6px; font-size:.72rem; }
   .workshop-card { gap:.8rem; }
   .preview-links { gap:8px; }
   .preview-links a { font-size:.74rem; }
@@ -645,20 +608,5 @@ onBeforeUnmount(() => {
   #reviews,#followus,#resources,#planYourVisit { padding-block:2.6rem; }
   .moment-photo { max-height:18rem; }
   .craft-atmosphere { height:17rem; }
-}
-@media(max-width:480px) and (max-height:730px) {
-  .home-hero { margin-top:calc(var(--mast-height) + .65rem); }
-  .hero-gallery { height:clamp(9.3rem,26svh,11.5rem); }
-  .hero-copy { padding-block:1rem .7rem; }
-  .hero-heading { margin:.57rem 0; }
-  .hero-description { font-size:.85rem; line-height:1.4; }
-  .hero-actions { margin-top:.74rem; }
-  .hero-actions a { min-height:44px; }
-  .hero-selector { padding-bottom:.55rem; }
-}
-@media(max-width:420px) and (max-height:605px) {
-  .home-hero .hero-label { display:none; }
-  .hero-heading { margin-top:0; }
-  .hero-gallery { height:max(8rem,22svh); }
 }
 </style>

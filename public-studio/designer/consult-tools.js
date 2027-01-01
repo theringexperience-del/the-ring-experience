@@ -150,9 +150,11 @@ function workshopRing(model,index,pair){
   });
   for(const [gem,n] of accents)rows.push('Accent · '+n+' × '+gem)
  }
+ const market=marketRef(slot,cfg);
+ if(market)rows.push('The Gem Lab · '+market+' · Confirm price and availability');
  const engraving=engravingLabel(cfg);
  if(engraving)rows.push('Engraving · '+engraving);
- return {cfg,v,pkg,source,rows}
+ return {cfg,v,pkg,source,rows,market}
 }
 // Draw the materials into the actual file. Messaging apps can discard a
 // photo caption or a text attachment when receiving a native image share.
@@ -241,24 +243,26 @@ function workshopDraft(items,summary,token){
  const message=linked||(fits(notes)?notes:brief);
  return {href:base+encode(message),linked:!!linked,link,notes,message}
 }
-function workshopBooking(link,item,summary){
- const params=new URLSearchParams({package:item.pkg.name});
- if(item.source)params.set('design',item.source);
- const path='/bookexperience/?'+params;
- link.href=path;
+function workshopBooking(link,items,summary,snapshot,commission=false){
+ // Keep both ring models out of query strings, analytics, email and shared previews.
+ const item=items.find(i=>i.pkg.id==='ceremony')||items.find(i=>i.pkg.id==='signature')||items[0];
+ const params=new URLSearchParams({from:'studio'});
+ if(!commission){
+  params.set('package',item.pkg.name);params.set('tier',item.pkg.id);
+  if(items.length>1)params.set('makers','2');
+  if(item.source&&items.length===1)params.set('design',item.source);
+ }
+ link.href=commission?'/custom-jewellery-sri-lanka/?from=studio#enquire':'/bookexperience/?'+params;
  link.onclick=e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  link.href=path;
-  // Only an explicit same-tab booking carries these notes to the review form.
-  // No engraving, geometry or personal text travels in a booking query.
   try{
    const key='tre.studio.quote.v1';
    sessionStorage.removeItem(key);
-   if(summary.length<=4000){
-    sessionStorage.setItem(key,JSON.stringify({summary,createdAt:Date.now()}));
-    link.href=path+'&from=studio'
-   }
-  }catch{/* The form still works with just the package and catalogue number. */}
+   // The booking summary is deliberately separate from the private file.
+   // In particular do not copy inscriptions into the general staff email.
+   const notes=summary.split('\n').filter(line=>!line.startsWith('Engraving ·')).join('\n');
+   sessionStorage.setItem(key, JSON.stringify({summary:notes.length<=2200?notes:items.filter(i=>i.market).map(i=>'The Gem Lab · '+i.market).join('\n'),marketCodes:items.map(i=>i.market),design:snapshot,createdAt:Date.now()}))
+  }catch{/* The destination explicitly warns if the design is unavailable. */}
  }
 }
 async function workshopRequest(received=false){
@@ -269,24 +273,40 @@ async function workshopRequest(received=false){
  const summary=items.map(({rows})=>rows.join('\n')).join('\n\n')+'\nMetal estimates exclude stones.';
  const fileName='The-Ring-Experience-design.png';
  show(title(received?'Shared design':'Your quote request')+
+  '<p id="rqFit" class="vRateSource"></p>'+
   '<div class="rqPaper"><canvas id="rqCard" hidden aria-label="Design image with materials and estimates"></canvas><span id="rqStatus" role="status">Rendering your design…</span></div>'+
-  (received?'<button class="primary" data-do="close">Edit this design</button>':
+  '<div class="requestRoutes"><a id="rqBook" class="primary">Book this design '+I('arrow')+'</a>'+
+  '<a id="rqCommission" class="secondary">Make it for me · Ask about delivery</a></div>'+
+  (received?'<button class="secondary" data-do="close">Edit this design</button>':
    '<div class="rqReview"><button class="link" id="rqCopyLink" hidden>Copy preview link</button>'+
    '<details><summary>Design details</summary><div id="rqSummary"></div><button class="link" id="rqCopy">Copy details</button></details></div>'+
    '<input id="rqURL" readonly hidden aria-label="Editable design preview link">'+
-   '<a id="rqWhatsApp" class="primary" target="_blank" rel="noopener noreferrer" hidden>Continue to WhatsApp '+I('arrow')+'</a>'+
+   '<a id="rqWhatsApp" class="secondary" target="_blank" rel="noopener noreferrer" hidden>Continue to WhatsApp '+I('arrow')+'</a>'+
    '<p id="rqNote" role="status"></p>')+
   '<div class="vRow"><button class="secondary" hidden id="rqShare">'+I('upload')+'Share image</button>'+
   '<button class="secondary" id="rqSave" disabled>'+I('download')+'Save image</button>'+
   '<button class="secondary" id="rqFile" hidden>Save ring file</button></div>'+
   '<p id="rqAttach" hidden></p>'+
   (received?'<details><summary>Design details</summary><div id="rqSummary"></div></details>':
-   '<a id="rqBook">Use the booking form with these details</a>'),'vDialog rqDialog'+(received?' received':''));
+   ''),'vDialog rqDialog'+(received?' received':''));
  const target=$('rqCard'),status=$('rqStatus'),save=$('rqSave'),share=$('rqShare');
  if(items.length===2)target.parentNode.classList.add('pair');
  const current=()=>target.isConnected&&modal.open;
  $('rqSummary').textContent=summary;
- if(!received)workshopBooking($('rqBook'),items[0],summary);
+ const review=items.some(i=>i.cfg.metal!=='silver'||i.cfg.inlay||(!i.cfg.bare&&(i.v>1||i.cfg.gems.length>1||i.cfg.setting)));
+ const tier=items.find(i=>i.pkg.id==='ceremony')||items.find(i=>i.pkg.id==='signature')||items[0];
+ const text=review?'Our jeweller will check the setting, metal and session length.':'A jeweller will check the fit and final price.';
+ function updateBrief(){
+  if(!current())return;
+  const menu=rates&&!expiredRates()&&rates.packages.find(p=>p.id===tier.pkg.id);
+  const price=Number.isFinite(menu?.price)?' · '+cash(menu.price)+' per maker before extras':'';
+  const ref=items.map((item,index)=>marketLine(slots[index],item.cfg)).filter(Boolean).join(' ');
+  $('rqFit').textContent=[tier.pkg.name+price+'.',text,ref].filter(Boolean).join(' ');
+ }
+ updateBrief();
+ Promise.allSettled([getRates(),items.some(i=>i.market)&&checkMarket()]).then(updateBrief);
+ workshopBooking($('rqBook'),items,summary,snapshot);
+ workshopBooking($('rqCommission'),items,summary,snapshot,true);
  // Resolve the link and the rendered file independently. A slow graphics
  // worker or an unavailable native share sheet must never block WhatsApp.
  const image=workshopImage(items,target).catch(()=>null);

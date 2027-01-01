@@ -131,7 +131,171 @@ async function suggestedDesigns(brief,base,isCurrent){
  return out
 }
 
-function designBrief(){
+// Apply a bounded set of English edits to a copy of the selected proposal.
+// Unlike a new brief, omitted attributes never fall back to default values.
+function reviseRing(text,input){
+ const original=input.c,cfg={...original,gems:original.gems.map(g=>({...g}))};
+ let variant=input.variant;
+ const changes=[],unmatched=[];
+ const checked=(n,lo,hi,label,digits=2)=>{
+  if(!Number.isFinite(n)||n<lo||n>hi||num(n,digits)!==n)throw Error(label+' must be '+lo+'–'+hi+' mm, with up to '+digits+' decimal places.');
+  return n
+ };
+ const words=text.normalize('NFKC').toLowerCase().replace(/(\d),(\d)/g,'$1.$2').replace(/\s+/g,' ').trim();
+ if(!words||words.length>320)throw Error('Describe one or two changes in English.');
+ const parts=words.split(/[,;\n]|\.(?=\s|$)|\b(?:and|then|also)\b/).map(s=>s.trim()).filter(Boolean);
+ for(const phrase of parts){
+  if(/\b(?:keep|preserve|unchanged|without changing|do not|don.t|not|except)\b/.test(phrase)){unmatched.push(phrase);continue}
+  if(/[-−]\s*\d/.test(phrase))throw Error('Measurements must be positive.');
+  const step=changes.length;
+  const parsed=parseBrief(phrase.replace(/\b(width|thickness|diameter|size)\s+(?:to|of|is)\s+/g,'$1 '),cfg);
+  const namedStone=stones.find(([name])=>phrase.includes(name.toLowerCase()))?.[0]||(/\bsapphire\b/.test(phrase)?'Blue sapphire':null);
+  const stoneWords=!!namedStone||/\b(?:gem|stone|gemstone)\b/.test(phrase);
+  const shift=stoneWords&&/\b(?:move|place|shift|slide|nudge|position)\b/.test(phrase);
+  const local=!shift&&phrase.match(/\b(left|right|palm|bottom|top)\b/);
+  const millimetres=phrase.match(/(\d+(?:\.\d+)?)\s*mm\b/);
+  const relative=millimetres&&/\b(?:by|thicker|thinner|wider|narrower|slimmer)\b/.test(phrase)?Number(millimetres[1]):null;
+  for(const [key,up,down,lo,hi] of [['width',/\b(?:wider|broader)\b/,/\b(?:narrower|slimmer)\b/,1.2,30],['thickness',/\bthicker\b/,/\bthinner\b/,.9,8]]){
+   const sign=up.test(phrase)?1:down.test(phrase)?-1:0;
+   if(!sign&&parsed[key]==null)continue;
+   if(stoneWords&&!/band|shank|shoulder/.test(phrase))continue;
+   const indices=local?({left:/shoulder/.test(phrase)?[7]:[6,7],right:/shoulder/.test(phrase)?[1]:[1,2],top:[0],palm:[4],bottom:[4]})[local[1]]:[];
+   const amount=relative??(key==='width'?.45:.2)*(/slightly|little|bit/.test(phrase)?.5:1);
+   function adjust(from){
+    const to=sign?num(from+sign*amount):parsed[key];
+    return checked(to,lo,hi,key==='width'?'Width':'Thickness')
+   }
+   if(indices.length){
+    const zones=cfg.zones?structuredClone(cfg.zones):{width:Array(8).fill(null),thickness:Array(8).fill(null)};
+    for(const index of indices)zones[key][index]=adjust(zones[key][index]??cfg[key]);
+    cfg.zones=zones;
+    changes.push(local[1]+' '+key+' '+[...new Set(indices.map(i=>zones[key][i]))].join(' / ')+' mm')
+   }else{
+    cfg[key]=adjust(cfg[key]);changes.push('base '+key+' '+cfg[key]+' mm')
+   }
+  }
+  if(!stoneWords&&/\b(?:size|diameter|circumference|us)\b|ø/.test(phrase)&&parsed.diameter!==cfg.diameter){
+   cfg.diameter=checked(parsed.diameter,10,35,'Inside diameter',3);
+   changes.push('inside diameter '+cfg.diameter+' mm')
+  }
+  if(/\b(?:silver|gold|\d+\s*(?:k|kt|karats?))\b/.test(phrase)){
+   if(![9,10,14,18,22].includes(parsed.karat))throw Error('Choose 9, 10, 14, 18 or 22K gold.');
+   if(parsed.secondary)throw Error('Choose one metal for the band. Use Inlay for two-tone rings.');
+   if(/silver|gold/.test(phrase)||cfg.metal==='silver')cfg.metal=parsed.metal;
+   cfg.karat=parsed.karat;
+   changes.push(cfg.metal==='silver'?'sterling silver':cfg.karat+'K '+cfg.metal+' gold')
+  }
+  if(parsed.finish){cfg.finish=parsed.finish;changes.push(finishes[cfg.finish]+' finish')}
+  if(parsed.profile&&!stoneWords){cfg.profile=parsed.profile;changes.push(parsed.profile+' profile')}
+  const soft=/softer|gentler|smooth(?:er)?|less (?:curved|wavy|dramatic)/.test(phrase);
+  if((soft||/deeper|stronger|more (?:curved|wavy|dramatic)/.test(phrase))&&/wave|flow|curve|bend|wavy/.test(phrase)){
+   const factor=soft?.68:1.25;
+   let changed=false;
+   if(['flow','tide','melt','pebble'].includes(cfg.style)){
+    cfg.liquid=num(Math.min(1.4,(cfg.liquid??1)*factor));changed=true
+   }
+   if(cfg.nestCurve){
+    cfg.nestCurve=cfg.nestCurve.map(n=>num(n*factor,3));changed=true
+   }
+   if(cfg.sweep||cfg.style==='wave'){
+    cfg.sweep=num(Math.max(-4,Math.min(4,(cfg.sweep??Math.min(3.4,Math.max(1.9,cfg.width*1.2)))*factor)),3);changed=true
+   }
+   if(changed)changes.push(soft?'softer curves':'stronger curves')
+  }
+  if(shift){
+   if(cfg.bare)throw Error('Add a stone before moving it.');
+   const index=namedStone?cfg.gems.findIndex(g=>g.name===namedStone):0;
+   if(index<0)throw Error('That stone is not on this ring. Name one of the existing stones.');
+   const g=cfg.gems[index],m=window.gemMounts(cfg,variant)[index];
+   if(!m||g.nest)throw Error('Use Place stones to move this setting.');
+   const along=/\b(?:left|right)\b/.test(phrase);
+   if(!along&&!/edge|centre|center|up|down|upper|lower/.test(phrase))throw Error('Say left, right, towards the edge or back to the centre.');
+   const distance=millimetres?checked(+millimetres[1],.01,4,'Movement'):along?.45:Math.min(.4,m.width*.12);
+   const sign=/\b(?:left|lower|down)\b/.test(phrase)?-1:1;
+   const center=!along&&/centre|center/.test(phrase)&&!/edge/.test(phrase);
+   const degrees=num(m.angle*180/Math.PI+(along?sign*distance/m.ro*180/Math.PI:0),3);
+   const track=num(center?0:m.track+(along?0:distance*sign),3);
+   if(Math.abs(degrees)>180||Math.abs(track)>Math.min(20,m.width*.47))throw Error('That move goes beyond the band. Try a smaller distance.');
+   g.seatAngle=degrees;g.seatWidth=track;
+   delete g.offset;delete g.shift;delete g.photoSeat;
+   changes.push((g.name||'stone')+(center?' centred':' moved '+num(distance)+' mm '+(along?sign>0?'right':'left':sign>0?'towards the upper edge':'towards the lower edge')))
+  }else if(/\b(?:remove|without|no)\s+(?:the |all |any )?(?:gemstones?|gems?|stones?)\b/.test(phrase)){
+   cfg.bare=true;variant=0;delete cfg.setting;delete cfg.mounting;changes.push('plain band')
+  }else if(!cfg.bare&&stoneWords&&(/\b(?:bigger|larger|smaller|resize|shrink|enlarge)\b/.test(phrase)||millimetres)&&!/\b(?:band|shank|width|thick)\b/.test(phrase)){
+   const index=namedStone?cfg.gems.findIndex(g=>g.name===namedStone):0;
+   if(index<0)throw Error('Name an existing stone to resize it.');
+   const g=cfg.gems[index],limit=index?8:18;
+   const direction=/\b(?:smaller|shrink)\b/.test(phrase)?-1:1;
+   const length=millimetres?(/\b(?:by|smaller|larger|bigger)\b/.test(phrase)?num(g.length+direction*Number(millimetres[1])):parsed.length??Number(millimetres[1])):num(g.length*(1+direction*.12));
+   const width=parsed.across??num(g.width*length/g.length);
+   if(g.shape==='round'&&width!==length)throw Error('Use equal dimensions for a round stone.');
+   g.length=checked(length,1,limit,'Stone length');
+   g.width=checked(width,1,limit,'Stone width');
+   delete cfg.mounting;
+   changes.push((g.name||'stone')+' '+g.length+' × '+g.width+' mm')
+  }else if(!cfg.bare&&/\b(?:set|change|use|switch|replace|make|choose|swap)\b/.test(phrase)&&namedStone){
+   const replacement=phrase.split(/\b(?:with|to|for)\b/).at(-1);
+   const name=stones.find(([name])=>replacement.includes(name.toLowerCase()))?.[0]||namedStone;
+   const g=cfg.gems[0],updated=edStone(name,g.shape,g.length,g.width);
+   if(name!==g.name){
+    Object.assign(g,{name,color:updated.color,dome:updated.dome});
+    delete g.texture;delete g.textureId;delete g.tile;
+    changes.push('centre stone '+name)
+   }
+  }
+  if(!cfg.bare&&parsed.setting){
+   variant=parsed.head;cfg.setting=parsed.setting;delete cfg.mounting;
+   changes.push(RS.label(cfg,variant))
+  }
+  if(step===changes.length)unmatched.push(phrase)
+ }
+ if(!changes.length)throw Error('No supported change found. Try “3 mm wide”, “make the left side thicker” or “use a satin finish”.');
+ if(!window.collectionModel({c:cfg,variant}))throw Error('The revised measurements cannot be used together. Please try a smaller change.');
+ return {model:{c:cfg,variant},changes,unmatched}
+}
+
+function editInWords(initial,back,apply,target){
+ let draft=initial;
+ const stack=[];
+ show(title('Refine your ring')+
+  '<p class="edPrompt">Describe a change in English. Try “make the left side thicker” or “move the stone towards the edge”.</p>'+
+  '<div class="edCompose"><textarea id="edBrief" aria-label="Changes to preview" placeholder="Make the curves softer…" rows="2" maxlength="320"></textarea><button type="button" class="primary" id="edGenerate">Preview</button></div>'+
+  '<div class="edFocus"><div class="edOrbit"><canvas id="edIdeaLook" tabindex="0" aria-label="Rotate ring preview"></canvas><span>Drag to rotate</span></div>'+
+  '<div class="edCaption"><div id="edSpecs"></div><p id="edApplied" role="status"></p><small id="edChangesNote"></small>'+
+  '<div class="edDecision"><button id="edRollBack" class="secondary">Undo</button><button id="edApplyWords" class="primary">Apply changes</button></div>'+
+  '<button class="link" id="edReturn">Back to ideas</button></div></div>','vDialog edIdeas');
+ const input=$('edBrief'),undo=$('edRollBack'),confirm=$('edApplyWords'),report=$('edApplied'),note=$('edChangesNote');
+ const view=StudioDisplay.rotate($('edIdeaLook'),{cfg:draft.c,v:draft.variant},viewData[0]);
+ disposeGuide=()=>view.dispose();
+ function display(status=''){
+  const cfg=draft.c,v=draft.variant,plan=metalFor(cfg,v);
+  const fit=cfg.bare?[]:window.seatConcerns(cfg,v);
+  if(target&&cfg.metal==='silver'&&plan?.ok&&plan.total>target)fit.push('Over your '+target+' g limit.');
+  $('edSpecs').innerHTML='<span>'+esc(metalName(cfg))+'</span><h3>'+esc(styleName(cfg))+'</h3><div>'+esc([cfg.width+' × '+cfg.thickness+' mm','Ø '+cfg.diameter+' mm',finishes[cfg.finish],plan?.ok?'Prepare ≈ '+grams(plan.total):'Weight to check'].join(' · '))+'</div>';
+  report.textContent=status;
+  note.textContent=[...fit,'Check the preview and have your jeweller confirm the fit.'].join(' ');
+  undo.disabled=!stack.length;
+  confirm.disabled=!stack.length||!!input.value.trim();
+  view.change({cfg,v})
+ }
+ function preview(){
+  try{
+   const result=reviseRing(input.value,draft);
+   stack.push(draft);if(stack.length>20)stack.shift();
+   draft=result.model;input.value='';
+   display('Previewing '+result.changes.join(', ')+'.'+(result.unmatched.length?' Could not apply “'+result.unmatched.join('”, “')+'”.':''))
+  }catch(e){report.textContent=e.message;confirm.disabled=true}
+ }
+ display();
+ $('edGenerate').onclick=preview;
+ input.oninput=()=>{confirm.disabled=!stack.length||!!input.value.trim()};
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();preview()}};
+ undo.onclick=()=>{if(stack.length){draft=stack.pop();input.value='';display('Last edit undone.')}};
+ $('edReturn').onclick=back;
+ confirm.onclick=()=>{if(!confirm.disabled)apply(draft)}
+}
+
+function designBrief(resume){
  if(invalidPlan())return;
  const examples=[
   ['Ocean waves','An organic silver ring with an oval blue sapphire','flow','silver',edStone('Blue sapphire'),'molten'],
@@ -142,6 +306,7 @@ function designBrief(){
  show(title(tr('ideas'))+'<p class="edPrompt">'+tr('describe')+'</p>'+
   '<div class="edCompose"><textarea id="edBrief" aria-label="'+esc(tr('ideas'))+'" rows="2" maxlength="320" placeholder="A delicate gold ring with an oval sapphire…"></textarea>'+
   '<button class="primary" id="edGenerate">'+tr('create')+I('arrow')+'</button></div>'+
+  '<button type="button" id="edCurrentText" class="link">Refine my current ring in words</button>'+
   '<details id="edRefine"><summary>'+tr('refine')+'</summary><div class="vRow"><label>'+tr('style')+'<select id="edMood">'+['fine','fluid','twist','bold'].map(x=>'<option value="'+x+'">'+tr(x)+'</option>').join('')+'</select></label><label>'+tr('metal')+'<select id="edBase">'+Object.keys(metals).map(x=>'<option value="'+x+'">'+tr(x)+'</option>').join('')+'</select></label>'+
   '<label>'+tr('stone')+'<select id="edGem"><option value="">'+tr('plain')+'</option>'+stones.map(x=>'<option>'+esc(x[0])+'</option>').join('')+'</select></label><label id="edLimitLabel">'+tr('silver')+' (g)<input type="text" inputmode="decimal" min=".1" max="500" step=".001" placeholder="Optional" id="edLimit"></label></div></details>'+
   '<div class="edExamples">'+examples.map(([name,prompt])=>'<button title="'+esc(prompt)+'"><canvas width="340" height="216"></canvas><strong>'+name+'</strong></button>').join('')+'</div>'+
@@ -217,17 +382,27 @@ function designBrief(){
   }catch(err){if(current())results.textContent='Try another size or metal.'}
   finally{if(current()){generate.disabled=false;results.removeAttribute('aria-busy')}}
  }
+ $('edCurrentText').onclick=()=>editInWords({c,variant:currentHead()},()=>designBrief(),model=>{
+  c=model.c;activeHead=v=model.variant;rack=null;stageKey=null;
+  close();redraw();toast('Changes applied. Undo restores the previous design.')
+ },currentSlot().goal);
+ if(resume?.items){
+  text.value=resume.text;interpret();samples.hidden=true;
+  const id=ticket;
+  gallery(resume.items,resume.target,()=>modal.open&&results.isConnected&&id===ticket,resume.selected)
+ }
  function renderTile(b,cfg,v,current){
   b.setAttribute('aria-busy','true');
   StudioDisplay.exportView(b.firstElementChild,{cfg,v},viewData[0],{current})
    .catch(()=>{if(current())b.firstElementChild.replaceWith(styleName(cfg))})
    .finally(()=>b.removeAttribute('aria-busy'))
  }
- function gallery(items,target,current){
+ function gallery(items,target,current,first=0){
   results.innerHTML='<div class="edStrip">'+items.map(({model:{c:cfg,variant}},i)=>'<button data-proposal="'+i+'" aria-label="'+esc([i+1,styleName(cfg),cfg.bare?profileName(cfg):RS.label(cfg,variant),cfg.width+' mm',finishes[cfg.finish]].join(' · '))+'"><canvas width="312" height="210"></canvas><span>'+(i+1)+'</span></button>').join('')+'</div>'+
    '<div class="edFocus"><div class="edOrbit"><canvas id="edIdeaLook" tabindex="0" aria-label="'+esc(tr('rotateIdea'))+'"></canvas><span>'+tr('rotateIdea')+'</span></div>'+
    '<div class="edCaption"><div id="edSpecs"></div><div class="edDecision">'+(canAsk?'<a class="primary" id="edAsk" target="_blank" rel="noopener noreferrer">'+tr('commission')+'</a>':'')+
    '<button id="edIdeaEdit" class="'+(canAsk?'secondary':'primary')+'">'+tr('editIdea')+'</button></div>'+
+   '<button type="button" id="edProposalText" class="link">Refine this design in words</button>'+
    (canAsk?'<small id="edAskNote">'+tr('reviewDraft')+'</small>':'')+'</div></div>';
   const buttons=Array.from(results.querySelectorAll('[data-proposal]')),ask=$('edAsk');
   let selected=-1;
@@ -251,17 +426,22 @@ function designBrief(){
     }).catch(()=>{if(current()&&selected===index){ask.hidden=true;$('edAskNote').textContent='Open this design to share it with the workshop.'}})
    }
   }
-  select(0);
+  select(first);
   buttons.forEach((b,i)=>{
    b.onclick=()=>select(i);
    const {c:cfg,variant:v}=items[i].model;
    renderTile(b,cfg,v,current)
   });
-  $('edIdeaEdit').onclick=()=>{
+  $('edIdeaEdit').onclick=()=>{if(current())applyModel(items[selected].model)};
+  $('edProposalText').onclick=()=>{
    if(!current())return;
-   placeRing(items[selected].model);
-   const slot=currentSlot();slot.goal=target;delete slot.source;
-   const pkg=rates?.packages.find(x=>x.silver===target);
+   const resume={items,target,selected,text:text.value};
+   editInWords(items[selected].model,()=>designBrief(resume),applyModel,target)
+  };
+  function applyModel(model){
+   placeRing(model);
+   const slot=currentSlot();slot.goal=model.c.metal==='silver'?target:null;delete slot.source;
+   const pkg=slot.goal&&rates?.packages.find(x=>x.silver===slot.goal);
    if(pkg)slot.pkg=pkg.id;
    close();redraw();if(guided)edShowStep(1);else showChosen()
   }

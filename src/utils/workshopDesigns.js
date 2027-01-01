@@ -1,3 +1,4 @@
+import { cleanPass } from '../../public-studio/designer/pass.js'
 import models from '../content/studio-catalog.json' with { type: 'json' }
 import { printRings } from '../../public-studio/showroom/print-rings.js'
 export { printStyle } from '../../public-studio/showroom/print-rings.js'
@@ -55,6 +56,31 @@ export function readStudioNotes(now = Date.now()) {
     }
   } catch { /* The form also works without browser storage. */ }
   return ''
+}
+
+// Read only a recent, explicit handoff in the current tab. Strip any
+// unrecognised fields a browser extension or an old editor may have added.
+export function readStudioDesign(now = Date.now()) {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(quoteKey))
+    if (!Number.isFinite(data.createdAt) || now < data.createdAt || now - data.createdAt >= 1200000) return null
+    const design = cleanPass(data.design)
+    return new TextEncoder().encode(JSON.stringify(design)).length <= 350000 ? design : null
+  } catch { return null }
+}
+
+export function readStudioStones(now = Date.now()) {
+  try {
+    const design = readStudioDesign(now)
+    const { marketCodes } = JSON.parse(sessionStorage.getItem(quoteKey))
+    if (!design || !Array.isArray(marketCodes)) return ''
+    return design.rings.map(({ c }, i) => {
+      const code = marketCodes[i]
+      return !c.bare && typeof code === 'string' && /^GL-[A-F0-9]{12}$/.test(code)
+        ? (design.rings.length === 2 ? (i ? 'Ring B · ' : 'Ring A · ') : '') + code
+        : ''
+    }).filter(Boolean).join(', ')
+  } catch { return '' }
 }
 
 export function clearStudioNotes() {

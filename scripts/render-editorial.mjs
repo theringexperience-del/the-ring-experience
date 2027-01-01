@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { loadEnv, createServer } from 'vite';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
@@ -23,6 +23,15 @@ const snapshot=Object.fromEntries(await Promise.all(Object.entries(queries).map(
 const posts=snapshot.JOURNAL_POSTS_QUERY;
 if(!Array.isArray(posts)||!posts.length)throw Error('Publish journal articles in Sanity before building.');
 const dist=new URL('../dist/',import.meta.url);
+// Remove retired images only from the deployment. Originals remain in the repository.
+const retired = [
+  'the-experience.webp','the-experience-1-.webp','the-experience-2-.webp','the-experience-3-.webp',
+  'whatsapp-image-2026-02-24-at-10.43.29-1-.webp',
+  'cms-fallback/edb21395eaab344bebb9564c0195e359d5341206.webp',
+  'cms-fallback/efc19b90ac3ffe8363b2bb9f21308ad5c131f8b6.webp',
+  'cms-fallback/4d5a6702b754c78908bd5abf3cf47dd198f71ef2.webp'
+];
+for (const name of retired) await rm(new URL('uploads/'+name,dist),{force:true});
 await writeFile(new URL('cms-snapshot.json',dist),JSON.stringify(snapshot));
 globalThis.__CMS_CONTENT__=snapshot;
 const template=await readFile(new URL('index.html',dist),'utf8');

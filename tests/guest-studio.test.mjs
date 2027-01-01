@@ -65,11 +65,11 @@ function loadSuggestions(){
   source('consult-plan').match(/^function stockTask\b.*?^}/ms)[0],
   'const stockRequest=stockTask;',
   source('assistant'),
-  'return {parseBrief,suggestedDesigns,newRing};'
+  'return {parseBrief,suggestedDesigns,newRing,reviseRing};'
  ].join('\n;\n');
  return new Function('window','RS',code)({alloyPlan,collectionModel},RingSettings);
 }
-const {parseBrief,suggestedDesigns,newRing}=loadSuggestions();
+const {parseBrief,suggestedDesigns,newRing,reviseRing}=loadSuggestions();
 async function fiveIdeas(text){
  const base=newRing(),items=await suggestedDesigns(parseBrief(text,base),base,()=>true);
  assert.equal(items.length,5,text);
@@ -141,4 +141,45 @@ test('every half-sheet ring keeps its own artwork, printed code and workshop tie
  assert.equal(new Set(catalog.map(item=>item.id)).size,570);
  assert.deepEqual(packages.map(p=>printRings.filter(r=>r.package===p.key).length),[255,86,169]);
  assert.equal(workshopSelection({design:'../../wrong'},packages,catalog).design,null);
+});
+
+test('every organic proposal accepts independent follow-ups without replacing design details',async()=>{
+ const items=await fiveIdeas('An organic silver ring with an oval blue sapphire');
+ for(const {model} of items){
+  const original=structuredClone(model);
+  const edit=reviseRing('Make the left side slightly thicker, move the sapphire towards the edge and make the curves softer.',model);
+  const cfg=edit.model.c;
+  assert.deepEqual(model,original);
+  assert.equal(edit.unmatched.length,0);
+  assert.equal(cfg.zones.thickness[7],Number((original.c.thickness+.1).toFixed(2)));
+  assert.equal(cfg.zones.thickness[1],null);
+  assert.equal(cfg.zones.width[1],null);
+  assert.equal(cfg.gems[0].name,'Blue sapphire');
+  assert.ok(cfg.gems[0].seatWidth>0);
+  assert.ok(cfg.style==='wave'?cfg.sweep>0&&cfg.sweep<3.4:cfg.liquid<original.c.liquid);
+  assert.equal(cfg.gems[0].length,original.c.gems[0].length);
+  for(const key of ['width','thickness','diameter','metal','karat','style','profile','finish','setting'])assert.equal(cfg[key],original.c[key]);
+  assert.equal(edit.model.variant,model.variant);
+  const second=reviseRing('3 mm wide, 1.3 mm thick, 18K rose gold, satin finish',edit.model).model.c;
+  assert.deepEqual(second.gems,cfg.gems);
+  assert.deepEqual(second.zones,cfg.zones);
+  assert.deepEqual([second.width,second.thickness,second.metal,second.karat,second.finish],[3,1.3,'rose',18,'satin'])
+ }
+});
+
+test('follow-up measurements, hidden attributes, placement checks and unsupported requests',async()=>{
+ const {model}= (await fiveIdeas('Organic silver ring with 5 × 3 mm oval ruby and two diamond accents'))[0];
+ model.c.engraving={text:'Private',seed:2,mark:'',style:'script'};
+ model.c.nestCurve=Array.from({length:128},(_,n)=>Math.sin(n*Math.PI/64));
+ const before=structuredClone(model);
+ const {model:{c:edited},unmatched}=reviseRing('Right shoulder thicker by 0.15 mm, make the ruby smaller, US size 6.5 and add wings',model);
+ assert.deepEqual(unmatched,['add wings']);
+ assert.equal(edited.zones.thickness[1],Number((model.c.thickness+.15).toFixed(2)));
+ assert.equal(edited.diameter,16.93);
+ assert.deepEqual(edited.engraving,model.c.engraving);
+ assert.deepEqual(edited.nestCurve,model.c.nestCurve);
+ assert.deepEqual(edited.gems.slice(1),model.c.gems.slice(1));
+ assert.equal(edited.gems[0].length,4.4);
+ for(const bad of ['Do not change to rose gold','30 mm thick','width 0.5 mm','Move the sapphire left','Move the ruby 6 mm right','Add a dragon','11K white gold'])assert.throws(()=>reviseRing(bad,model),bad);
+ assert.deepEqual(model,before)
 });

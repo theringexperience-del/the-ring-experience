@@ -4,6 +4,7 @@ import { DESIGN_STUDIO_URL, isStudioLink } from './utils/pageLinks.js'
 const Homepage = () => import('./pages/Homepage.vue')
 const AboutUs = () => import('./pages/AboutUs.vue')
 const OurOffers = () => import('./pages/OurOffers.vue')
+const DesignARing = () => import('./pages/DesignARing.vue')
 const CustomJewellery = () => import('./pages/CustomJewellery.vue')
 const Gemstones = () => import('./pages/Gemstones.vue')
 const Gallery = () => import('./pages/Gallery.vue')
@@ -94,11 +95,26 @@ const routes = [
   },
 
   {
+    path: '/design-a-ring',
+    component: DesignARing,
+    meta: { seo: {
+      title: 'Design a Ring Online in 3D | The Ring Experience',
+      description: 'Design your own ring from a photo, sketch or description. Edit a 3D band or pair, make it in Negombo, Sri Lanka, or request a custom jewellery quote.',
+      image: 'https://www.theringexperience.lk/uploads/guest-designing-ring.webp',
+      imageAlt: 'A guest sketching wave-shaped ring designs in Negombo',
+      entity: 'design'
+    } },
+  },
+
+  {
     path: '/custom-jewellery-sri-lanka',
     component: CustomJewellery,
     meta: { seo: {
-      title: 'Custom Jewellery in Sri Lanka | Rings & Gems in Negombo',
-      description: 'Explore custom wedding and engagement rings in Negombo, Sri Lanka. Ask about gold, silver, Ceylon sapphires, design options and making timelines.'
+      title: 'Custom Jewellery in Sri Lanka | Bespoke Rings in Negombo',
+      description: 'Get a quote for custom wedding bands and engagement rings in Negombo. Ask about collection, delivery in Sri Lanka or international shipping.',
+      image: 'https://www.theringexperience.lk/uploads/artisan-crafting-ring.webp',
+      imageAlt: 'A jeweller working on a gemstone ring at The Ring Experience',
+      entity: 'commission'
     } },
   },
 

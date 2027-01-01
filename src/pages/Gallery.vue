@@ -61,8 +61,11 @@ const gallery = ref(initialContent('CLIENT_GALLERY_QUERY') ?? {})
 const social = ref(initialContent('SOCIAL_QUERY') ?? {})
 const offers = ref(initialContent('OFFERS_PAGE_QUERY') ?? {})
 const packages = computed(() => currentWorkshopPackages(offers.value.packages))
-const photos = computed(() => (gallery.value.photos || []).filter(entry => entry?.image && entry.isVisible !== false))
+const photos = computed(() => (gallery.value.photos || []).filter(entry => entry?.image && !entry.image.includes('4d5a6702b754c78908bd5abf3cf47dd198f71ef2') && entry.isVisible !== false))
 const bench = [
+  { image:'/uploads/sawing-silver-ring-negombo.jpeg', caption:'Trimming the join with a jeweller’s saw', label:'Sawing' },
+  { image:'/uploads/negombo-ring-making-bench.webp', caption:'Working together at the polishing bench', label:'Polishing' },
+  { image:'/uploads/shaping-a-band-negombo.jpeg', caption:'Positioning a silver band with tweezers', label:'Preparing the join' },
   { image:'/ring-guide/polished-band.webp', caption:'A polished band with a hammered texture', label:'The finish' },
   { image:'/uploads/guest-designing-ring.webp', caption:'Sketching a ring design by hand', label:'Sketching' },
   { image:'/uploads/guest-hammering-ring.webp', caption:'Shaping silver at the workbench', label:'Shaping' },

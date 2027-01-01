@@ -1,5 +1,5 @@
 <template>
-  <header class="site-mast" @keydown.esc="closeMenu" @focusout="onFocusOut">
+  <header class="site-mast" :class="{landing:route.path==='/'}" @keydown.esc="closeMenu" @focusout="onFocusOut">
     <div class="mast-inner">
       <RouterLink to="/" class="brand-link" aria-label="The Ring Experience home">
         <span class="brand-mark" :class="{ 'studio-mark': !customLogo }">
@@ -85,7 +85,8 @@ const bookingPath = computed(() => pageLink(cmsNavbar.value.bookingLink) || '/bo
 const booking = computed(() => pageLink(route.path) === '/bookexperience/')
 
 const primaryLinks = computed(() => (cmsNavbar.value.primaryLinks ?? []).map(link =>
-  pageLink(link.to) === '/ouroffers/' ? { ...link, label:'Packages' } : link))
+  isStudioLink(link.to) ? {to:'/studio/',label:'Design Studio'} : pageLink(link.to) === '/ouroffers/' ? { ...link, label:'Packages' } : link)
+  .filter(link => link.to !== '/custom-jewellery-sri-lanka/').concat({ label:'Custom jewellery',to:'/custom-jewellery-sri-lanka/' }))
 const studioLinks = computed(() => {
   const links = cmsNavbar.value.studioLinks ?? []
   return primaryLinks.value.some(link => isStudioLink(link.to))
@@ -168,5 +169,21 @@ onMounted(async () => {
   .booking-link svg,.booking-help svg { display:none; }
   .booking-link { padding:8px 10px; }
   .mast-inner { width:93%; gap:3px; }
+}
+.landing { background:#fffaf2; color:#391b0b; border-bottom-color:#eadfce; }
+.landing .brand-link small { display:none }
+.landing .brand-link { letter-spacing:-.028em; }
+@media (max-width:1180px) and (min-width:1080px) {
+ .desktop-links { gap:14px; }
+ .nav-link { font-size:13px; }
+ .brand-link { font-size:20px; }
+ .booking-link { padding:.55rem .65rem; }
+}
+@media (max-width:1079px) {
+ .landing .brand-link { font-size:clamp(1.28rem,6.64vw,1.82rem); gap:clamp(.5rem,3vw,1rem); }
+ .landing .brand-mark { width:clamp(42px,13.9vw,56px); height:clamp(37px,12vw,50px); }
+ .landing .booking-link { display:none; }
+ .landing .mast-inner { width:90%; }
+ .landing .menu-toggle svg { width:27px; height:27px; }
 }
 </style>

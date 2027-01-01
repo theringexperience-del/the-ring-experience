@@ -39,7 +39,7 @@ export function studioDestination(env) {
 }
 
 // No provider bodies, headers, addresses or exception text leave the relay.
-async function deliver(target, send, body, preferredTime) {
+async function deliver(target, send, body, preferredTime, expects={}) {
   const readOnly = body === undefined;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3500);
@@ -70,6 +70,8 @@ async function deliver(target, send, body, preferredTime) {
       // A date-only version of the upstream service also returns "received".
       // A timed request needs explicit acknowledgement of the same start.
       if (preferredTime && result.preferredTime !== preferredTime) return failed('unexpected_response');
+      if (expects.design && result.designReceived !== true) return failed('unexpected_response');
+      if (expects.commission && result.kind !== 'commission') return failed('unexpected_response');
       return { status: 'synced', id: result.id };
     }
     return failed('unexpected_response');
@@ -88,7 +90,10 @@ export async function checkStudioHealth(env, send = fetch) {
 
 export async function sendBookingToStudio(env, data, send = fetch) {
   const timed = hasPreferredTime(data);
-  if (!bookingSources.has(data.source)) return timed ? failed('invalid_slot') : { status: 'not-a-booking' };
+  const commission=data.source==='custom-jewellery' && data.kind==='commission';
+  if (commission && (timed || data.preferredDate || data.tier || data.makers)) return failed('invalid_slot');
+  if (data.design && data.designConsent!==true) return failed('rejected');
+  if (!commission && !bookingSources.has(data.source)) return timed ? failed('invalid_slot') : { status: 'not-a-booking' };
   if (timed && (!isWorkshopTime(data.preferredTime) || !dateOnly(data.preferredDate) ||
       !matchesWorkshop(data.tier, data.packageName) || ![1, 2, 3, '1', '2', '3'].includes(data.makers))) {
     return failed('invalid_slot');
@@ -105,13 +110,16 @@ export async function sendBookingToStudio(env, data, send = fetch) {
   const payload = {
     idempotencyKey: studioSubmissionId(data.submissionId),
     name: trim(data.name, 100), email: trim(data.email, 150), phone: trim(data.phone, 50),
-    packageName: trim(data.packageName, 100), preferredDate, people,
+    packageName: trim(data.packageName, 100),
+    ...(commission ? {kind:'commission'} : {preferredDate, people}),
+    ...(data.design ? {design:data.design,designConsent:true} : {}),
     ...(timed ? { preferredTime: data.preferredTime, tier: data.tier } : {}),
     notes: [rawDate && !preferredDate ? 'Preferred date needs review: ' + rawDate : '', trim(data.message, 3000)]
       .filter(Boolean).join('\n\n').slice(0, 3000),
   };
   const body = JSON.stringify(payload);
-  const result = await deliver(target, send, body, payload.preferredTime);
+  const expects={design:!!data.design,commission};
+  const result = await deliver(target, send, body, payload.preferredTime, expects);
   return ['busy', 'unavailable', 'timeout', 'connection', 'unexpected_response'].includes(result.code)
-    ? deliver(target, send, body, payload.preferredTime) : result;
+    ? deliver(target, send, body, payload.preferredTime, expects) : result;
 }

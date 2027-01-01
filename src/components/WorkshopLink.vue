@@ -1,6 +1,6 @@
 <template>
   <a v-if="isStudioLink(to)" :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer">
-    <slot name="studio">Design Ring</slot>
+    <slot name="studio">Design Studio</slot>
   </a>
   <RouterLink v-else :to="to"><slot /></RouterLink>
 </template>

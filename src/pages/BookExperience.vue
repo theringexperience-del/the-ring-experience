@@ -1,7 +1,7 @@
 <template>
   <div class="booking-grid atelier-wrap">
     <header class="booking-intro">
-      <img src="/uploads/jeweller-at-the-bench.webp" alt="" width="1000" height="1500" fetchpriority="high" @error="$event.target.hidden = true">
+      <img src="/uploads/shaping-a-band-negombo.jpeg" alt="" width="941" height="1672" fetchpriority="high" @error="$event.target.hidden = true">
       <p class="atelier-label">Ring making · Negombo</p>
       <h1>{{ title }}</h1>
       <p>Choose a time to make your ring, or ask us a question first.</p>
@@ -11,7 +11,7 @@
 
     <aside class="visit-studio">
       <div v-if="showPhotos" class="workshop-photos">
-        <img src="/uploads/ring-hammering-craft.webp" alt="A guest shaping a band at the workbench" width="1200" height="1800" loading="lazy" @error="showPhotos = false">
+        <img src="/uploads/negombo-ring-making-bench.webp" alt="Two guests finishing their rings together" width="707" height="1536" loading="lazy" @error="showPhotos = false">
         <img src="/uploads/guests-take-rings-home.webp" alt="Two guests showing the rings they finished in the studio" width="1093" height="1439" loading="lazy" @error="showPhotos = false">
       </div>
       <a class="location" :href="links.googleMapsUrl" target="_blank" rel="noopener noreferrer">
@@ -21,6 +21,7 @@
         <span>63/1 Porutota Road, Negombo</span><span aria-hidden="true">↗︎</span>
       </a>
       <div class="visit-links">
+        <RouterLink to="/custom-jewellery-sri-lanka/#enquire">Custom orders &amp; delivery <span>→</span></RouterLink>
         <RouterLink to="/ouroffers/#compare">Compare packages <span>→</span></RouterLink>
         <a href="/studio/" target="_blank" rel="noopener noreferrer">Design your ring <span>↗︎</span></a>
       </div>
@@ -75,7 +76,7 @@ onMounted(async () => {
   background:#35241a; color:#fffdf7; border-radius:24px 24px 6px 6px;
 }
 .booking-intro img, .booking-intro::after { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
-.booking-intro img { object-fit:cover; object-position:50% 94%; }
+.booking-intro img { object-fit:cover; object-position:50% 40%; }
 .booking-intro::after { content:''; background:linear-gradient(transparent 27%, #251409cb 66%, #20140feb); }
 .booking-intro .atelier-label { color:#ffe7c6; }
 .booking-intro h1 { font:400 clamp(2.9rem,4.65vw,4.6rem)/1.05 var(--atelier-serif); letter-spacing:-.045em; margin:.45rem 0 .75rem; }
@@ -102,7 +103,7 @@ onMounted(async () => {
  .booking-grid { grid-template-columns:minmax(0,1fr); width:min(92%,620px); padding-top:calc(var(--mast-height, 64px) + .8rem); gap:.8rem; }
  #request { grid-column:1; grid-row:2; }
  .booking-intro { min-height:0; padding:clamp(.95rem,4.4vw,1.6rem); border-radius:18px; }
- .booking-intro img { width:52%; left:auto; object-position:50% 60%; }
+ .booking-intro img { width:52%; left:auto; object-position:50% 38%; }
  .booking-intro::after { background:linear-gradient(90deg,#35241a 48%,#35241a99 61%,transparent 80%); }
  .booking-intro .atelier-label { font-size:clamp(.56rem,2.4vw,.68rem); }
  .booking-intro h1 { font-size:clamp(1.85rem,8.7vw,3.1rem); margin:.35rem 0 0; }

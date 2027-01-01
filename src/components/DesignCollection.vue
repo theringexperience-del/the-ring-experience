@@ -2,7 +2,7 @@
   <section v-if="active && selected" ref="collection" class="design-collection" aria-label="Choose a workshop ring design">
     <div class="collection-tabs" role="group" aria-label="Workshop packages">
       <button v-for="pkg in choices" :key="pkg.key" type="button" :aria-pressed="pkg.key === active.key"
-        @click="choose(pkg.key, 0, false, true)">
+        @click="choose(pkg.key, 0, false, printed)">
         <span>{{ workshopName(pkg) }}</span>
         <small>{{ pricePerPerson(pkg) ? formatLkr(pricePerPerson(pkg)) : pkg.tag }}</small>
       </button>
@@ -10,7 +10,7 @@
     <div class="collection-tools">
       <div class="formats" role="group" aria-label="Design collection">
         <button type="button" :aria-pressed="printed" @click="choose(active.key, 0, false, true)">
-          Printed designs <span>{{ byTier[active.key].prints.length }}</span>
+          Illustrations <span>{{ byTier[active.key].prints.length }}</span>
         </button>
         <button type="button" :aria-pressed="!printed" @click="choose(active.key, 0, false, false)">
           3D designs <span>{{ byTier[active.key].models.length }}</span>
@@ -61,7 +61,7 @@
         <p class="atelier-label">{{ active.name }} · {{ duration(active) }}</p>
         <div aria-live="polite" aria-atomic="true" class="design-summary">
           <h2 class="atelier-title">{{ selected.name }}</h2>
-          <p class="design-copy" v-if="printed">{{ selected.series }}</p>
+          <p class="design-copy" v-if="printed">Design illustration · {{ selected.series }}</p>
           <p class="design-copy" v-else>{{ selected.description }}</p>
         </div>
         <div v-if="printed" class="design-materials">
@@ -139,7 +139,7 @@ const byTier = Object.fromEntries([...new Set(catalog.map(item => item.package))
     models: catalog.filter(item => item.package === key && !isPrint(item)),
   }]))
 const choices = computed(() => props.packages.filter(pkg => byTier[pkg.key]?.prints.length))
-const printed = ref(true)
+const printed = ref(false)
 const label = item => isPrint(item) ? item.id + ' · ' + item.name : item.name
 const tier = ref('')
 const index = ref(0)
@@ -186,7 +186,7 @@ function selectResult(item) {
 watch([() => route.query.package, () => route.query.tier, () => route.query.design, () => choices.value.map(p => p.key).join('|')], () => {
   const match = workshopSelection(route.query, choices.value, catalog)
   tier.value = match.pkg?.key || choices.value[0]?.key
-  printed.value = !match.design || isPrint(match.design)
+  printed.value = !!match.design && isPrint(match.design)
   index.value = Math.max(0, designs.value.indexOf(match.design))
   if (match.design) centerThumbnail()
 }, { immediate: true })

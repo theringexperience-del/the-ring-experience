@@ -31,7 +31,7 @@ import { BUSINESS_SCHEMA } from './utils/businessProfile.js'
 loadJournal();
 const route = useRoute()
 const siteUrl = 'https://www.theringexperience.lk'
-const defaultOgImage = `${siteUrl}/uploads/whatsapp-image-2026-02-24-at-10.43.29-1-.webp`
+const defaultOgImage = `${siteUrl}/uploads/sawing-silver-ring-negombo.jpeg`
 
 const defaultTitle = 'The Ring Experience - Sri Lanka'
 const defaultDescription =
@@ -81,7 +81,34 @@ const ogImage = computed(() => seo.value.image || defaultOgImage)
 const jsonLd = computed(() => JSON.stringify({ ...BUSINESS_SCHEMA, '@id': siteUrl + '/#studio', image: ogImage.value }))
 const siteLd = JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebSite',
-  name: BUSINESS_SCHEMA.name, url: siteUrl + '/', publisher: { '@id': siteUrl + '/#studio' }
+  '@id': siteUrl + '/#website', name: BUSINESS_SCHEMA.name, url: siteUrl + '/', publisher: { '@id': siteUrl + '/#studio' }
+})
+// These pages are public, stable entry points. Never copy a draft, query
+// parameter, delivery destination or other guest input into metadata.
+const jewelleryLd = computed(() => {
+  if (!seo.value.entity) return null
+  const studio = { '@id': siteUrl + '/#studio' }
+  const page = canonicalUrl.value
+  const entity = seo.value.entity === 'design'
+    ? {
+        '@type': 'WebApplication', name: 'Design Studio', url: siteUrl + '/studio/',
+        applicationCategory: 'DesignApplication', operatingSystem: 'Web browser',
+        publisher: studio, featureList: ['3D ring design', 'Photo reference', 'Ring sketching', 'Paired rings']
+      }
+    : {
+        '@type': 'Service', name: 'Custom jewellery in Sri Lanka', url: page,
+        serviceType: 'Bespoke jewellery design and making', provider: studio,
+        availableChannel: { '@type': 'ServiceChannel', serviceUrl: page + '#enquire' }
+      }
+  return JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'WebPage',
+    '@id': page + '#page', name: seo.value.title, url: page,
+    isPartOf: { '@id': siteUrl + '/#website' }, publisher: studio,
+    mainEntity: {
+      ...entity, '@id': page + '#offering', description: seo.value.description,
+      image: ogImage.value, mainEntityOfPage: { '@id': page + '#page' }
+    },
+  })
 })
 const breadcrumbLd = computed(() => article.value ? JSON.stringify({
   '@context': 'https://schema.org',
@@ -124,7 +151,7 @@ useHead(() => ({
     { property: 'og:image', content: ogImage.value },
     {
       property: 'og:image:alt',
-      content: 'Sterling silver ring-making experience in Sri Lanka',
+      content: seo.value.imageAlt || 'Sterling silver ring-making experience in Sri Lanka',
     },
     { name: 'twitter:card', content: 'summary_large_image' },
     { name: 'twitter:title', content: seo.value.title || defaultTitle },
@@ -146,6 +173,7 @@ useHead(() => ({
       textContent: jsonLd.value,
     },
     ...(route.path === '/' ? [{ key: 'website-jsonld', type: 'application/ld+json', textContent: siteLd }] : []),
+    ...(jewelleryLd.value ? [{ key: 'jewellery-jsonld', type: 'application/ld+json', textContent: jewelleryLd.value }] : []),
     ...(breadcrumbLd.value ? [{ key: 'breadcrumb-jsonld', type: 'application/ld+json', textContent: breadcrumbLd.value }] : []),
     ...(articleLd.value ? [{ key: 'article-jsonld', type: 'application/ld+json', textContent: articleLd.value }] : []),
   ],

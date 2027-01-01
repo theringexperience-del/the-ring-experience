@@ -26,7 +26,7 @@ function matching(value,category){
 export function collectionTabs(printed){
  const bar=document.createElement('div');
  bar.className='collectionTabs';bar.setAttribute('role','group');bar.setAttribute('aria-label','Design collection');
- bar.innerHTML='<a href="#collection">3D designs</a><a href="#prints">Printed designs <small>'+printRings.length+'</small></a>';
+ bar.innerHTML='<a href="#collection">3D designs</a><a href="#prints">Design illustrations <small>'+printRings.length+'</small></a>';
  bar.children[Number(printed)].setAttribute('aria-current','page');
  if(!printed)bar.lastElementChild.onclick=()=>{query='';start=0};
  return bar
@@ -53,7 +53,7 @@ function preview(root,item,reference,book){
  start=index-index%pageSize;returnTo=item.id;
  const stage=document.createElement('section');
  stage.className='printDetail';
- stage.innerHTML='<div class="printControls"><a class="printReturn">← Printed designs</a><div><a aria-label="Previous printed design">‹</a><span></span><a aria-label="Next printed design">›</a></div></div>'+
+ stage.innerHTML='<div class="printControls"><a class="printReturn">← Design illustrations</a><div><a aria-label="Previous printed design">‹</a><span></span><a aria-label="Next printed design">›</a></div></div>'+
   '<div class="printLayout"><div class="printFrame"></div><div class="printInfo"><strong></strong><h1></h1><div class="printSeries"></div><p></p><div class="printActions"><a>Use as reference</a></div></div></div>';
  const controls=stage.querySelector('.printControls'),step=controls.lastElementChild;
  controls.firstElementChild.href=listHash(tier);
@@ -62,7 +62,7 @@ function preview(root,item,reference,book){
  step.firstElementChild.href=designHash(results[(index+results.length-1)%results.length]);
  step.lastElementChild.href=designHash(results[(index+1)%results.length]);
  stage.querySelector('.printFrame').append(photo(item));
- stage.querySelector('strong').textContent=packages[item.package]+' · '+item.id;
+ stage.querySelector('strong').textContent='Design illustration · '+packages[item.package]+' · '+item.id;
  stage.querySelector('h1').textContent=item.name;
  const stones=item.stones===0?'No stones':item.stones===1?'One stone':item.stones>=4?'4+ stones':item.stones+' stones';
  stage.querySelector('.printSeries').textContent=item.series+' · '+stones;

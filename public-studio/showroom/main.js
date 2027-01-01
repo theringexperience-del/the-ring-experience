@@ -1,3 +1,5 @@
+import {liveWave} from './together.js';
+import {mountWave} from './wave.js';
 import {collectionTabs,mountPrints,printRoute,suggestPrints} from './print-gallery.js';
 import '../designer/facets.js';
 import {mountMetal} from './metals.js';
@@ -23,7 +25,7 @@ function editor(mode,fields){
  return ('/studio/'+mode)+(search?'?'+search:'')
 }
 const url=item=>editor($('openMode')?.value==='client'?'client':'designer',{id:item.id});
-let disconnect=()=>{},draftTimer,pieceSession;
+let disconnect=()=>{},draftTimer,pieceSession,waveSession;
 const handheld=matchMedia('(max-width:760px), (max-height:520px) and (orientation:landscape) and (max-width:1000px)');
 // Safari can update the visible viewport before it updates layout units.
 // Keep one height for the whole shell and leave pinch zoom to the browser.
@@ -101,7 +103,7 @@ const shareBox=$('studioShare'),shareUrl=$('studioUrl'),shareNote=$('shareNote')
 const publicUrl=new URL('/studio/?mode=client',location.origin).href;
 const download=!scope&&document.querySelector('link[rel="manifest"]')&&installStudio($('shareStudio'),standalone,publicUrl);
 const sharedInfo=shareBox.querySelector('p'),intro=sharedInfo.textContent;
-function share(item){
+function share(item,wave){
  shareUrl.value=item?designUrl(item):publicUrl;
  $('shareTitle').textContent=item?'Share design':'Share Design Studio';
  sharedInfo.textContent=item?'Anyone with this link can open and edit their own copy. It includes only the jewellery design.':intro;
@@ -113,11 +115,17 @@ function share(item){
   sharedInfo.textContent='This link opens the printed design and its workshop package.';
   shareBox.querySelector('label').textContent='Design link · '+printed.id
  }
+ if(wave){
+  shareUrl.value=publicUrl+wave;
+  $('shareTitle').textContent='Share your rings';
+  sharedInfo.textContent='Anyone with this link can edit their own copy of the pair. Only the curves, metals and stone choices are included.';
+  shareBox.querySelector('label').textContent='Editable pair link'
+ }
  shareNote.textContent='';
  $('nativeStudio').hidden=typeof navigator.share!=='function';
  shareBox.showModal()
 }
-$('shareStudio').onclick=()=>pieceSession&&handheld.matches?pieceSession.share():share();
+$('shareStudio').onclick=()=>waveSession?waveSession.share():pieceSession&&handheld.matches?pieceSession.share():share();
 $('closeShare').onclick=()=>shareBox.close();
 shareUrl.onclick=()=>shareUrl.select();
 $('copyStudio').onclick=async()=>{
@@ -154,12 +162,27 @@ function syncMast(){
  const mobile=handheld.matches;
  const home=root.classList.contains('homePage');
  const piece=root.classList.contains('piecePage');
+ const wave=root.classList.contains('wavePage');
+ document.body.classList.toggle('inWave',wave);
+ const brand=document.querySelector('.mast .brand');
+ if(!brand.dataset.destination){
+  brand.dataset.destination=brand.getAttribute('href');
+  brand.dataset.homeLabel=brand.getAttribute('aria-label')
+ }
+ brand.href=wave?'#tools':brand.dataset.destination;
+ brand.setAttribute('aria-label',wave?'Design Studio tools':brand.dataset.homeLabel);
+ brand.onclick=wave?e=>{e.preventDefault();$('moreStudio').click()}:null;
  document.body.classList.toggle('inPiece',piece);
  document.body.classList.toggle('inHome',home);
  back.hidden=home;
  back.href=home?'/':'#';
  back.setAttribute('aria-label',home?'Back to The Ring Experience':'Back to Design Studio');
- $('shareStudio').setAttribute('aria-label',mobile&&piece?'Share design':'Share Design Studio');
+ $('shareStudio').setAttribute('aria-label',wave||mobile&&piece?'Share design':'Share Design Studio');
+ if(wave){
+  back.hidden=false;
+  back.href=workspace?.href||'/';
+  back.setAttribute('aria-label',workspace?'Back to workspace':'Back to The Ring Experience')
+ }
 }
 handheld.addEventListener('change',syncMast);
 $('dismissMenu').onclick=()=>menu.close();
@@ -179,7 +202,16 @@ $('moreStudio').onclick=()=>{
  if(!$('draft').hidden)row('Resume design',$('draft').querySelector('a').href);
  if(download&&!download.hidden)row('Download app',()=>download.click());
  if(pieceSession)row('Share Design Studio',()=>share());
+ if(!waveSession)row('Design together','#');
  row('Describe a ring',editor('client',{ideas:1}));
+ row('Use a reference photo',editor('client',{reference:1}));
+ row('Draw your ring',editor('client',{draw:1}));
+ row('Browse 3D designs','#collection');
+ row('Start with a single ring','#tools');
+ row('Guided editor',editor('client'));
+ row('Advanced editor',editor('designer'));
+ row('Gold mix','#gold');
+ row('Silver guide','#silver');
  if($('surprise'))row('Surprise me',()=>$('surprise').click());
  row('Printed designs','#prints');
  row('Matching sets','#sets');
@@ -496,7 +528,9 @@ function navigate(){
  const demo=page==='photo';
  const piece=demo?{type:'pendant',item:defaultPiece('pendant','halo')}:resolvePiece(page);
  const label=print?'Printed designs':piece?.type?pieces[piece.type].name:new Map([['gold','Gold mix'],['silver','Silver guide'],['collection','Design collection'],['sets','Matching sets']]).get(page);
- root.classList.toggle('homePage',!label);
+ const wave=!page||page.startsWith('wave=')||page.startsWith('together=');
+ root.classList.toggle('wavePage',wave);
+ root.classList.toggle('homePage',!label&&!wave);
  root.classList.toggle('piecePage',!!piece?.type);
  root.classList.toggle('libraryPage',!!print||page==='collection'||page==='sets');
  root.classList.toggle('metalPage',page==='gold'||page==='silver');
@@ -507,7 +541,10 @@ function navigate(){
   if(a.hash===(print?'#collection':piece?'':location.hash))a.setAttribute('aria-current','page');
   else a.removeAttribute('aria-current');
  });
- if(page==='gold'||page==='silver')mountMetal(root,page,editor);
+ if(wave){
+  waveSession=mountWave(root,{editor,scope,liveWave,share:fragment=>share(null,fragment),openMenu:()=>$('moreStudio').click()});
+  disconnect=()=>{waveSession.end();waveSession=null}
+ }else if(page==='gold'||page==='silver')mountMetal(root,page,editor);
  else if(print){
   mountPrints(root,print,item=>editor('client',{print:item.id}),item=>'/bookexperience/?tier='+item.package+'&design='+item.id);
   if(!print.item)root.prepend(categoryBar(null))

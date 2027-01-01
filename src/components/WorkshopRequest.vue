@@ -8,6 +8,7 @@
       <h2>{{ timed ? 'Request sent' : 'Thank you' }}</h2>
       <p>{{ packageName }} · {{ makerLabel }}</p>
       <strong v-if="timed">{{ appointment }}</strong>
+      <p v-if="shareModel">Your editable design was received by the studio.</p>
       <p>{{ timed ? 'Your time is still pending. Look out for an email from our team once we confirm your session.' : 'Our team will reply to your question by email or WhatsApp.' }}</p>
       <button type="button" class="ui-button ui-button-outline" @click="reset">Start a new request</button>
     </div>
@@ -36,6 +37,12 @@
         <a :href="studioModel(design)" target="_blank" rel="noopener noreferrer" class="text-link">{{ isPrint(design) ? 'View ring' : 'View in 3D' }}</a>
         <button type="button" :disabled="busy" @click="design = null" class="remove" aria-label="Remove ring reference">×</button>
       </div>
+      <div v-if="snapshot && !details" class="snapshot">
+        <strong>{{ snapshot.rings.length === 2 ? 'Two editable rings' : 'Your editable ring' }}</strong>
+        <p>Choose whether to attach {{ snapshot.rings.length === 2 ? 'both designs' : 'the design' }} when you send your details. We’ll check the materials and final price.</p>
+        <RouterLink class="text-link" to="/custom-jewellery-sri-lanka/?from=studio#enquire">Ask us to make it instead →</RouterLink>
+      </div>
+      <p v-if="missing" class="snapshot" role="status">Your editable design wasn’t transferred. Go back to Design Studio and open the form again in this tab, or send the request without it.</p>
       <details v-if="brief" class="notes"><summary>Design notes included</summary>
         <textarea v-model="brief" :disabled="busy" aria-label="Edit your design notes" rows="5" maxlength="4000" class="control"></textarea>
         <button type="button" class="text-link" :disabled="busy" @click="removeBrief">Remove notes</button>
@@ -61,6 +68,7 @@
         <div v-if="chosen" class="estimate">
           <div><strong>{{ total || chosen.tag }}</strong><span>{{ total ? ' for ' + makerLabel : '' }}</span></div>
           <span>{{ duration(chosen) }}</span>
+          <p v-if="snapshot">Base price for {{ packageName }}{{ snapshot.rings.length === 2 ? ' for all makers' : '' }}. We’ll confirm any extras or a different package for each ring.</p>
           <p v-if="design && isPrint(design)">Gold, extra silver, additional stones and extra or advanced settings are quoted separately.</p>
           <p v-if="design && design.package !== tier">We’ll check whether your design suits this workshop.</p>
         </div>
@@ -105,6 +113,11 @@
         <p v-if="message.length > 2800" class="muted" :class="{ problem:message.length > 3000 }" role="status">
           {{ message.length > 3000 ? 'Shorten your message or design notes by ' + (message.length-3000) + ' characters.' : (3000-message.length) + ' characters left including design notes.' }}
         </p>
+        <label v-if="snapshot" class="consent snapshot">
+          <input type="checkbox" v-model="shareModel" :disabled="busy">
+          <span>Attach {{ snapshot.rings.length === 2 ? 'both editable rings' : 'my editable ring' }} including any engraving for private review by the studio. Your reference photos stay on your device.</span>
+        </label>
+        <p v-if="snapshot && !shareModel" class="muted">Only the written details will be sent.</p>
         <label class="consent"><input v-model="form.newsletterConsent" :disabled="busy" type="checkbox">
           {{ newsletter || 'Email me occasional workshop updates (optional).' }}</label>
         <p v-if="contactError" role="alert" class="problem">{{ contactError }}</p>
@@ -125,7 +138,7 @@ import { useRoute } from 'vue-router'
 import WorkshopCalendar from './WorkshopCalendar.vue'
 import { useBusinessLinks } from '../composables/useBusinessLinks.js'
 import { pricePerPerson, formatLkr } from '../content/workshopPackages.js'
-import { catalog, isPrint, printStyle, clearStudioNotes, designReference, duration, readStudioNotes, studioModel, workshopSelection } from '../utils/workshopDesigns.js'
+import { catalog, isPrint, printStyle, clearStudioNotes, designReference, duration, readStudioDesign, readStudioNotes, studioModel, workshopSelection } from '../utils/workshopDesigns.js'
 import { clearRingBrief, readRingBrief } from '../utils/ringBrief.js'
 import { createLeadSender } from '../utils/leads.js'
 import { colomboDate, displayDay, displayTime, visitPayload } from '../utils/visit.js'
@@ -135,6 +148,7 @@ const emit = defineEmits(['changeMakers'])
 const route = useRoute(), publicLinks = useBusinessLinks(), submit = createLeadSender()
 const offers = props.source === 'our-offers'
 const panel = ref(null), calendar = ref(null), design = ref(null), brief = ref('')
+const snapshot = ref(null), shareModel = ref(false), missing = ref(false)
 const tier = ref(''), people = ref('1'), date = ref(''), time = ref(''), flexDate = ref('')
 const enquiry = ref(false), details = ref(false), sent = ref(false), busy = ref(false)
 const error = ref(''), contactError = ref('')
@@ -164,7 +178,7 @@ function clearNotes() {
   if (route.query.from === 'studio') clearStudioNotes()
   if (route.query.from === 'design') clearRingBrief()
 }
-function removeBrief() { brief.value = ''; clearNotes() }
+function removeBrief() { brief.value = ''; if (!snapshot.value) clearNotes() }
 function clearStep() {
   details.value = false
   time.value = ''
@@ -180,6 +194,9 @@ function applyRoute() {
   people.value = offers ? String(props.makers || 1) : match.makers
   design.value = match.design
   brief.value = route.query.from === 'studio' ? readStudioNotes() : route.query.from === 'design' ? readRingBrief() : ''
+  snapshot.value = route.query.from === 'studio' ? readStudioDesign() : null
+  missing.value = route.query.from === 'studio' && !snapshot.value
+  shareModel.value = false
   enquiry.value = offers || route.query.mode === 'enquiry'
   clearStep()
 }
@@ -240,6 +257,8 @@ function reset() {
   Object.assign(form, empty())
   sent.value = false
   design.value = null
+  snapshot.value = null
+  shareModel.value = missing.value = false
   brief.value = ''
   tier.value = ''
   flexDate.value = ''
@@ -269,16 +288,24 @@ async function send() {
     return
   }
   if (message.value.length > 3000) return
+  if (shareModel.value && JSON.stringify(readStudioDesign()) !== JSON.stringify(snapshot.value)) {
+    shareModel.value = false
+    snapshot.value = null
+    missing.value = true
+    contactError.value = 'Your design changed or expired. Please reopen it in Design Studio or send just your written details.'
+    return
+  }
   contactError.value = ''
   busy.value = true
   try {
     const result = await submit(visitPayload({
-      ...form, source:props.source, tier:tier.value, packageName:packageName.value, makers:people.value,
+      ...form, design:snapshot.value, designConsent:shareModel.value, source:props.source, tier:tier.value, packageName:packageName.value, makers:people.value,
       preferredDate:timed.value ? date.value : group.value ? flexDate.value : '',
       preferredTime:timed.value ? time.value : '', message:message.value
     }))
     if (result === 'sent') {
       sent.value = true
+      snapshot.value = null
       clearNotes()
       focusPanel()
       track(timed.value ? 'booking_request_submitted' : 'workshop_enquiry_submitted')
@@ -294,6 +321,9 @@ async function send() {
 </script>
 
 <style scoped>
+.snapshot { padding:14px 16px; background:#f6eee2; margin:.75rem 0; font-size:.92rem; border-radius:12px; }
+.snapshot strong { font:1.3rem var(--atelier-serif); }
+.snapshot p { margin-top:.35rem; }
 .visit {
   min-width:0; padding:clamp(1.2rem,2.4vw,2.15rem);
   border-radius:24px; border:1px solid var(--color-border); background:#fffefa;

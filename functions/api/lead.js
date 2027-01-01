@@ -1,3 +1,4 @@
+import { cleanPass } from '../../public-studio/designer/pass.js';
 import { hasPreferredTime, sendBookingToStudio, studioSubmissionId } from './studio-booking.js';
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -174,6 +175,7 @@ function buildLeadSubject(leadData) {
   const customerName = (leadData.name || '').trim() || 'A client';
   const packageName = (leadData.packageName || '').trim();
 
+  if (leadData.kind === 'commission') return `Custom jewellery enquiry from ${customerName}`;
   if (hasPreferredTime(leadData)) {
     return `${leadData.preferredDate} · ${leadData.preferredTime} Sri Lanka · ${customerName} wants to book ${packageName}`;
   }
@@ -231,7 +233,8 @@ export async function onRequestPost(context) {
       return textResponse({ ok: false, error: 'invalid_type' }, 415);
     }
     const tooBig = () => textResponse({ ok: false, error: 'form_too_large' }, 413);
-    const limit = 32768;
+    const expanded = request.headers.get('x-ring-design') === '1';
+    const limit = expanded ? 384000 : 32768;
     if (Number(request.headers.get('content-length')) > limit) return tooBig();
     let leadData;
     try {
@@ -260,11 +263,31 @@ export async function onRequestPost(context) {
       return textResponse({ ok: false, error: 'missing_required_fields' }, 400);
     }
 
+    const commission = leadData.kind === 'commission';
+    const invalid = () => textResponse({ ok:false, error:'invalid_details' },400);
+    if(commission){
+      if(leadData.source !== 'custom-jewellery' || leadData.preferredDate || hasPreferredTime(leadData) ||
+        leadData.makers || leadData.tier || typeof leadData.message !== 'string' || !leadData.message.trim() ||
+        leadData.message.length>3000 || leadData.name.length>100 || leadData.email.length>150 ||
+        (leadData.phone && (typeof leadData.phone !== 'string'||leadData.phone.length>50)))return invalid();
+      leadData.packageName='Custom jewellery';
+    }
+    if(expanded || leadData.design != null || leadData.designConsent != null){
+      if(!leadData.design || leadData.designConsent!==true ||
+        !(commission || ['book-experience','our-offers'].includes(leadData.source)))return invalid();
+      const {design,...fields}=leadData;
+      try {
+        const size=value=>new TextEncoder().encode(JSON.stringify(value)).byteLength;
+        if(size(fields)>32768 || size(design)>350000)return tooBig();
+        leadData.design=cleanPass(design);
+        if(size(leadData.design)>350000)return tooBig();
+      } catch { return invalid() }
+    }
     leadData.submissionId = studioSubmissionId(leadData.submissionId);
     const studioDelivery = sendBookingToStudio(context.env, leadData);
     // The studio checks availability while saving a pending request. Do not
     // distribute a stale or unverified start to staff or the booking sheet.
-    if (hasPreferredTime(leadData)) {
+    if (hasPreferredTime(leadData) || commission || leadData.design) {
       const result = await studioDelivery;
       if (result.status !== 'synced') {
         if (result.code === 'slot_unavailable') return textResponse({ ok: false, error: 'slot_unavailable' }, 409);
@@ -274,6 +297,10 @@ export async function onRequestPost(context) {
         return textResponse({ ok: false, error: 'calendar_unavailable' }, 503);
       }
     }
+    // The private attachment has one destination. The mail and sheet adapters
+    // receive only the form fields even if their templates change in future.
+    delete leadData.design;
+    delete leadData.designConsent;
     const deliveryResults = await Promise.allSettled([
       appendLeadToSheet(context.env, leadData),
       (async () => sendLeadEmail(context.env, { ...leadData, studioDelivery: await studioDelivery }))(),

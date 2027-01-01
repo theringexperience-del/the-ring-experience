@@ -160,6 +160,53 @@ function goldWeight(s,design,head){
   gold.shape&&gold.shape===goldShape(design,head)&&gold.weight;
  return Number.isFinite(weight)&&weight>=.001&&weight<=200?weight:null
 }
+// A market code identifies a centre stone, never a quote or a hold. Keep it
+// off the shareable model and detach it when the geometry or colour changes.
+function marketShape(design){
+ const g=!design?.bare&&design?.gems?.[0];
+ return g?JSON.stringify([g.shape,g.width,g.length,g.depth||null,g.color.toLowerCase(),!!g.dome]):''
+}
+function marketRef(slot,design){
+ const m=slot?.market;
+ return /^GL-[A-F0-9]{12}$/.test(m?.code)&&m.shape&&m.shape===marketShape(design)?m.code:''
+}
+const marketPrices=new Map();
+function marketLine(slot,design){
+ const code=marketRef(slot,design);
+ if(!code)return '';
+ const row=marketPrices.get(code);
+ const price=row&&row.shape===slot.market.shape&&Date.now()-row.time<60000?'USD '+(row.price/100).toFixed(2)+' for the stone only':'Ask us to check availability and price';
+ return 'The Gem Lab · '+code+' · '+price+'. No stone reserved.'
+}
+async function checkMarket(){
+ const codes=slots.map(s=>marketRef(s,s.model?.c)).filter(Boolean);
+ if(!codes.length)return;
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),6000);
+ try{
+  const res=await fetch('/studio/market',{credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal});
+  const data=res.ok&&await res.json();
+  for(const code of codes){
+   const item=data?.currency==='USD'&&Array.isArray(data.stones)&&data.stones.find(g=>g.code===code);
+   if(!item||!Number.isSafeInteger(item.price)||item.price<=0||item.price>1e10||!/^#[a-f0-9]{6}$/i.test(item.shade)){
+    marketPrices.delete(code);continue
+   }
+   const shape=marketShape({gems:[{...item,color:item.shade}]});
+   marketPrices.set(code,{shape,price:item.price,time:Date.now()})
+  }
+ }catch{for(const code of codes)marketPrices.delete(code)}
+ finally{clearTimeout(timer)}
+ if(loaded)showMarketLine()
+}
+function showMarketLine(){
+ const text=marketLine(currentSlot(),c);
+ let notice=$('marketNote');
+ if(!text){notice?.remove();return}
+ if(!notice){
+  notice=document.createElement('p');notice.id='marketNote';notice.className='vRateSource';
+  $('vPlan').after(notice)
+ }
+ notice.textContent=text
+}
 function retailStone(g,list){
  const items=list.filter(item=>item.name.toLowerCase()===g.name?.toLowerCase());
  const exact=items.filter(item=>item.shape&&item.shape===g.shape&&item.length===g.length&&item.width===g.width&&
@@ -214,11 +261,13 @@ function retail(s,design,head){
   else parts.push('Ask the studio for today’s gold and labour rate.')
  }
  if(!design.bare){
-  const gemstones=design.gems.map(g=>retailStone(g,rates.gems));
+  const market=marketLine(s,design);
+  const gemstones=design.gems.map((g,i)=>!i&&market?null:retailStone(g,rates.gems));
   // One allowance can cover at most one gemstone. Never deduct unused
   // credit from the base price or from another stone.
   let applied=0;
   for(const [i,g] of design.gems.entries()){
+   if(i===0&&market){line('Gem Lab stone',null,'Quoted separately');parts.push(market);continue}
    const gem=gemstones[i];line(g.name||'Stone',gem?.price);
    if(i===0&&pkg.gemCredit){
     if(gem)applied=Math.min(pkg.gemCredit,gem.price);
@@ -244,6 +293,7 @@ function retail(s,design,head){
  return {pkg,cost,unknown,html:lines.join('')+stat(unknown?'Priced items only':'Estimated subtotal',cash(cost)),note:parts.join(' ')}
 }
 function planningBar(){
+ showMarketLine();
  const s=currentSlot(),silver=c.metal==='silver',p=silver?metalFor(c,currentHead()):null;
  const valid=$('badMeasure').hidden,goal=s.goal;
  $('vTarget').querySelector('span').textContent=silver?'Design by weight':'Metal needed';
@@ -342,7 +392,10 @@ async function getRates(){
   const previous=rates,control=new AbortController(),timer=setTimeout(()=>control.abort(),7000);
   clearTimeout(priceTimer);
   try{
-   const r=await fetch('/studio/rates.json',{cache:'no-store',credentials:'omit',redirect:'error',signal:control.signal});
+   const opts={cache:'no-store',credentials:'omit',redirect:'error',signal:control.signal};
+   // A static site preview or an older deployment may only have the menu.
+   let r=await fetch('/studio/menu',opts).catch(()=>null);
+   if(!r?.ok || !r.headers.get('content-type')?.includes('application/json'))r=await fetch('/studio/rates.json',opts);
    if(!r.ok)throw Error();
    const next=await r.json();
    if(next.currency!=='LKR'||!Array.isArray(next.packages)||!Array.isArray(next.gems))throw Error();
@@ -368,7 +421,7 @@ function refreshEstimate(open){
  getRates().then(()=>{if(wait.isConnected)open(true)})
 }
 function rateSourceLine(){
- if(rates?.source==='website')return '<div class="vRateSource">Website menu · Prices checked 30 Dec 2026</div>';
+ if(rates?.source==='website')return '<div class="vRateSource">Website menu · Confirm final price with the studio</div>';
  if(rates?.source==='studio')return '<div class="vRateSource">Studio rates · Per person</div>';
  return ''
 }
@@ -475,6 +528,7 @@ function gemForStock(item,index){
  if(index)g.side=seatName(c,index);
  return g
 }
+const browseGemLab='<p><a href="/gemstones/#live-stones" target="_blank" rel="noopener noreferrer">Browse The Gem Lab ↗</a> · Preview a stone in a new design</p>';
 function openStockGems(fresh=false,target=0){
  if(invalidPlan())return;
  if(fresh!==true&&(!rates||Date.now()-rateTime>30000)){
@@ -483,14 +537,14 @@ function openStockGems(fresh=false,target=0){
  }
  const items=rates?.gems||[];
  if(!items.length){
-  show(title('Studio gemstones')+'<p>'+(!rates?'Connect to check availability.':rates.source==='studio'?'No available stones are listed right now.':'The studio has not published a live gemstone list.')+' Try a colour on your ring and confirm the actual stone in person.</p><div class="vRow"><button class="secondary" id="vStockRetry">Check again</button><button id="vColourChoice" class="primary">Preview colours</button></div>','vDialog');
+  show(title('Studio gemstones')+'<p>'+(!rates?'Connect to check availability.':rates.source==='studio'?'No available stones are listed right now.':'The studio has not published a live gemstone list.')+' Try a colour on your ring and confirm the actual stone in person.</p>'+browseGemLab+'<div class="vRow"><button class="secondary" id="vStockRetry">Check again</button><button id="vColourChoice" class="primary">Preview colours</button></div>','vDialog');
   $('vColourChoice').onclick=()=>gemEditor(target);
   $('vStockRetry').onclick=async e=>{const b=e.currentTarget;b.disabled=true;await getRates();if(b.isConnected)openStockGems(true,+($('vSeats')?.value||target))};
   return
  }
  const positions=c.bare?[0]:Array.from({length:Math.min(c.gems.length+1,7)},(_,i)=>i);
  show(title('Studio gemstones')+'<div class="vRateSource">In stock · Subject to studio confirmation</div><label>Position<select id="vSeats">'+positions.map(i=>'<option value="'+i+'">'+(i?(c.gems[i]?'Replace ':'Add ')+seatLabel(c,i)+' accent':'Centre stone')+'</option>').join('')+'</select></label>'+
-  '<div id="vStoneList"></div><p>Tap a stone to see it on your ring. Colour and fit are approximate. Confirm the actual stone at the studio.</p><button class="link" id="vStockRetry">Refresh availability</button>','vDialog');
+  '<div id="vStoneList"></div><p>Tap a stone to see it on your ring. Colour and fit are approximate. Confirm the actual stone at the studio.</p>'+browseGemLab+'<button class="link" id="vStockRetry">Refresh availability</button>','vDialog');
  const holder=$('vStoneList'),seat=$('vSeats');
  function populate(){
   const index=+seat.value;
