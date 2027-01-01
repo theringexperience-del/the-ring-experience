@@ -1,4 +1,4 @@
-/* Mobile workspace. The piece and its actions share one viewport, including
+/* Shared app workspace. The piece and its actions share one viewport, including
    when browser toolbars expand. Only the selected tool's content scrolls. */
 .appOnly,.mast nav svg,#shareStudio [hidden]{display:none}
 #galleryFilters{display:contents}
@@ -14,7 +14,7 @@
 #moreLinks>*{display:flex;align-items:center;justify-content:space-between;border:none;border-top:1px solid #e5dcd1;background:none;width:100%;font-size:16px;text-align:left;padding:12px 2px;min-height:52px}
 #moreLinks a:after{content:"›";font:22px/1 Georgia,serif;color:#875e3d}
 #moreLinks>*:active{background:#f5ede3}
-@media(max-width:760px),(max-height:520px) and (orientation:landscape) and (max-width:1000px){
+@media screen{
  html{overflow:hidden;overscroll-behavior:none;background:#fcfaf6;color-scheme:light}
  /* Anchor the fixed dock and the flex stage to the same box. WebKit can
     otherwise give a fixed element a different bottom edge after rotation. */
@@ -48,7 +48,7 @@
  main.wrap,main.wrap.piecePage{flex:1 1 auto;display:flex;flex-direction:column;width:100%;padding:0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scroll-padding:8px}
  main.wrap.piecePage{overflow:hidden}
  main .jwTypes{display:grid;flex:none;grid-template-columns:.9fr 1fr 1fr 1.05fr 1.05fr;gap:0;margin:0;padding:0 6px;height:var(--types);border-bottom:1px solid #52351e15}
- main .jwTypes a{display:flex;flex-direction:column;min-width:0;justify-content:center;gap:4px;padding:0 0 4px;min-height:44px;font-size:clamp(10px,2.9vw,13px);white-space:nowrap;letter-spacing:-.01em;color:#675b4f}
+ main .jwTypes a{display:flex;height:100%;flex-direction:column;min-width:0;justify-content:center;gap:4px;padding:0 0 4px;min-height:44px;font-size:clamp(10px,2.9vw,13px);white-space:nowrap;letter-spacing:-.01em;color:#675b4f}
  main .jwTypes svg{width:26px;height:26px;color:#8e673e;stroke-width:1.55}
  main .jwTypes a[aria-current]{color:#422917}
  main .jwTypes a[aria-current] svg{color:#663e20;stroke-width:1.85}
@@ -56,8 +56,8 @@
  /* Ring viewer and thumb controls */
  .homePage>.jwError{flex:none;grid-column:1/-1;margin:0 var(--side)}
  .homePage>.jwError button{background:none;border:0;text-decoration:underline;padding:6px}
- .homePage>.guides,.homePage>.jwCollection,.homePage .heroCopy>:not(.actions),.homePage .plain{display:none}
- .homePage>.intro{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(115px,1fr) auto auto auto;align-items:stretch;justify-items:stretch;isolation:auto;padding:0;margin:0;min-height:0;border:0;border-radius:0;background:none;text-align:center}
+ .homePage>.guides,.homePage .heroCopy>:not(.actions),.homePage .plain{display:none}
+ .homePage>.intro{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(115px,1fr) auto auto auto;align-items:stretch;justify-items:stretch;isolation:auto;padding:0;margin:0;min-height:min-content;border:0;border-radius:0;background:none;text-align:center}
  .homePage .intro:before,.homePage .intro:after{display:none}
  .intro .heroCopy,.intro .display{display:contents}
  .intro .turntable{order:0;position:relative;isolation:isolate;max-width:none;width:100%;min-height:0;margin:0;overflow:hidden;color:#faf1e4;
@@ -143,7 +143,7 @@
   .intro .switcher strong{font-size:21px}
   .intro .switcher .longTitle{font-size:17px}
   .intro .switcher span{font-size:11px}
-  @media(max-height:355px){
+  @media(max-height:390px){
    /* Keep the five destinations within reach when the system bars occupy the lower edge. */
    body:not(.inPiece){--dock:0px}
    body:not(.inPiece) .mast .brand,body:not(.inPiece) .mast #draft{display:none}
@@ -229,12 +229,16 @@
  .mt-result .mt-hint{font-size:13px;margin-top:7px;line-height:1.4}
  .mt-result summary{padding-block:10px 4px;min-height:38px}
  .mt-link{padding:10px;background:#39261d;border-radius:12px}
+}
+@media screen{
  .mt-guide{margin-top:10px}
  .mt-guide h2 button{border:none;width:100%;background:none;display:flex;align-items:center;justify-content:space-between;padding:10px 0;min-height:44px;font-size:22px;letter-spacing:-.03em}
  .mt-guide h2 button:after{content:"+";font:22px Arial,sans-serif}
  .mt-guide h2 button[aria-expanded=true]:after{content:"−"}
  .mt-guide:has([aria-expanded=false]) .mt-steps,.mt-guide h2 span{display:none}
  .mt-steps{margin-top:6px}
+}
+@media(max-width:760px),(max-height:520px) and (orientation:landscape) and (max-width:1000px){
  @media(max-width:365px),(max-height:720px){
   .mt-shell{padding-inline:10px}.mt-title{margin-bottom:2px;padding-inline:5px}
   .mt-info{gap:8px;padding:10px}.mt-visual{padding-block:7px}
@@ -257,13 +261,15 @@
 }
 
 /* Continue the studio's espresso finish right through the home indicator. */
-@media(max-width:760px),(max-height:520px) and (orientation:landscape) and (max-width:1000px){
+@media screen{
  .jwLayout .jwTabs,body:not(.inPiece) .mast nav{background:#36261f;border-color:#493329}
  .jwLayout .jwTabs button,.jwLayout #jwSave,body:not(.inPiece) .mast nav a{color:#dfd1c3}
  .jwLayout .jwTabs button[aria-pressed=true],body:not(.inPiece) .mast nav a[aria-current]{color:#ffe1ac;background:linear-gradient(#cf9f5621,transparent)}
  .jwLayout .jwTabs button[aria-pressed=true]:after,body:not(.inPiece) .mast nav a[aria-current]:after{background:#e8bc79}
  .jwLayout .jwTabs button:active,body:not(.inPiece) .mast nav a:active{background:#5d422f}
  .jwLayout .jwTabs button:focus-visible,.mast nav a:focus-visible{outline-color:#ffe5b6;outline-offset:-3px}
+}
+@media(max-width:760px),(max-height:520px) and (orientation:landscape) and (max-width:1000px){
  /* While typing a precise value keep the focused row above the keyboard
     even on iOS, where CSS height media queries may not change. */
  body.inPiece[data-keyboard=open] :is(.mast,.jwTypes,.jwUnder,.jwTabs,.jwHeader,.jwDragBar,.jwTools){display:none}
@@ -292,10 +298,6 @@
 #installStudio li::marker{color:var(--accent);font-weight:bold}
 #installStudio input,#copyInstallLink{width:100%;border:1px solid var(--line);padding:12px;border-radius:14px;font:inherit}
 #copyInstallLink{background:#39271f;color:#fff;font-weight:600}
-@media(min-width:861px) and (max-width:1050px){
- #downloadStudio span{display:none}
- #downloadStudio:not([hidden]){padding:0}
-}
 @media(max-width:760px),(max-height:520px) and (orientation:landscape) and (max-width:1000px){
  .studioActions{display:contents}
  #downloadStudio:not([hidden]){padding:0 9px;border:none;background:transparent;gap:4px;font-size:12px;flex:none;position:relative;isolation:isolate}
@@ -323,4 +325,140 @@
 @media(max-width:340px){
  .mast:has(#downloadStudio:not([hidden])) .brand img{display:none}
  #installStudio h2{font-size:23px}
+}
+
+/* Give tablets and computers the same toolbar, preview and five destinations.
+   Let the active panel absorb changes in browser chrome and split-view size. */
+@media screen and (min-width:761px) and (min-height:521px){
+ body{--edge:clamp(16px,2.4vw,44px);--mast:clamp(54px,8dvh,80px);--types:clamp(48px,7dvh,70px);--dock:clamp(52px,7.5dvh,78px);--side:clamp(16px,2.5vw,48px)}
+ .mast .wrap{padding-inline:var(--edge);gap:8px}
+ .mast .brand{padding:0;gap:12px}
+ .mast .brand img{width:clamp(40px,6dvh,54px);height:auto}
+ .mast .mastName{font-size:clamp(24px,2.2vw,32px)}
+ .mast #draft a{padding-inline:14px}
+ .mast #draft .longName{display:inline}
+ .mast #shareStudio{border:1px solid #d9c9b7}
+ .mast #shareStudio:hover,#moreStudio:hover,.mastBack:hover,.entrances a:hover,.intro .switcher button:hover{background:#f3ebdf}
+ .mast nav{padding-inline:max(4vw,(100vw - 1180px)/2)}
+ .mast nav a{flex-direction:row;gap:10px;font-size:clamp(14px,1.15vw,18px)}
+ .mast nav a:hover{color:white;background-color:#ffffff0d}
+ main .jwTypes{display:flex;justify-content:center;gap:clamp(10px,4vw,84px);margin-bottom:clamp(10px,2dvh,24px);padding:0}
+ main .jwTypes a{height:100%;flex:none;flex-direction:row;gap:9px;font-size:clamp(14px,1.2vw,18px);padding:0 5px}
+ main .jwTypes a:after{inset:auto 0 -1px}
+ main .jwTypes svg{width:clamp(24px,2vw,32px);height:auto}
+ .homePage .turntable{border-radius:22px;max-height:none}
+ #feature{height:calc(100% - clamp(64px,12dvh,140px));inset:0}
+ .homePage .viewerBar{top:12px;right:14px;gap:8px}
+ .viewerBar button{border:1px solid #ffffff40;background:#09291f44}
+ .daylight .viewerBar button{border-color:#58311829;background:#fff5}
+ .viewerBar button:hover{background:#b59c7340}
+ .turnHint{bottom:clamp(12px,2.8dvh,36px);font-size:14px}
+ #featureCount{font-size:14px}
+ .homePage .switcher strong{font-size:clamp(34px,min(4vw,6dvh),68px)}
+ .homePage .switcher .longTitle{font-size:clamp(24px,2.6vw,42px)}
+ .homePage .switcher span{margin-top:8px;font-size:clamp(14px,1.2vw,19px)}
+ .homePage .switcher button{width:clamp(44px,3.75vw,60px);height:auto;aspect-ratio:1}
+ .homePage #alloys{gap:clamp(6px,1.25vw,24px);padding-block:clamp(12px,3.6dvh,44px)}
+ .homePage #alloys button:before{width:clamp(26px,2.35vw,36px);height:auto;aspect-ratio:1}
+ .homePage .actions,.homePage .entrances{width:min(100%,610px)}
+ .homePage .cta{font-size:clamp(16px,1.3vw,20px);min-height:clamp(48px,7dvh,68px)}
+ .homePage .cta:hover{background:#613f2d}
+ .homePage .entrances{gap:12px}
+ .homePage .entrances a{min-height:clamp(60px,8.4dvh,80px)}
+ .homePage .entrances strong{font-size:clamp(15px,1.2vw,18px)}
+ .homePage .entrances small{font-size:clamp(12px,1vw,15px)}
+ main.wrap.homePage{padding:0 var(--edge) clamp(12px,2.6dvh,32px)}
+ .homePage>.jwError{margin:0 0 8px}
+ /* Keep all longer content inside its own view with the menus in reach. */
+ main.wrap.libraryPage,main.wrap.metalPage,main.wrap.piecePage{padding:0 var(--edge) 16px}
+ .libraryPage>.gallery,.libraryPage>.allSets{flex:none;width:min(100%,1320px);margin-inline:auto;padding-block:12px}
+ .metalPage>.mt-shell{flex:1 0 0;display:grid;grid-template-rows:auto minmax(220px,1fr) auto;width:min(100%,1320px);margin-inline:auto;min-height:0;padding:0}
+ .mt-title{align-items:center;margin-bottom:clamp(6px,1.4dvh,18px)}
+ .mt-title h1{font-size:clamp(30px,4.7dvh,48px)}
+ .mt-card{grid-template-rows:minmax(0,1fr)}
+ .mt-visual{min-height:0;padding:12px 0}
+ .mt-visual canvas{min-height:0;object-fit:contain;margin:8px 0}
+ .mt-blend{margin-top:12px}
+ .mt-info{overflow:auto;scroll-padding:12px;padding:clamp(14px,2.6dvh,34px);gap:clamp(10px,1.8dvh,20px)}
+ .mt-info>*{flex-shrink:0}
+ .mt-guide h2{position:sticky;top:0;background:#fcfaf6}
+ .mt-guide h2 button{font-family:Georgia,serif}
+ .libraryPage>.gallery>p:not(#empty){display:none}
+ .libraryPage>.gallery h1{font-size:clamp(28px,4.6dvh,44px);margin-bottom:16px}
+ .mt-guide{margin-top:6px}
+ .mt-guide:has([aria-expanded=true]){max-height:42dvh;overflow:auto}
+ @media(max-height:860px){
+  .mt-title p,.mt-rotate{display:none}
+  .mt-info{padding:14px 18px;gap:10px}
+  .mt-info label{gap:4px}
+  .mt-info legend,.mt-total,.mt-totals{margin-bottom:5px}
+  .mt-colours .mt-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mt-colours .mt-choices button{padding:6px 2px;font-size:13px;flex-direction:column;gap:4px}
+  .mt-result{padding-top:9px}
+  .mt-result dl,.mt-result .mt-hint{margin-top:6px}
+  .mt-result dl>div{padding:2px 0}
+  .mt-link{min-height:44px;padding-block:10px}
+ }
+ @media(max-width:1050px) and (min-height:890px) and (max-aspect-ratio:6/7){
+  .mt-card{grid-template-rows:minmax(0,1fr) minmax(0,62%)}
+  .mt-info{align-content:start;align-content:safe center;gap:10px 24px;padding-block:12px}
+ }
+ .piecePage .jwLayout{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr) auto;row-gap:8px}
+ .piecePage .jwEditor{min-height:0;height:auto}
+ .piecePage .jwStudio{position:relative}
+ .piecePage .jwNotice{bottom:calc(var(--home-inset) + 24px)}
+
+ /* A free row above and below the buttons centres them without fixing the
+    canvas height. The error notice can take its own row above the tabs. */
+ main.wrap.homePage{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,39%,650px);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto minmax(0,1fr)}
+ .homePage>.jwError{grid-area:1/1/2/-1}
+ .homePage>.jwTypes{grid-area:2/1/3/-1}
+ .homePage>.intro{display:contents}
+ .homePage .turntable{grid-area:3/1/-1/2;min-width:0}
+ .homePage .switcher{grid-area:4/2;padding-block:0;max-width:610px;justify-self:center}
+ .homePage #alloys{grid-area:5/2}
+ .homePage .actions{grid-area:6/2}
+ .homePage .entrances{grid-area:7/2;padding-bottom:0}
+ .homePage .heroCopy>.inspire{display:flex;grid-area:8/2;align-self:start;justify-content:center;gap:14px;margin:clamp(6px,1.6dvh,22px) 0 0}
+ .inspire a,.inspire button{min-height:44px}
+ .inspire svg{width:20px;height:20px}
+ @media(max-width:960px),(max-height:685px){
+  .homePage #alloys{padding-block:12px}
+  .homePage .entrances a{gap:6px}
+  .homePage .entrances small{font-size:11px}
+  .homePage .entrances svg{width:19px}
+  .homePage .switcher span{margin-top:4px}
+ }
+ @media(max-height:620px){
+  .homePage .heroCopy>.inspire{display:none}
+ }
+ /* Upright iPads keep the action beneath the preview like the phone. */
+ @media(max-aspect-ratio:1/1){
+  main.wrap.homePage{display:flex;padding-bottom:0}
+  .homePage>.intro{display:grid}
+  .homePage .turntable,.homePage .switcher,.homePage #alloys,.homePage .actions{grid-area:auto}
+  .homePage .heroCopy>.inspire{display:none}
+  .homePage .switcher{padding-top:clamp(12px,2.5dvh,32px)}
+  .homePage #alloys{padding-block:clamp(8px,1.7dvh,24px)}
+  .homePage .entrances{padding-bottom:clamp(12px,2dvh,26px)}
+ }
+ @media(max-width:1100px) and (max-aspect-ratio:4/5){
+  .piecePage .jwLayout{grid-template-rows:minmax(0,1.2fr) auto minmax(0,1fr) auto}
+ }
+}
+/* On very short landscape devices, keep the navigation in the header. */
+@media screen and (orientation:landscape) and (max-height:390px){
+ .mast #downloadStudio span{display:none}
+ .mast #downloadStudio:not([hidden]){padding:0}
+ body:not(.inPiece) .mast nav{border-radius:10px}
+}
+@media screen and (min-width:1001px) and (max-height:520px){
+ main.wrap.piecePage{overflow:auto}
+ .piecePage .jwLayout{grid-template-rows:minmax(250px,1fr) auto;flex:1 0 auto}
+ .metalPage>.mt-shell,.libraryPage>.gallery{padding:12px var(--side)}
+}
+@media screen and (orientation:landscape) and (max-height:520px){
+ main .jwTypes{border:0;box-shadow:inset 0 -1px #52351e15}
+ main .jwTypes a:after{bottom:0}
 }

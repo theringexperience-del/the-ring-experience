@@ -139,13 +139,15 @@ function layoutDock(){
  const rail=$('edRail');
  if(rail){
   const tray=$('edTray'),gallery=$('gallery');
-  if(phone.matches&&!tray){
+  // A cached older desktop stylesheet still needs the original unwrapped layout.
+  const useTray=phone.matches||getComputedStyle(gallery).getPropertyValue('--editor-tray').trim()==='1';
+  if(useTray&&!tray){
    rail.insertAdjacentHTML('beforebegin','<section id="edTray" aria-label="Design controls"></section>');
    $('edTray').append($('sizing'),$('clientGuide'),$('vReview'),gallery.querySelector('.mobileControls'),$('comparison'),$('variants'),gallery.querySelector('.after'))
-  }else if(!phone.matches&&tray)tray.replaceWith(...tray.children)
+  }else if(!useTray&&tray)tray.replaceWith(...tray.children)
  }
  if(phone.matches&&$('design').classList.contains('editing'))$('workStage').after(dock);
- else if($('edTray'))$('edTray').prepend(dock);
+ else if(phone.matches&&$('edTray'))$('edTray').prepend(dock);
  else $('workStage').before(dock)
 }
 function installDock(){

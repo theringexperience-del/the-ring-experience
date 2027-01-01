@@ -31,7 +31,6 @@ let viewportFrame=0;
 function measureStudio(){
  viewportFrame=0;
  const style=document.documentElement.style;
- if(!handheld.matches){style.removeProperty('--studio-height');delete document.body.dataset.keyboard;return}
  if(viewport&&Math.abs(viewport.scale-1)>.01)return;
  let height=viewport?.height||window.innerHeight;
  const editing=document.activeElement?.matches('input,textarea,[contenteditable=true]');
@@ -47,7 +46,7 @@ function measureStudio(){
    if(top>0&&(Math.abs(gap-top)<=2||Math.abs(gap-top-bottom)<=2))height=screen.height
   }
  }
- const typing=editing&&document.activeElement.matches('[data-mm]')&&height<Math.min(580,screen.height*.78);
+ const typing=handheld.matches&&editing&&document.activeElement.matches('[data-mm]')&&height<Math.min(580,screen.height*.78);
  if(typing){
   document.body.dataset.keyboard='open';
  }else delete document.body.dataset.keyboard;
@@ -131,13 +130,15 @@ $('nativeStudio').onclick=async()=>{
  }
 };
 // Keep the controls above the device inset and use the same links and drafts
-// across rotations. On phones the staff shortcuts live in a bottom sheet.
+// across rotations. Only the active tool scrolls when its content is long.
 const menu=$('studioMenu'),back=$('mastBack'),workspace=null;
 const tabs=[...document.querySelectorAll('.mast nav a')];
-const targets=tabs.map(a=>a.getAttribute('href'));
+// Switch tools without reloading the app or losing the selected ring.
+tabs[0].href='#';tabs[1].href='#collection';
+$('shareStudio').before($('draft'));
 // Re-tapping the current destination brings its search or heading back.
 for(const tab of tabs)tab.addEventListener('click',e=>{
- if(handheld.matches&&tab.hash===location.hash&&!e.metaKey&&!e.ctrlKey){
+ if(tab.hash===location.hash&&!e.metaKey&&!e.ctrlKey){
   e.preventDefault();root.scrollTop=0
  }
 });
@@ -151,13 +152,6 @@ function syncMast(){
  back.href=home?'/':'#';
  back.setAttribute('aria-label',home?'Back to The Ring Experience':'Back to Design Studio');
  $('shareStudio').setAttribute('aria-label',mobile&&piece?'Share design':'Share Design Studio');
- if(mobile){
-  $('shareStudio').before($('draft'));
-  tabs[0].href='#';tabs[1].href='#collection'
- }else{
-  root.before($('draft'));tabs.forEach((a,i)=>a.setAttribute('href',targets[i]));
-  if(menu.open)menu.close();
- }
 }
 handheld.addEventListener('change',syncMast);
 $('dismissMenu').onclick=()=>menu.close();
@@ -201,16 +195,12 @@ function onLayout(element,update){
 }
 // Each featured card is the actual editable design, including the two
 // different sizes of stone. No gallery photos or remote assets are needed.
-function featureSets(container,all=false){
+function featureSets(container){
  const rail=document.createElement('section');
- rail.className='jwCollection';
- rail.innerHTML='<div><h2>Matching sets</h2><span>Pendant &amp; earrings</span></div>';
+ rail.className='jwCollection allSets';
+ rail.innerHTML='<div><h1>Matching sets</h1><span>Choose a pendant and earring set to edit.</span></div>';
  const pending=[];
- const ids=all?Object.keys(pieces.pendant.styles).filter(id=>Object.hasOwn(pieces.earrings.styles,id)):['lotus','leaf','halo','moon'];
- if(all){
-  rail.classList.add('allSets');
-  rail.innerHTML='<div><h1>Matching sets</h1><span>Choose a pendant and earring set to edit.</span></div>';
- }
+ const ids=Object.keys(pieces.pendant.styles).filter(id=>Object.hasOwn(pieces.earrings.styles,id));
  for(const id of ids){
   const item=pair(defaultPiece('pendant',id));
   const link=document.createElement('a');
@@ -273,8 +263,7 @@ function home(){
  const stopLayout=onLayout(canvas,()=>{
   if(!drag&&!settle&&canvas.width!==previewWidth())draw(true)
  });
- const clean=featureSets(root);
- disconnect=()=>{clean();stopLayout();cancelAnimationFrame(frame);clearTimeout(settle)};
+ disconnect=()=>{stopLayout();cancelAnimationFrame(frame);clearTimeout(settle)};
  // Give taps and swipes immediate feedback. Render the full detail only
  // once the user has stopped rotating, changing colours or switching rings.
  function draw(interactive=false){
@@ -289,8 +278,8 @@ function home(){
    const width=quick?motion.size:previewWidth();
    if(canvas.width!==width){canvas.width=width;canvas.height=Math.round(width*.63)}
    const start=performance.now();
-   const light=handheld.matches&&daylight?{mode:'daylight',angle:-.28}:undefined;
-   window.drawRing(canvas,model,variant,{...angle,light,quick,zoom:handheld.matches?1:.94,orbit});
+   const light=daylight?{mode:'daylight',angle:-.28}:undefined;
+   window.drawRing(canvas,model,variant,{...angle,light,quick,zoom:1,orbit});
    if(drag)motion.sample(performance.now()-start);
    else if(quick)settle=setTimeout(()=>draw(),140)
   });
@@ -305,7 +294,7 @@ function home(){
   const name=$('ringTitle');
   name.textContent=item.title;
   name.classList.toggle('longTitle',item.title.length>16);
-  if(delta&&handheld.matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(delta&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    canvas.animate?.([{opacity:.45,transform:'translateX('+(delta>0?12:-12)+'px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})
   }
   angle={az:.32,elev:.457,roll:-.19};chooseAlloy();
@@ -405,8 +394,7 @@ function gallery(){
   for(const t of visible)waiting.add(t);
   if(!frame&&waiting.size)frame=requestAnimationFrame(paint);
  });
- const clean=featureSets(root);
- disconnect=()=>{clean();stopLayout();observer.disconnect();waiting.clear();visible.clear();cancelAnimationFrame(frame);abort.abort()};
+ disconnect=()=>{stopLayout();observer.disconnect();waiting.clear();visible.clear();cancelAnimationFrame(frame);abort.abort()};
  function section(target,items,title){
   target.replaceChildren();
   const shown=items.filter(matches).filter(({model:{c}})=>
@@ -506,7 +494,7 @@ function navigate(){
  });
  if(page==='gold'||page==='silver')mountMetal(root,page,editor);
  else if(page==='collection'){gallery();root.prepend(categoryBar(null))}
- else if(page==='sets'){root.replaceChildren(categoryBar(null));disconnect=featureSets(root,true)}
+ else if(page==='sets'){root.replaceChildren(categoryBar(null));disconnect=featureSets(root)}
  else if(piece?.type){
   const saved=recentPieces.get(piece.type);
   const initial=piece.item||(saved?.until>Date.now()?saved.item:firstPiece(piece.type));
