@@ -1,4 +1,5 @@
-import { dateOnly, isWorkshopTier, isWorkshopTime, studioDestination } from './studio-booking.js';
+import { dateOnly, isWorkshopTier, studioDestination } from './studio-booking.js';
+import { availableTimes } from '../../src/utils/visit.js';
 
 const ZONE = 'Asia/Colombo';
 const DAY = 86_400_000;
@@ -53,11 +54,10 @@ export async function onRequestGet({ request, env }, send = fetch) {
     // capacity, identifiers, contact details or explanatory error bodies.
     const result = await response.json();
     if (singleDay) {
-      const times = result?.times;
-      if (result?.date !== date || result?.timeZone !== ZONE ||
-          !Array.isArray(times) || times.length > 12 || !times.every(isWorkshopTime)) return reply(empty, 503);
+      const times = availableTimes(result, date);
+      if (!times) return reply(empty, 503);
       const local = new Date(colomboClock()).toISOString();
-      const future = [...new Set(times)].filter(time => date + 'T' + time > local.slice(0, 16)).sort();
+      const future = times.filter(time => date + 'T' + time > local.slice(0, 16));
       return reply({ date, times: future, timeZone: ZONE });
     }
 

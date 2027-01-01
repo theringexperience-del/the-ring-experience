@@ -22,3 +22,11 @@ Deploy the Studio integration with date lookup and time acknowledgement before d
 ## Verification
 
 Run `node --test tests/guest-studio.test.mjs tests/studio-booking.test.mjs tests/workshop-slots.test.mjs` for local calendar, delivery and privacy checks. Use a synthetic guest and intercepted notifications for integration tests. Confirm a pending request, check that a full session disappears, then try a stale selection and verify it creates no extra record or email. Keep staging data separate from the live database.
+
+## Exact starts and confirmation emails
+
+Deploy the website with the expanded calendar response limit before switching Studio to minute-by-minute starts. Each day accepts at most 1,440 times. The picker groups valid times by hour and offers shortcuts plus a native selector for the full list. A selected minute is checked again on receipt.
+
+When reception chooses **Confirm & email**, Studio first saves the workshop, then signs the approved workshop details for `POST /api/workshop-confirmation`. This route verifies a short-lived signature using the existing shared integration secret and accepts only a single guest and a fixed template. It uses the existing website sender (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`). The template contains the approved time in Sri Lanka, date, maker count, package, reference and directions. Deposits are arranged manually.
+
+The sender uses one idempotency key per request. A provider acceptance does not guarantee inbox delivery. The Studio dashboard flags unverified submissions so reception can review them. No messages are triggered by opening the calendar, public form submission alone, declines or older requests.

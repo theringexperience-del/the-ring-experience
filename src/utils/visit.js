@@ -9,11 +9,30 @@ export const displayTime = time => {
   return (Number(hours) % 12 || 12) + ':' + minutes + (Number(hours) < 12 ? ' am' : ' pm')
 }
 
-// Never offer guessed or malformed times if the response is stale or incomplete.
+// The website and its server relay accept at most one day's worth of minutes.
+// Only Studio decides which starts are actually available.
 export function availableTimes(data, date) {
-  if (data?.date !== date || data?.timeZone !== 'Asia/Colombo' || !Array.isArray(data.times) || data.times.length > 12 ||
+  if (data?.date !== date || data?.timeZone !== 'Asia/Colombo' || !Array.isArray(data.times) || data.times.length > 1440 ||
       data.times.some(t => typeof t !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return null
   return [...new Set(data.times)].sort()
+}
+
+export function groupStarts(times) {
+  const groups = new Map()
+  for (const time of times) {
+    const hour = time.slice(0, 2)
+    if (!groups.has(hour)) groups.set(hour, { hour, label:displayTime(time).replace(/:\d\d/, ''), times:[] })
+    groups.get(hour).times.push(time)
+  }
+  return [...groups.values()]
+}
+
+// The native picker includes every minute in this hour. Shortcuts stay
+// inside the same list, even if another booking leaves an irregular gap.
+export function quickStarts(times) {
+  if (times.length <= 4) return times
+  const quarters = times.filter(time => Number(time.slice(3)) % 15 === 0)
+  return [...new Set([times[0], ...quarters, times.at(-1)])].slice(0, 4)
 }
 
 export function visitPayload({ source, tier, packageName, makers, preferredDate, preferredTime, name, email, phone, message, newsletterConsent }) {

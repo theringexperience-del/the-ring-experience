@@ -8,7 +8,7 @@
       <h2>{{ timed ? 'Request sent' : 'Thank you' }}</h2>
       <p>{{ packageName }} · {{ makerLabel }}</p>
       <strong v-if="timed">{{ appointment }}</strong>
-      <p>{{ timed ? 'Our team will check your request and contact you to confirm your session. Your time is not reserved yet.' : 'Our team will reply to your question by email or WhatsApp.' }}</p>
+      <p>{{ timed ? 'Your time is still pending. Look out for an email from our team once we confirm your session.' : 'Our team will reply to your question by email or WhatsApp.' }}</p>
       <button type="button" class="ui-button ui-button-outline" @click="reset">Start a new request</button>
     </div>
     <template v-else>
@@ -71,7 +71,7 @@
           Continue to details
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
         </button>
-        <p class="footnote">No payment now. Our team confirms your time.</p>
+        <p class="footnote">No payment now. We’ll arrange any deposit with you directly.</p>
       </div>
       <div v-if="!enquiry && group && !details" class="groups">
         <h3>A visit for four or more</h3>
