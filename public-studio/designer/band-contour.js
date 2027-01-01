@@ -25,7 +25,7 @@ function neutralMetal(src){
   const x=i%w,y=Math.floor(i/w);
   if(x<w*.04||x>w*.96||y<h*.04||y>h*.96){
    background++;
-   if(luma[i]>175&&data[4*i+3]>245&&data[4*i]-data[4*i+2]>10)warm++
+   if(luma[i]>148&&data[4*i+3]>245&&data[4*i]-data[4*i+2]>10)warm++
   }else if(fg[i]&&diff[i]>32){
    foreground++;
    if(chroma[i]<20)neutral++
@@ -34,7 +34,7 @@ function neutralMetal(src){
  if(warm<background*.86||foreground<n*.013||neutral<foreground*.84)return;
  return fg.map((_,i)=>+(data[4*i+3]>110&&chroma[i]<23&&data[4*i]-data[4*i+2]<8))
 }
-function surface(src,soft=false,alloy,fine=false){
+function surface(src,soft=false,alloy,fine=false,suppliedMask){
  const {w,h,n,fg,diff,chroma,luma,data,noise}=src;
  const {close,components,principalAxis}=window.PhotoRegions;
  if(noise>13||!diff||Math.min(w,h)<38)return;
@@ -48,8 +48,8 @@ function surface(src,soft=false,alloy,fine=false){
  // Suppress shadow when choosing a style, then include subtler edges
  // of silver when fine-tuning an already detected band.
  const neutral=fine&&(alloy==='silver'||alloy==='white');
- const cast=!soft&&neutralMetal(src);
- const mask=close(cast||fg.map((p,i)=>+(data[i*4+3]>110&&
+ const cast=!suppliedMask&&!soft&&neutralMetal(src);
+ const mask=suppliedMask||close(cast||fg.map((p,i)=>+(data[i*4+3]>110&&
    (tinted?chroma[i]<16||luma[i]>122||diff[i]>43:(soft?diff[i]>max(16,noise*2.45):p&&(diff[i]>max(neutral?16:25,noise*3)||data[i*4+3]<225))))),w,h,2);
  const [body,other]=components(mask,w,h,n*.009);
  if(!body||body.edge||body.size>n*.72||other?.size>body.size*.23||
@@ -73,7 +73,10 @@ function surface(src,soft=false,alloy,fine=false){
   if(chroma[i]>38){if(src.hue[i]>15&&src.hue[i]<61)gold++;else if(!(['rose','red'].includes(alloy)&&(src.hue[i]<31||src.hue[i]>339)))colour++}
  }
  const span=hi-lo+1,mid=(hi+lo)/2;
- if(span<58||bottom-top>span*.94||colour>body.size*.075)return;
+ // At high elevation the opening approaches a circle. Only accept that
+ // aspect ratio when there is a substantial, curved interior boundary.
+ const steep=hole&&hole.size>n*.04&&hole.density>.42&&hole.density<.91;
+ if(span<58||bottom-top>span*(steep?1.09:.94)||colour>body.size*.075)return;
  const sections=Array.from({length:columns},()=>[Infinity,-Infinity,Infinity,-Infinity]);
  const index=i=>round((u(i)-mid)*columns/span)+(columns-1)/2;
  function record(g,j){
@@ -88,7 +91,7 @@ function surface(src,soft=false,alloy,fine=false){
  const centre=sections.slice(6,-6);
  const base=median(centre.map(([t,b])=>b-t+1));
  if(!Number.isFinite(base)||base<.048*span)return;
- const bore=open.length>=columns*.28&&hole?.size>body.size*.034;
+ const bore=open.length>=columns*.22&&hole?.size>body.size*.029;
  // A closed-looking front view must be long, continuous, visibly
  // shaped and narrow. Do not wrap an arbitrary block into a ring.
  if(!bore){
@@ -212,9 +215,141 @@ function adjust(base,obs,custom,passes){
  }
  return {m:best,score}
 }
+// Measure the colour of high-contrast pixels in the metal, not the
+// background. A beige tabletop can otherwise turn silver into gold.
+function bandColour(src,a){
+ if(!src.diff||src.noise>11)return a.metal;
+ const {n,hue,chroma,data,diff}=src;
+ let warm=0,rose=0,neutral=0,count=0;
+ for(let i=0;i<n;i+=2){
+  if(data[4*i+3]<175||diff[i]<max(34,src.noise*4))continue;
+  count++;
+  if(chroma[i]<22){neutral++;continue}
+  if(chroma[i]>39&&hue[i]>4&&hue[i]<59){
+   warm++;
+   if(hue[i]<28)rose++
+  }
+ }
+ if(count<n*.008)return a.metal;
+ if(neutral>count*.86&&['yellow','rose','red'].includes(a.metal)&&neutralMetal(src))return 'silver';
+ if(warm>count*.54&&rose>warm*.72)return 'rose';
+ return a.metal
+}
+// A soft drop shadow can differ from the paper as much as the metal.
+// Keep abrupt local transitions and material colour rather than adding
+// the whole shadow. On cream paper a white glint loses the paper's tint.
+// A long soft shadow may be larger than the ring. Trust the smaller
+// candidate only when real colour transitions support its perimeter.
+function edgeSupport({w,h,data},mask){
+ let n=0,strong=0;
+ for(let y=2;y<h-2;y++)for(let i=y*w+2;i<(y+1)*w-2;i++){
+  if(!mask[i])continue;
+  const d=mask[i+1]-mask[i-1]+w*(mask[i+w]-mask[i-w]);
+  if(!d)continue;
+  n++;
+  let best=0;
+  for(let c=0;c<3;c++){
+   const k=4*i+c;
+   best=max(best,abs(data[k-8*d]-data[k+4*d]),abs(data[k-4*d]-data[k+8*d]))
+  }
+  if(best>26)strong++
+ }
+ return strong/max(1,n)
+}
+function recoverSurface(src,alloy,prior){
+ const {w,h,n,diff,noise,luma,data,chroma}=src;
+ if(!diff||noise>11||min(w,h)<80||prior?.rectangular)return prior;
+ let rough=0,light=0,cast=0,count=0;
+ for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){
+  if(x>w*.04&&x<w*.96&&y>h*.04&&y<h*.96)continue;
+  const i=x+w*y;
+  if(data[i*4+3]<235)return prior;
+  rough+=abs(diff[i]-diff[i-1]);light+=luma[i];cast+=data[i*4]-data[i*4+2];count++
+ }
+ rough/=count;cast/=count;light/=count;
+ if(rough>5||light<155||!count)return prior;
+ const raw=new Uint8Array(n),threshold=max(cast>10?17:12,rough*7),cool=cast>1.5&&alloy!=='yellow'&&alloy!=='rose'&&alloy!=='red';
+ let evidence=0;
+ for(let i=w+1;i<n-w-1;i++){
+  const d=diff[i],tint=data[i*4]-data[i*4+2];
+  if(d>85||d>threshold+min(diff[i-1],diff[i+1],diff[i-w],diff[i+w])||
+     cool&&chroma[i]<20&&tint<(cast<10?-1:min(6,cast*.38-2))&&(noise<4||luma[i]<245||tint<0)||
+     tint>cast+48||
+     luma[i]>251&&chroma[i]<3&&noise<4&&(light<226||cast>4.2&&light<249)){
+   raw[i]=1;evidence++
+  }
+ }
+ if(evidence<.02*n||evidence>.55*n)return prior;
+ const mask=window.PhotoRegions.close(raw,w,h,max(3,round(min(w,h)*.015)));
+ if(prior?.bore){
+  // Only expand into white reflections or well separated metal, and
+  // avoid repeating the component fit for nearly identical contours.
+  let gain=0,loss=0,support=0,metal=0,area=0;
+  for(let i=0;i<n;i++){
+   if(prior.mask[i]){
+    area++;
+    if(!mask[i]){
+     loss++;
+     if(data[4*i+2]>data[4*i]+2)metal++
+    }
+   }
+   else if(mask[i]){
+    gain++;
+    if(luma[i]>247&&chroma[i]<15||data[4*i+2]>data[4*i]+1||diff[i]>44)support++
+   }
+  }
+  const limit=noise>4&&support>.85*gain ? .46 : .35;
+  if(gain+loss<.031*area||gain>limit*area||gain>loss&&support<.54*gain||
+     loss>gain&&metal>.30*loss)return prior
+ }
+ const obs=surface(src,false,alloy,true,mask);
+ if(!obs?.bore)return prior;
+ if(prior?.mask){
+  let either=0,both=0;
+  for(let i=0;i<n;i++){either+=obs.mask[i]|prior.mask[i];both+=obs.mask[i]&prior.mask[i]}
+  if(both>.965*either)return prior;
+  if(both<.56*either){
+   if(both<.16*either||edgeSupport(src,obs.mask)<max(.56,edgeSupport(src,prior.mask)+.18))return prior;
+   obs.shadow=true
+  }
+ }
+ return obs
+}
+
+// JPEG compression can spread the colour of a bright edge onto an
+// adjacent background pixel. Compare local contrast on both sides of
+// the boundary. Only move a fringe by one pixel where the interior and
+// exterior really differ. Both edges stay independent of the 3D model.
+function refineMask(src,obs){
+ if(!obs?.bore||obs.span<155)return obs;
+ const {w,h,data}=src,mask=obs.mask,copy=mask.slice();
+ for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
+  const i=y*w+x,k=mask[i];
+  const dx=mask[i+1]-mask[i-1],dy=mask[i+w]-mask[i-w];
+  if(!dx&&!dy)continue;
+  const j=dx+w*dy;
+  if(!mask[i+j]||mask[i-j]||!mask[i+2*j]||mask[i-2*j])continue;
+  let contrast=0,dot=0,outer=0;
+  for(let c=0;c<3;c++){
+   const p=i*4+c;
+   const a=data[p-8*j],b=data[p+8*j]-a;
+   contrast+=b*b;dot+=b*(data[p]-a);
+   outer+=(data[p-12*j]-a)**2
+  }
+  if(contrast<max(750,25*outer))continue;
+  if(k&&dot<.35*contrast)copy[i]=0;
+  if(!k&&dot>.68*contrast)copy[i]=1
+ }
+ return {...obs,mask:copy}
+}
+
+function readSurface(src,alloy,fine=false){
+ const obs=recoverSurface(src,alloy,surface(src,false,alloy,fine)||surface(src,true,alloy));
+ return fine?refineMask(src,obs):obs
+}
 function fit(src,diameter,a){
  if(a.multiple||a.stones?.length||a.busy||a.rimAlpha||!Number.isFinite(diameter)||diameter<10||diameter>35)return;
- const obs=surface(src,false,a.metal)||surface(src,true,a.metal);
+ const obs=readSurface(src,a.metal);
  if(!obs)return;
  if(obs.rectangular)return {detected:false,stones:[]};
  const {axis,x,y,w,h,span,cs,sn,bore,mm,height}=obs;
@@ -228,12 +363,13 @@ function fit(src,diameter,a){
   const err=score(m);
   if(!best||err<best.score)best={m,score:err}
  }
- if(a.camera&&a.tilt!=null){
+ const divided=['double','rope','twist'].includes(a.style);
+ if(divided&&(!bore||!a.checkBand||!obs.shadow&&(a.style!=='double'||a.fitError<.017&&a.metal!=='silver')))return;
+ if(a.camera&&a.tilt!=null&&!divided){
   const dx=a.camera.x*w-x,dy=a.camera.y*h-y;
   const m={...plain,style:a.style,profile:a.profile,thickness:a.thickness,width:a.width,
    outline:a.outline,nestCurve:a.curve,scale:a.camera.scale*w,tilt:a.tilt,
    roll:a.bandAngle-axis,az:a.az||0,dx:dx*cs+dy*sn,dy:dy*cs-dx*sn};
-  if(['double','rope','twist'].includes(a.style))return;
   consider(m);prior=best.score;
   // Preserve a well-supported named style. Tiny changes often come
   // from glints, shadows, or aliasing rather than a different shape.
@@ -283,8 +419,18 @@ function fit(src,diameter,a){
  }
  const {m}=best;
  if(![best.score,m.width,m.thickness,m.tilt,m.scale,m.dx,m.dy,m.az,m.roll].every(Number.isFinite))return;
- if(best.score>.021||best.score>prior*.92||(!bore&&!m.nestCurve))return;
- if(m.nestCurve&&a.camera&&!a.curve&&m.style==='classic'&&
+ if(best.score>prior*.92||(!bore&&!m.nestCurve))return;
+ if(best.score>.021){
+  // A shallow view may hide most of the opening. Accept a wider band
+  // only when the projected solid closely matches the entire foreground.
+  if(best.score>.04||a.camera||!bore||height/span>.30||mm/span<.12)return;
+  const pose={...m,roll:axis+m.roll,dx:x+m.dx*cs-m.dy*sn,dy:y+m.dy*cs+m.dx*sn,
+   widthCurve:row(controls,()=>1)};
+  const [both,count]=silhouette(geometry(pose),w,h,false,()=>{},obs.mask);
+  const union=obs.mask.reduce((p,q)=>p+q,0)+count-both;
+  if(both<.80*union||edgeSupport(src,obs.mask)<.53)return
+ }
+ if(prior<.04&&m.nestCurve&&a.camera&&!divided&&!a.curve&&m.style==='classic'&&
     max(...m.nestCurve)-min(...m.nestCurve)<.6&&max(...m.outline)-min(...m.outline)<.25)return;
  const angle=atan2(sin(axis+m.roll),cos(axis+m.roll));
  const clean=v=>Number(v.toFixed(3))||0;
@@ -392,9 +538,8 @@ function silhouette(mesh,w,h,transpose,edge,mask){
  }
  return [both,count]
 }
-function edgeFunction(w,h,distance,m,scale,pass,gram,rhs,view=-1,balance=1){
-  const pair=view>=0,size=rhs.length,start=pair?size-2*controls-8:6,cols=pair?12:10;
-  const cam=pair?5*view:0;
+function edgeFunction(w,h,distance,m,scale,pass,gram,rhs,view,balance){
+  const size=rhs.length,start=size-2*controls-8,cols=12,cam=5*view;
   const idx=[cam,cam+1,cam+2,cam+3,cam+4,start-1,0,0,0,0,0,0],vec=new Float64Array(cols);
   return function edge(x,y,v){
    if(x<2||y<2||x>=w-2||y>=h-2)return;
@@ -414,11 +559,9 @@ function edgeFunction(w,h,distance,m,scale,pass,gram,rhs,view=-1,balance=1){
    const u=v.i*controls/stations,k=Math.floor(u),q=u-k;
    idx[6]=start+k;idx[7]=start+(k+1)%controls;idx[8]=idx[6]+controls;idx[9]=idx[7]+controls;
    vec[6]=shift*(1-q);vec[7]=shift*q;vec[8]=vec[6]*v.half;vec[9]=vec[7]*v.half;
-   if(pair){
-    const t=v.i*8/stations,h=Math.floor(t),r=(t-h)**2*(3-2*(t-h));
-    idx[10]=start+2*controls+h;idx[11]=start+2*controls+(h+1)%8;
-    vec[10]=vec[5]*(1-r);vec[11]=vec[5]*r
-   }
+   const at=v.i*8/stations,station=Math.floor(at),r=(at-station)**2*(3-2*(at-station));
+   idx[10]=start+2*controls+station;idx[11]=start+2*controls+(station+1)%8;
+   vec[10]=vec[5]*(1-r);vec[11]=vec[5]*r;
    const weight=balance*min(1,(pass<3?1.25:.52)/(abs(err)||1));
    for(let j=0;j<cols;j++){
     const n=idx[j],f=weight*vec[j];
@@ -427,74 +570,124 @@ function edgeFunction(w,h,distance,m,scale,pass,gram,rhs,view=-1,balance=1){
    }
   }
 }
+// The signed distance supplies a measurement along the edge normal. Solve the
+// small damped system jointly: at a shoulder, magnification and wall gauge
+// are closely coupled, and moving either alone can explain the same pixel.
+function solve(G,b){
+ const n=b.length;
+ for(let i=0;i<n;i++){
+  const u=i*n;
+  for(let j=0;j<=i;j++){
+   const v=j*n;
+   let x=G[u+j];
+   for(let k=0;k<j;k++)x-=G[u+k]*G[v+k];
+   G[u+j]=i===j?Math.sqrt(max(.001,x)):x/G[v+j]
+  }
+  for(let j=0;j<i;j++)b[i]-=G[u+j]*b[j];
+  b[i]/=G[u+i]
+ }
+ for(let i=n-1;i>=0;i--){
+  for(let j=i+1;j<n;j++)b[i]-=G[j*n+i]*b[j];
+  b[i]/=G[i*n+i]
+ }
+ return b
+}
 function polish(src,diameter,a){
  if(!a?.detected||a.stones?.length||a.multiple||a.busy||!a.camera||a.rimAlpha||
     ['rope','twist','double'].includes(a.style)||!Number.isFinite(a.tilt))return a;
- const obs=surface(src,false,a.metal,true)||surface(src,true,a.metal);
- if(!obs||!obs.bore)return a;
- const {mask,w,h}=obs,distance=distanceField(mask,w,h);
- const area=mask.reduce((s,v)=>s+v,0);
  const {width,thickness,tilt,bandAngle,az=0,camera}=a;
- const scale=camera.scale*w,size=6+controls*2;
+ const scale=camera.scale*src.w;
  if(![diameter,width,thickness,tilt,bandAngle,az,scale,camera.x,camera.y].every(Number.isFinite)||
     width<1.2||scale<1||thickness<.9||diameter<10||diameter>35)return a;
- const parameters=new Float64Array(size);
- const limits=[1,1,1,1,1,min(.65,.42*thickness)];
+ const obs=readSurface(src,a.metal,true);
+ if(!obs||!obs.bore)return a;
+ const {mask,w,h,span}=obs,distance=distanceField(mask,w,h);
+ const area=mask.reduce((s,v)=>s+v,0);
+ const start=6,spread=start+controls,wall=spread+controls,size=wall+8;
+ const p=new Float64Array(size),gram=new Float64Array(size*size),rhs=new Float64Array(size);
+ const cap=[1.6,1.6,1.7,2,1.8,min(1.25,thickness*.54)];
  function model(){
-  const p=parameters,curve=p.subarray(6,6+controls);
+  const curve=p.subarray(start,spread),T=hundredths(clamp(thickness+p[5],.9,min(8,.25*diameter)));
   return {style:a.style,profile:a.profile,bare:true,gems:[],diameter,width,outline:a.outline,
    dx:camera.x*w+scale*p[0],dy:camera.y*h+scale*p[1],scale:scale*(1+.08*p[2]),
-   roll:bandAngle+.1*p[3],tilt:clamp(tilt+.1*p[4],0,1.4),az,
-   thickness:clamp(thickness+p[5],.9,min(8,.21*diameter)),
-   nestCurve:row(128,i=>clamp((a.curve?.[i]||0)+sample(curve,i*controls/128),-6,6)),
-   widthCurve:row(controls,i=>clamp(1+p[6+controls+i]/width,.5,1.9))}
+   roll:bandAngle+.1*p[3],tilt:clamp(tilt+.1*p[4],0,1.48),az,thickness:T,
+   zones:{width:Array(8).fill(null),thickness:row(8,i=>hundredths(clamp(T+p[wall+i],.9,8)))},
+   nestCurve:row(128,i=>rounded(clamp((a.curve?.[i]||0)+sample(curve,i*controls/128),-6,6))),
+   widthCurve:row(controls,i=>rounded(clamp(1+p[spread+i]/width,.5,1.9)))}
  }
- let best,initial=0,score=0;
- for(let pass=0;pass<=8;pass++){
-  const m=model(),mesh=geometry(m);
-  const gram=new Float64Array(size*size),rhs=new Float64Array(size);
-  const edge=edgeFunction(w,h,distance,m,scale,pass,gram,rhs);
+ const initial=model(),band=window.bandSweep(initial,0);
+ const natural=row(controls,i=>band.at(i*tau/controls));
+ const heights=natural.map(f=>f.sweep),breadths=natural.map(f=>f.breadth);
+ // A single projection leaves the depth ambiguous. A weak gauge
+ // prior prevents a broad shoulder from inflating the whole shank.
+ const gauge=clamp(.085*diameter+.085*(width-3),1.15,2.5);
+ function smooth(start,values,ratio,lambda){
+  const n=values.length;
+  for(let i=0;i<n;i++){
+   const L=(i+n-1)%n,R=(i+1)%n;
+   const index=[L,i,R],v=[ratio[L],-2*ratio[i],ratio[R]];
+   let d=values[L]-2*values[i]+values[R];
+   for(let j=0;j<3;j++)d+=v[j]*p[start+index[j]];
+   for(let j=0;j<3;j++){
+    const k=start+index[j];
+    rhs[k]-=lambda*v[j]*d;
+    for(let l=0;l<3;l++)gram[k*size+start+index[l]]+=lambda*v[j]*v[l]
+   }
+  }
+ }
+ const unit=row(controls,()=>1),ratio=breadths.map(x=>x/width);
+ let best,baseline=0,score=0,merit=-Infinity;
+ for(let pass=0;pass<=10;pass++){
+  const m=pass?model():initial,mesh=geometry(m);
+  gram.fill(0);rhs.fill(0);
+  const edge=edgeFunction(w,h,distance,m,scale,pass,gram,rhs,0,320/span);
   const [both,count]=silhouette(mesh,w,h,false,edge,mask);
   const iou=both/(area+count-both);
   if(!pass){
-   initial=iou;
-   if(initial<.5||initial>.992)return a
+   baseline=iou;
+   if(iou<.48)return {...a,checkBand:true};
+   if(iou>.994)return a
   }
-  if(iou>score){score=iou;best=m}
-  if(pass===8||iou<score-.05)break;
+  const custom=!!a.curve||baseline<.944;
+  const broad=custom&&['classic','taper','flow','wave','melt','tide','pebble','chevron'].includes(a.style);
+  const prior=broad?.007*(m.thickness-gauge)**2:0;
+  if(iou-prior>merit){score=iou;best=m;merit=iou-prior}
+  if(pass===10||iou<score-.072||!custom&&pass>=3&&score>.971||score>.995)break;
   silhouette(mesh,w,h,true,edge,mask);
-  // Smooth periodic controls around the circumference. Penalize changes
-  // in unsupported regions rather than copying the face to the back.
-  const delta=new Float64Array(size);
-  const custom=pass>=2&&score<.972;
-  const n=custom?size:6;
-  for(let sweep=0;sweep<18;sweep++)for(let j=0;j<n;j++){
-   const local=j>=6,position=j<6+controls;
-   const reg=local?.15:j===5?3:.65;
-   let total=rhs[j]-parameters[j]*reg,diag=gram[j*size+j]+reg+.45;
-   for(let k=0;k<n;k++)if(k!==j)total-=gram[j*size+k]*delta[k];
-   if(local){
-    const start=position?6:6+controls;
-    const lam=pass<4?1.45:.42;
-    for(const dir of [-1,1]){
-     const k=start+(j-start+dir+controls)%controls;
-     total+=lam*(parameters[k]+delta[k]-parameters[j]);diag+=lam
-    }
-   }
-   const limit=limits[j]??(position?2.6:width*.9);
-   delta[j]=clamp(parameters[j]+total/diag,-limit,limit)-parameters[j]
+  // Regularise the curvature of the finished band instead of repeatedly
+  // smoothing an edit to an already wavy estimate. The periodic stencil
+  // leaves long bends free to move and bridges occluded sections.
+  const free=pass>=2&&(custom||score<.962),walls=pass>=4&&broad;
+  const strength=pass<4?3.8:pass<7?1.5:.65;
+  if(free){
+   smooth(start,heights,unit,strength);
+   smooth(spread,breadths,ratio,.62*strength)
   }
-  for(let j=0;j<n;j++)parameters[j]+=.86*delta[j]
+  if(walls)smooth(wall,Array(8).fill(0),unit,1.2);
+  for(let i=0;i<size;i++){
+   const reg=i<5?.16:i===5?broad?.28:3:i<wall?.075:3;
+   const lock=i>=wall?!walls:i>=start&&!free;
+   gram[i*size+i]+=lock?1e7:reg+(pass<3?.6:.16);
+   rhs[i]-=reg*p[i]
+  }
+  if(broad&&free){
+   gram[5*size+5]+=4.8;rhs[5]+=4.8*(gauge-thickness-p[5])
+  }
+  const delta=solve(gram,rhs);
+  for(let j=0;j<size;j++){
+   const limit=cap[j]??(j<spread?3:j<wall?width*.9:.44);
+   p[j]=clamp(p[j]+.82*delta[j],-limit,limit)
+  }
  }
- if(!best||score<initial+.001||score<.70)return a;
- const clean=v=>+v.toFixed(3)||0;
+ if(!best||score<baseline+.001||score<.70)return baseline<.90?{...a,checkBand:true}:a;
  const changed=best.widthCurve.some(v=>abs(v-1)>.006)||best.nestCurve.some((v,i)=>abs(v-(a.curve?.[i]||0))>.012);
- return {...a,thickness:+best.thickness.toFixed(2),tilt:best.tilt,bandAngle:best.roll,
+ const walls=best.zones.thickness;
+ return {...a,thickness:best.thickness,tilt:best.tilt,bandAngle:best.roll,
   camera:{scale:best.scale/w,x:best.dx/w,y:best.dy/h},
-  curve:changed?best.nestCurve.map(clean):a.curve,widthCurve:changed?best.widthCurve.map(clean):undefined,
-  checkBand:a.checkBand||score<.91}
+  curve:changed?best.nestCurve:a.curve,widthCurve:changed?best.widthCurve:undefined,
+  wall:max(...walls)-min(...walls)>.065?walls.map(t=>rounded(t/best.thickness)):undefined,
+  checkBand:a.checkBand||score<.93}
 }
-
 // Two or three photographs constrain one swept ring. Each camera gets its own
 // translation, magnification, roll and elevation. The known turn is around
 // the bore; changing roll in an image editor does not reveal another side.
@@ -521,7 +714,7 @@ function* fitViews(input,diameter,options={}){
  const obs=[];
  for(const {src,a:v} of input){
   if(!src||src.w<80||src.h<80||src.w*src.h>1024*1024)return reject('input');
-  const o=surface(src,false,v.metal,true)||surface(src,true,v.metal);
+  const o=readSurface(src,v.metal,true);
   if(!o?.bore||o.span<105||o.span/(v.camera.scale*o.w)<diameter*.80||
     o.span/(v.camera.scale*o.w)>diameter*1.8)return reject('opening');
   o.area=o.mask.reduce((p,q)=>p+q,0);
@@ -545,7 +738,7 @@ function* fitViews(input,diameter,options={}){
   roll:v.bandAngle,tilt:v.tilt,az:(a.az||0)+turns[i]*PI/180
  }));
  const currentWidth=a.widthCurve||row(controls,()=>1);
- const initialWall=a.wall||row(8,()=>1);
+ const initialWall=(!lockThickness&&a.wall)||row(8,()=>1);
  function build(){
   const curve=p.subarray(shapeStart,shapeStart+controls);
   const T=hundredths(clamp(thickness+p[gauge],.9,min(8,diameter*.25)));
@@ -650,5 +843,21 @@ async function combineAsync(input,diameter,options,current){
  return reject('cancelled')
 }
 
-window.BandContour={fit,polish,neutralMetal,combine,combineAsync};
+// The correction handle belongs to an exposed strip, including the lower
+// edge of the far side. A hidden strip cannot win a hit test through it.
+function editEdges(cfg,pose,w,h){
+ const {camera,az=0,elev=0,roll=0}=pose;
+ const mesh=geometry({...cfg,widthCurve:cfg.widthCurve||row(controls,()=>1),az,roll,tilt:elev,
+  dx:camera.x*w,dy:camera.y*h,scale:camera.scale*w});
+ const points=[],mask=new Uint8Array(w*h);
+ function add(x,y,v){
+  if(x>=0&&x<=w&&y>=0&&y<=h)
+   points.push({x,y,turn:v.i/stations,bx:v.bx,by:v.by,half:v.half})
+ }
+ silhouette(mesh,w,h,false,add,mask);
+ silhouette(mesh,w,h,true,add,mask);
+ return points
+}
+
+window.BandContour={editEdges,bandColour,readSurface,fit,polish,neutralMetal,combine,combineAsync};
 })();

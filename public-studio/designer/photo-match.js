@@ -674,15 +674,26 @@ function fitFaces(a,diameter,box,aspect){
 // Warm reflections and skin can join a band to the whole hand. Inside a
 // user-selected area look for local colour islands instead of treating the
 // largest foreground component as one stone. Avoid red/yellow metal glare.
-function detect(img,box=full,diameter=17.3,details='auto'){
+// The editor yields between the same stages used by catalogue and
+// geometry tests. Closing the dialog discards the unfinished analysis.
+function detect(...args){
+ const work=analyse(...args);
+ let step;
+ do{step=work.next()}while(!step.done);
+ return step.value
+}
+function* analyse(img,box=full,diameter=17.3,details='auto'){
  const src=pixelsFrom(img,box);
  const result=initialMatch(img,box,diameter,details,src);
  if(result.stones?.length||result.busy||result.rimAlpha||!window.BandContour)return result;
+ yield 'Tracing the inside and outside edges…';
+ result.metal=window.BandContour.bandColour(src,result);
  const fitted=window.BandContour.fit(src,diameter,result);
  const match=fitted||result;
  if(!match.detected||!match.camera||!window.BandContour.polish)return match;
  const [iw,ih]=size(img);
  const resolution=clamp(Math.round(Math.max(iw*box.w,ih*box.h)),256,576);
+ yield 'Fitting the width and curves in 3D…';
  return window.BandContour.polish(resolution===256?src:pixelsFrom(img,box,resolution),diameter,match)
 }
 function initialMatch(img,box,diameter,details,src){
@@ -1121,7 +1132,10 @@ function cutout(image,box,base,a){
   x:(s.cx-box.x)*src.w/box.w,y:(s.cy-box.y)*src.h/box.h,cs:Math.cos(s.angle),
   sn:Math.sin(s.angle),rx:s.rx*src.w/box.w,ry:s.ry*src.h/box.h
  }))};
- const alpha=a.rimAlpha?.mask||isolate(src,a.busy,trace);
+ // Use the same independent cutout for the fit and the comparison.
+ const band=!a.rimAlpha&&!a.busy&&!a.stones.length&&a.camera&&a.fittedContour?
+  window.BandContour?.readSurface(src,a.metal,true):null;
+ const alpha=a.rimAlpha?.mask||(band?.bore?band.mask.map(v=>255*v):isolate(src,a.busy,trace));
  const {blank}=window.RingReference,mask=blank(src.w,src.h),p=mask.getContext('2d');
  const data=p.createImageData(src.w,src.h);
  for(let i=0;i<alpha.length;i++)data.data[4*i+3]=alpha[i];
@@ -1456,6 +1470,157 @@ function silhouetteOverlap(photo,render){
  // Only identical binary masks may read 100%, even for a one-pixel miss.
  return {map,score:Math.floor(1000*both/union)/10}
 }
+// Apply a local displacement to the actual shank, never to the photo.
+// For a single edge, split the movement between sweep and breadth so the
+// opposite edge stays in place. Keep the bore, wall and base width fixed.
+function movePhotoEdge(cfg,v,shift,taper){
+ const ratio=cfg.widthCurve||Array(32).fill(1),curve=cfg.nestCurve||Array(128).fill(0);
+ const weight=t=>{
+  const d=Math.abs(t-v.turn),u=Math.max(0,1-Math.min(d,1-d)/(taper?.08:.105));
+  return u*u*(3-2*u)
+ };
+ shift=clamp(shift,-3,3);
+ let widthCurve=cfg.widthCurve;
+ if(taper){
+  const scale=2*v.half*cfg.width;
+  if(Math.abs(scale)<.45)return cfg;
+  let delta=shift/scale;
+  for(let i=0;i<32;i++){
+   const k=weight(i/32);
+   if(k>0)delta=clamp(delta,(.5-ratio[i])/k,(1.9-ratio[i])/k)
+  }
+  shift=delta*scale*.5;
+  widthCurve=ratio.map((f,i)=>+clamp(f+delta*weight(i/32),.5,1.9).toFixed(3))
+ }
+ if(Math.abs(shift)<.003)return cfg;
+ const nestCurve=curve.map((y,i)=>+clamp(y+shift*weight(i/128),-6,6).toFixed(3));
+ return {...cfg,nestCurve,widthCurve}
+}
+function refinePhotoEdges(original,start,pose,apply){
+ const k=810/Math.max(original.width,original.height);
+ const w=Math.max(1,Math.round(original.width*k)),h=Math.max(1,Math.round(original.height*k));
+ const project=cfg=>window.BandContour.editEdges(cfg,pose,w,h);
+ let points=project(start),draft=start,active,drag,frame=0,taper=false;
+ if(!points.length)return;
+ const dialog=document.createElement('dialog'),history=[];
+ dialog.className='photoEdges';dialog.setAttribute('aria-labelledby','peTitle');
+ dialog.innerHTML='<div class="line"><h2 id="peTitle">Refine edges</h2><button id="peUndo" disabled>Undo</button></div>'+
+  '<div class="switch" role="group" aria-label="Shape the band"><button id="peBend">Bend band</button><button id="peTaper">One edge</button></div>'+
+  '<p id="peHelp"></p>'+
+  '<canvas id="pePhoto" tabindex="0" aria-label="Drag the green outline or use left and right to choose a point, up and down to move it." aria-describedby="peHelp"></canvas>'+
+  '<div class="peActions"><button id="peCancel" class="secondary">Cancel</button><button id="peApply" class="primary" disabled>Keep changes</button></div>';
+ const el=id=>dialog.querySelector('#pe'+id);
+ const pad=el('Photo'),ctx=pad.getContext('2d');
+ pad.width=w;pad.height=h;
+ const size=()=>w/pad.getBoundingClientRect().width;
+ function draw(){
+  const s=size();
+  if(!Number.isFinite(s))return;
+  ctx.clearRect(0,0,w,h);ctx.drawImage(original,0,0,w,h);
+  for(const [c,r] of [['#ffffffd9',1.65],['#005a4f',.86]]){
+   ctx.fillStyle=c;ctx.beginPath();
+   const d=Math.max(.7,s*r);
+   for(const p of points)ctx.rect(p.x-d,p.y-d,d*2,d*2);
+   ctx.fill()
+  }
+  if(active){
+   const {x,y}=active;
+   ctx.strokeStyle='#fff';ctx.lineWidth=2*s;
+   // A second view above the fingertip reveals the actual photo edge.
+   if(drag&&w>180*s&&h>102*s){
+    const r=Math.min(44*s,h*.2),u=x<w/2?w-r-10*s:r+10*s,z=r+10*s;
+    ctx.save();ctx.beginPath();ctx.arc(u,z,r,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(pad,x-r*.6,y-r*.6,r*1.2,r*1.2,u-r,z-r,2*r,2*r);
+    ctx.restore();ctx.stroke()
+   }
+   ctx.beginPath();ctx.arc(x,y,s*4,0,Math.PI*2);
+   ctx.fillStyle='#133b32';ctx.fill();ctx.stroke()
+  }
+ }
+ function render(){
+  frame=0;points=project(draft);
+  if(active)active=nearest(active.x,active.y);
+  draw();el('Undo').disabled=!history.length;
+  el('Apply').disabled=draft===start||!!drag
+ }
+ function refresh(){
+  if(!frame)frame=requestAnimationFrame(render)
+ }
+ function select(one){
+  if(drag)return;
+  taper=one;active=null;
+  el('Bend').ariaPressed=String(!one);el('Taper').ariaPressed=String(one);
+  el('Help').textContent=one?'Drag a green edge to change the width at that spot.':'Drag the green outline to bend both edges together.';
+  draw()
+ }
+ function nearest(x,y){
+  let best,dist=Infinity;
+  for(const p of points){
+   if(taper&&Math.abs(2*p.half*draft.width)<.45)continue;
+   const d=(x-p.x)**2+(y-p.y)**2;
+   if(d<dist){dist=d;best=p}
+  }
+  return best
+ }
+ function save(cfg){
+  if(draft!==cfg){history.push(cfg);if(history.length>40)history.shift()}
+ }
+ function move(base,p,amount){
+  draft=movePhotoEdge(base,p,amount,taper);
+  active=draft===base?p:{...p,x:p.x+p.bx*amount,y:p.y+p.by*amount};
+  refresh()
+ }
+ function trace(e){
+  const {p,x,y,base}=drag;
+  const dx=(e.clientX-x)*size(),dy=(e.clientY-y)*size();
+  const d=(dx*p.bx+dy*p.by)/(p.bx*p.bx+p.by*p.by);
+  move(base,p,clamp(d,-3,3))
+ }
+ pad.onpointerdown=e=>{
+  if(drag||e.button!==0)return;
+  const rect=pad.getBoundingClientRect(),s=size(),x=(e.clientX-rect.left)*s,y=(e.clientY-rect.top)*s;
+  const p=nearest(x,y);
+  if(!p||Math.hypot(p.x-x,p.y-y)>28*s)return;
+  active=p;drag={id:e.pointerId,p,x:e.clientX,y:e.clientY,base:draft};
+  pad.setPointerCapture(e.pointerId);draw()
+ };
+ pad.onpointermove=e=>{if(drag?.id===e.pointerId)trace(e)};
+ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
+  if(drag?.id!==e.pointerId)return;
+  if(e.type==='pointerup'){trace(e);save(drag.base)}
+  else draft=drag.base;
+  drag=null;refresh()
+ };
+ pad.onkeydown=e=>{
+  if(drag||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const p=active||nearest(w*.5,0);
+  if(!p)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   const dir=e.key==='ArrowLeft'?-1:1;
+   active=nearest(p.x+dir*size()*9,p.y);draw();return
+  }
+  const prior=draft;
+  move(draft,p,e.key==='ArrowUp'?.12:-.12);save(prior)
+ };
+ el('Undo').onclick=()=>{if(!drag&&history.length){draft=history.pop();active=null;refresh()}};
+ el('Cancel').onclick=()=>dialog.close();
+ el('Apply').onclick=()=>{
+  if(drag||draft===start)return;
+  dialog.close();apply(draft)
+ };
+ el('Bend').onclick=()=>select(false);el('Taper').onclick=()=>select(true);
+ dialog.onkeydown=e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+   e.preventDefault();e.stopPropagation();if(!e.shiftKey)el('Undo').click()
+  }
+ };
+ document.body.append(dialog);dialog.showModal();
+ const observer=new ResizeObserver(draw);observer.observe(pad);
+ dialog.onclose=()=>{cancelAnimationFrame(frame);observer.disconnect();dialog.remove()};
+ select(false)
+}
+
 function review(img,modal,$,model,commit){
  model={...model};
  let lines=[],other,alternate=false;
@@ -1592,7 +1757,7 @@ function review(img,modal,$,model,commit){
    crop=previous.crop;a=previous.a;zoom(previous.view);
    if(previous.step===2)preview(mode);else stones()
   };
-  $('Full').onclick=()=>{crop=null;paint();say('Drag around one ring to focus on it.')};
+  $('Full').onclick=()=>{if(busy)return;crop=null;paint();say('Drag around one ring to focus on it.')};
   say('Your photo stays on this device.');
   paint()
  }
@@ -1711,7 +1876,7 @@ function review(img,modal,$,model,commit){
  }
  // Trim empty margins for the comparison only. The full crop and its
  // scale stay intact for measuring, painting and registering the overlay.
- function comparison(){
+ function comparison(photo=false){
   const {width:w,height:h}=layer;
   const pixels=layer.getContext('2d').getImageData(0,0,w,h).data;
   let l=w,t=h,r=-1,b=-1;
@@ -1719,12 +1884,13 @@ function review(img,modal,$,model,commit){
    if(pixels[4*(y*w+x)+3]<96)continue;
    if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y
   }
-  if(r<l)return layer;
+  if(r<l)return photo?original:layer;
   const sw=r-l+1,sh=b-t+1,scale=Math.min(1,760/Math.max(sw,sh));
   const framed=blank(sw*1.1*scale,sh*1.1*scale);
   const ctx=framed.getContext('2d');
   ctx.imageSmoothingQuality='high';
-  ctx.drawImage(layer,l,t,sw,sh,sw*.05*scale,sh*.05*scale,sw*scale,sh*scale);
+  if(photo)ctx.drawImage(original,l-sw*.05,t-sh*.05,sw*1.1,sh*1.1,0,0,framed.width,framed.height);
+  else ctx.drawImage(layer,l,t,sw,sh,sw*.05*scale,sh*.05*scale,sw*scale,sh*scale);
   return framed
  }
  function preparePhoto(){
@@ -1771,10 +1937,11 @@ function review(img,modal,$,model,commit){
   const sourceButton=document.createElement('button');
   sourceButton.className='pmSource';sourceButton.type='button';
   sourceButton.setAttribute('aria-label','Inspect original photo');
-  sourceButton.append(second()?second().canvas:original,document.createTextNode(second()?'Angle '+(alternate+1):'Original'));
+  sourceButton.append(second()?second().canvas:!main&&a.camera&&a.curve?comparison(true):original,document.createTextNode(second()?'Angle '+(alternate+1):'Original'));
   $('Stage').prepend(sourceButton);
   a.stones.forEach((s,i)=>s.sourceIndex=i);
   options.innerHTML=group(button('Orbit','3D ring')+button('Overlay','Overlay')+button('Photo','Cutout')+button('Original','Original'))+
+   '<button type="button" id="pmRefine" hidden>Refine edges</button>'+
    '<div id="pmMix" hidden>'+
     '<div id="pmOverlap" hidden><span>2D overlap <output id="pmScore"></output></span>'+button('Diff','Differences')+'</div>'+
     '<div id="pmLegend" hidden><span>Both</span><span>Photo only</span><span>Model only</span></div>'+
@@ -1818,6 +1985,15 @@ function review(img,modal,$,model,commit){
    }
   }
   editOutline($('Trace').parentElement);
+  const refine=$('Refine');
+  refine.onclick=()=>{
+   if(next.disabled||!design||other||$('AnglePhoto').disabled)return;
+   refinePhotoEdges(original,design.cfg,photoPose(design,a,view,iw/ih),cfg=>{
+    a.curve=cfg.nestCurve;a.widthCurve=cfg.widthCurve;
+    delete a.scaleBase;changed.add('style');
+    preview('overlay')
+   })
+  };
   $('Trace').onclick=trace;
   if($('Curve'))$('Curve').onclick=()=>{
    if(next.disabled||!design||second())return;
@@ -1835,9 +2011,9 @@ function review(img,modal,$,model,commit){
   turn.value=String(third?(other.turn===90?-90:90):other?.turn||0);
   const photoAction=third?'+ Add third angle':other?'Replace angle':'+ Add another angle';
   const tip=$('AngleTip');
-  const guide=()=>main?'Keep the stone facing you and take a higher photo of the entire ring.':
+  const guide=()=>main?'Optional · Add a higher view with the stone facing you.':
    +turn.value?'Move the camera around the ring as selected. Keep the opening visible.':
-    'Keep the ring still. Take a higher photo from the same side, with the whole opening visible.';
+    'Optional · A higher view from the same side can help with hidden edges.';
   const refreshAngle=()=>{
    $('AnglePhoto').textContent=photoAction;
    $('ThirdView').hidden=!other?.extra;
@@ -2040,6 +2216,7 @@ function review(img,modal,$,model,commit){
     $('Starter').hidden=true;
     const k=e.target.id.slice(2).toLowerCase();
     changed.add(k==='axis'?'bandAngle':k);
+    if(k==='thickness')delete a.wall;
     if(k!=='facets'){
      if(other){
       other.pending=null;other.undo=null;other.prior=null;other.edited=true;
@@ -2118,6 +2295,8 @@ function review(img,modal,$,model,commit){
     show={cfg:{...cfg,gems},v}
    }
    const seats=window.gemMounts(cfg,v);
+   refine.hidden=!!(other||main||!window.BandContour?.editEdges||!a.camera||
+    Math.abs(a.tilt||0)>1.32||['twist','double','rope'].includes(cfg.style));
    const issues=window.seatConcerns?.(cfg,v,seats)||[];
    if(fitWarning(seats,aligned,a,iw/ih))
     issues.unshift('A stone falls outside the visible ring. Check the centre length and band alignment.');
@@ -2152,7 +2331,8 @@ function review(img,modal,$,model,commit){
      }).catch(()=>{if(current())say('Could not draw the overlay. Check the design in 3D.')})
     })
    }
-   const issue=issues[0]||(!main&&a.checkHead?'Check for a setting. Use Adjust on photo to mark any stones.':!main&&a.curve?'Fitted to the visible edges. Check the curve and width in Overlay.':!main&&a.checkBand?'Check the fit in Overlay. Use Trace band if the edges differ.':(a.busy||a.checkBand||a.checkHead)?'Check the band shape and stone positions before applying.':'');
+   const issue=issues[0]||(!main&&a.checkHead?'Check for a setting. Use Adjust on photo to mark any stones.':!refine.hidden&&(a.checkBand||a.curve)?
+    (a.checkBand?'Check both edges against the photo. Use Refine edges to correct the shape.':'Use Refine edges to adjust a bend or change the width in one spot.'):!main&&a.checkBand?'Check the fit in Overlay. Use Trace band if the edges differ.':(a.busy||a.checkBand||a.checkHead)?'Check the band shape and stone positions before applying.':'');
    say(other&&!issues.length?'':issue.startsWith('Settings may touch.')&&a.rimAlpha?
     'These settings are close. Have a jeweller check the spacing before making the ring.':issue);
    next.textContent=mode==='3d'&&!photoFacets&&!second()?'Use this ring':'Check 3D ring';
@@ -2165,7 +2345,7 @@ function review(img,modal,$,model,commit){
    for(const [id,key] of [['Orbit','3d'],['Overlay','overlay'],['Photo','photo'],['Original','original']])
     if($(id))$(id).setAttribute('aria-pressed',String(mode===key));
    $('Mix').hidden=mode!=='overlay';$('Touch').hidden=mode!=='photo';
-   caption.textContent=second()?'Angle '+(alternate+1)+' · Compare this view with the same model.':mode==='3d'?'Compare your original with the editable model. Drag the model to rotate.':
+   caption.textContent=second()?'Angle '+(alternate+1)+' · Compare this view with the same model.':mode==='3d'?'Drag the 3D ring to rotate. Tap Original for the full photo.':
     mode==='overlay'?'Compare the visible shape at this angle. Check the cutout for missing edges.':
     mode==='original'?'Your original photo stays on this device.':
     'Your ring with the background removed.';
@@ -2288,8 +2468,10 @@ function review(img,modal,$,model,commit){
  };
  function scan(initial=false){
    if(busy)return;
-   busy=true;next.disabled=back.disabled=true;say('Matching the ring shape…');
-   requestAnimationFrame(()=>{
+   busy=true;next.disabled=back.disabled=true;say('Finding the ring in your photo…');
+   modal.setAttribute('aria-busy','true');
+   const yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,18));
+   requestAnimationFrame(async()=>{
     try{
      if(!modal.open)return;
      // Prefer the actual shoulder paths over a catalogue ring when both
@@ -2313,7 +2495,18 @@ function review(img,modal,$,model,commit){
      // colour swatches in a phone screenshot as part of the jewellery.
      const panel=initial&&!crop&&photoPanel(img,model.diameter);
      if(panel)crop=panel.box;
-     const candidate=panel?.match||detect(img,crop||full,model.diameter);
+     let candidate=panel?.match;
+     if(!candidate){
+      const work=analyse(img,crop||full,model.diameter);
+      while(modal.open){
+       await yieldFrame();
+       if(!modal.open)return;
+       const step=work.next();
+       if(step.done){candidate=step.value;break}
+       say(step.value)
+      }
+     }
+     if(!modal.open)return;
      if(candidate.unclear){say('The background blends into the ring. Crop closer or use a contrasting surface.');return}
      if(candidate.multiple){say('More than one ring may be visible. Draw a box around one ring.');return}
      if(!crop&&candidate.busy){say('Several details overlap. Draw a box around just one ring.');return}
@@ -2321,6 +2514,9 @@ function review(img,modal,$,model,commit){
       say('No clear outline. Drag a box around one ring.');return
      }
      a=candidate;starter=null;
+     say('Preparing your editable ring…');
+     await yieldFrame();
+     if(!modal.open)return;
      if(!a.busy&&!a.checkHead&&!a.stones.length&&window.CatalogueFit){
       try{starter=window.CatalogueFit.find(img,crop||full,a)}catch{/* A catalogue miss never blocks fitting. */}
      }
@@ -2330,9 +2526,12 @@ function review(img,modal,$,model,commit){
      if(a.checkHead&&!a.fittedContour){
       useCutout=false;stones('add');
       say('Check the setting. Mark each stone, or continue for a plain band.')
-     }else preview((a.checkBand||a.busy)&&!a.fittedContour?'overlay':'3d')
+     }else preview(a.checkBand||a.busy?'overlay':'3d')
     }catch{step=0;focus();say('Choose a clearer area or a different photo.')}
-    finally{busy=false;back.disabled=false;if(step!==2)next.disabled=false}
+    finally{
+     busy=false;modal.removeAttribute('aria-busy');
+     if(modal.open){back.disabled=false;if(step!==2)next.disabled=false}
+    }
    })
  }
  next.onclick=()=>{

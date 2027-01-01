@@ -148,3 +148,59 @@ assert.equal(CatalogueFit.find(frame,undefined,{stones:[]}),null);
  assert.equal(cancelled.reason,'cancelled');
  console.log('Multi-angle band, three poses, manual dimensions, cancellation and transfer passed',triple.after);
 }
+
+// A swelling band from high above should remain editable from just
+// one photograph. Both the centreline and the width travel with the
+// design. A photo, camera or bitmap must never become part of it.
+{
+ const img=fixture(a=>[1.43*cos(4*a-.61)+.63*sin(2*a),2.91+.8*sin(3*a),1.54+.42*cos(2*a)],1.02,.41,true);
+ const a=RingPhoto.detect(img.canvas,undefined,base.diameter);
+ assert.ok(a.detected&&a.camera&&!a.stones.length);
+ const d=RingPhoto.plan(base,a,1,0);
+ const cfg=d.cfg;
+ assert.equal(cfg.diameter,base.diameter);
+ assert.equal(cfg.nestCurve?.length,128);
+ assert.equal(cfg.widthCurve?.length,32);
+ assert.ok(Math.max(...cfg.nestCurve)-Math.min(...cfg.nestCurve)>1);
+ const saved=await decodePass(await encodePass({rings:[{c:cfg,variant:0}]}));
+ assert.deepEqual(saved.rings[0].c.widthCurve,cfg.widthCurve);
+ assert.deepEqual(saved.rings[0].c.zones,cfg.zones);
+ assert.ok(!/camera|mask|image|pixels|base64/i.test(JSON.stringify(saved.rings[0].c)));
+ const pose=RingPhoto.photoPose(d,a,{x:0,y:0,w:1,h:1},1);
+ const points=BandContour.editEdges(cfg,pose,size,size);
+ assert.ok(points.length>size&&points.every(p=>Number.isFinite(p.bx+p.by+p.half)&&p.turn>=0&&p.turn<1));
+ const projected=createCanvas(size,size);
+ drawRing(projected,saved.rings[0].c,0,{...pose,quick:true,noShadow:true});
+ const target=img.getImageData(0,0,size,size).data,render=projected.getContext('2d').getImageData(0,0,size,size).data;
+ let both=0,total=0;
+ for(let i=0;i<target.length;i+=4){
+  const x=target[i+1]<227,y=render[i+3]>127;
+  both+=x&&y;total+=x||y
+ }
+ console.log('High-angle single photo, overlay and editable round trip',both/total);
+ assert.ok(both/total>.92);
+}
+// A cream gradient and a soft shadow touch the lower shoulder. A lamp
+// reflection clips a strip across both edges to the colour of the paper.
+// Keep the unaltered pixels as ground truth for both photo and overlay.
+{
+ const ctx=fixture(shapes.curve,.56,.15,false),frame=ctx.getImageData(0,0,size,size);
+ const truth=new Uint8Array(size*size);
+ for(let i=0;i<truth.length;i++){
+  const x=i%size,y=Math.floor(i/size);
+  truth[i]=+(frame.data[4*i+1]<227);
+  const paper=237+9*x/size-6*y/size-82*exp(-(((x-250)/127)**2+((y-337)/38)**2));
+  if(!truth[i]||Math.abs(x-271)<4){
+   frame.data[4*i]=paper+2;frame.data[4*i+1]=paper;frame.data[4*i+2]=paper-3
+  }
+ }
+ ctx.putImageData(frame,0,0);
+ const src=PhotoRegions.pixelsFrom(ctx.canvas,{x:0,y:0,w:1,h:1},size);
+ const surface=BandContour.readSurface(src,'silver',true);
+ assert.ok(surface?.bore);
+ let both=0,union=0;
+ for(let i=0;i<truth.length;i++){
+  both+=truth[i]&surface.mask[i];union+=truth[i]|surface.mask[i]
+ }
+ assert.ok(both/union>.96,'shadow and clipped highlights changed the silhouette');
+}

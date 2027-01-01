@@ -119,3 +119,27 @@ dialog.photoMatch{padding:16px 18px 0;max-height:94dvh;width:min(96%,550px);min-
 #pmViewTabs button{white-space:nowrap;padding-inline:4px;min-width:0}
 #pmViewTabs{gap:3px}
 @media(max-width:380px){#pmViewTabs button{font-size:12px}}
+
+/* Direct corrections use the visible photograph, including its crop and rotation. */
+#pmOptions #pmRefine{min-height:42px;border:1px solid #c5d3ca;background:#f2f6f2;color:#204b40;font-weight:600;border-radius:11px}
+dialog.photoEdges{background:white;width:min(96vw,690px);max-height:95dvh;border-radius:20px;padding:14px 16px;overscroll-behavior:contain}
+dialog.photoEdges[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.photoEdges button{min-height:42px}
+.photoEdges .switch button{font-size:14px}
+.photoEdges .switch button[aria-pressed=true]{background:#29493f;color:#fff}
+#peUndo{font-size:14px;color:#69482b;padding-inline:10px}
+#peTitle{font-size:24px}
+#peHelp{font-size:13px;color:#614a39;line-height:1.4}
+#pePhoto{justify-self:center;display:block;width:auto;max-width:100%;height:auto;max-height:calc(94dvh - 246px);min-width:0;border-radius:14px;cursor:crosshair;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.photoEdges .peActions{display:flex;gap:10px}
+.photoEdges .peActions button{min-height:45px;font-size:14px}
+#peApply{flex:1}
+@media(max-height:520px) and (orientation:landscape){
+ dialog.photoEdges[open]{width:min(96vw,870px);grid-template-columns:minmax(0,1fr) minmax(233px,.75fr);gap:5px 14px;padding:9px 12px}
+ #pePhoto{grid-row:1/5;grid-column:1;align-self:center;max-height:84dvh}
+}
+
+.photoMatch[aria-busy=true] #pmStatus{display:flex;gap:9px;align-items:center;color:#28473f}
+.photoMatch[aria-busy=true] #pmStatus:before{content:"";display:block;width:14px;height:14px;border:2px solid #d0dfd6;border-top-color:#28473f;border-radius:50%;animation:pmScan .85s linear infinite}
+@keyframes pmScan{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.photoMatch[aria-busy=true] #pmStatus:before{animation:none}}
