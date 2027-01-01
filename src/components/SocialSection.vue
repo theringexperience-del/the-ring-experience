@@ -16,8 +16,10 @@
                 {{ mergedContent.description }}
             </p>
             <div class="mx-auto mt-7 h-px w-24 bg-(--color-noisette)"></div>
-            <div class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
-                <a v-for="social in mergedContent.links" :key="social.label" :href="social.href" target="_blank"
+            <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <SocialLink network="Instagram" class="profile" />
+                <SocialLink network="TikTok" class="profile" />
+                <a v-for="social in otherLinks" :key="social.label" :href="social.href" target="_blank"
                     rel="noopener noreferrer" class="group text-base tracking-[0.08em] uppercase sm:text-lg">
                     <span class="transition-all duration-300 ease-out group-hover:italic">{{ social.label }}</span>
                     <span class="mt-1 block h-px origin-left scale-x-0 bg-(--color-noisette) transition-transform duration-300 group-hover:scale-x-100"></span>
@@ -31,6 +33,7 @@
 import { computed } from 'vue';
 import defaultHeroImage from '../assets/herocover.webp';
 import { toWebImage } from '../utils/sanity';
+import SocialLink from './SocialLink.vue';
 
 const props = defineProps({
     content: {
@@ -47,6 +50,12 @@ const mergedContent = computed(() => ({
     links: Array.isArray(props.content?.links) ? props.content.links.filter((link) => link?.label && link?.href) : []
 }));
 
+// The site's profile links replace older QR links in the social section.
+const otherLinks = computed(() => mergedContent.value.links.filter(link =>
+    !/^(instagram|tiktok)$/i.test(link.label.trim()) &&
+    !/^https?:\/\/(?:[\w-]+\.)*(instagram|tiktok)\.com(?:\/|$)/i.test(link.href)
+));
+
 const hasContent = computed(() => (
     Boolean(mergedContent.value.eyebrow || mergedContent.value.heading || mergedContent.value.description || mergedContent.value.links.length)
 ));
@@ -55,3 +64,8 @@ const backgroundStyle = computed(() => ({
     backgroundImage: `url(${toWebImage(mergedContent.value.backgroundImage, { width: 1600, quality: 74 })})`
 }));
 </script>
+
+<style scoped>
+.profile { border:1px solid #ffffff99; border-radius:999px; padding:.5rem 1.2rem; font-size:.94rem; font-weight:500; }
+.profile:hover { background:#ffffff14; }
+</style>

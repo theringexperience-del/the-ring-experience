@@ -7,6 +7,7 @@ export default {
           {name:'googleMapsUrl',title:'Google Maps and reviews',type:'url'},
           {name:'whatsappUrl',title:'WhatsApp',type:'url'},
           {name:'instagramUrl',title:'Instagram',type:'url'},
+          {name:'tiktokUrl',title:'TikTok',type:'url'},
         ] },
         {
             name: 'globalBackgroundImage',

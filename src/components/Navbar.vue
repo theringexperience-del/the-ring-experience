@@ -55,8 +55,9 @@
             <RouterLink to="/bookexperience/?mode=enquiry" class="ui-button ui-button-outline">Enquire</RouterLink>
           </div>
           <div class="menu-social">
-            <a :href="publicLinks.whatsappUrl" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            <a :href="publicLinks.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <SocialLink network="WhatsApp" />
+            <SocialLink network="Instagram" />
+            <SocialLink network="TikTok" />
           </div>
         </nav>
       </div>
@@ -70,6 +71,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { isStudioLink, pageLink } from '../utils/pageLinks.js'
 import WorkshopLink from './WorkshopLink.vue'
+import SocialLink from './SocialLink.vue'
 import { fetchNavbarContentFromSanity, initialContent } from '../utils/sanity'
 import { useBusinessLinks } from '../composables/useBusinessLinks.js'
 
@@ -144,8 +146,8 @@ onMounted(async () => {
   .extra-links { padding:10px 0; }
   .extra-links a,.menu-social a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; }
   .menu-actions { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
-  .menu-social { justify-content:center; color:var(--color-action); margin-top:8px; }
-  .menu-social a::after { content:""; margin-left:6px; width:10px; height:10px; background:linear-gradient(45deg,transparent 44%,currentColor 46% 55%,transparent 56%) right top/10px 10px no-repeat; border-right:1.5px solid currentColor; border-top:1.5px solid currentColor; }
+  .menu-social { justify-content:center; gap:0 clamp(12px,5vw,32px); color:var(--color-action); margin-top:8px; }
+  .menu-social a { font-size:clamp(12px,3.6vw,14px); }
   .nav-fade-enter-active,.nav-fade-leave-active { transition:opacity .15s ease; }
   .nav-fade-enter-from,.nav-fade-leave-to { opacity:0; }
 }

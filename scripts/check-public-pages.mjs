@@ -4,7 +4,7 @@ import { DESIGN_STUDIO_URL, isStudioLink, pageLink } from '../src/utils/pageLink
 import { readFile } from 'node:fs/promises';
 
 const dist = new URL('../dist/', import.meta.url);
-const { JOURNAL_POSTS_QUERY: journalPosts, OFFERS_PAGE_QUERY: { packages } } = JSON.parse(await readFile(new URL('cms-snapshot.json', dist), 'utf8'));
+const { SITE_APPEARANCE_QUERY: { contactLinks }, JOURNAL_POSTS_QUERY: journalPosts, OFFERS_PAGE_QUERY: { packages } } = JSON.parse(await readFile(new URL('cms-snapshot.json', dist), 'utf8'));
 const sitemap = await readFile(new URL('sitemap.xml', dist), 'utf8');
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 assert.equal(new Set(locations).size, locations.length, 'Sitemap must not repeat URLs');
@@ -58,6 +58,15 @@ assert.deepEqual(actions.slice(0, 2), [
   [DESIGN_STUDIO_URL, 'Design Ring'],
   ['/ouroffers/', 'Explore Packages'],
 ]);
+for (const network of ['Instagram', 'TikTok']) {
+  const profile = contactLinks[network.toLowerCase() + 'Url'];
+  const link = [...hero.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .find(([, attrs]) => attrs.includes(`href="${profile?.replaceAll('&', '&amp;')}"`));
+  assert.ok(link, `The homepage needs a direct ${network} profile link`);
+  assert.ok(link[1].includes(`aria-label="${network}`) && link[2].includes('<svg'), 'Social icons need an accessible name');
+  assert.match(link[1], /target="_blank"/);
+  assert.match(link[1], /rel="[^"]*noopener/);
+}
 assert.ok(home.includes('href="/bookexperience/"'), 'Keep workshop bookings accessible from home');
 const redirects = (await readFile(new URL('_redirects', dist), 'utf8')).split(/\r?\n/);
 for (const path of ['/design-your-ring', '/ring-sketch-prompt']) {

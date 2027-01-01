@@ -317,7 +317,7 @@ export const NAVBAR_QUERY = `
 `;
 export const SITE_APPEARANCE_QUERY = `
 *[_type == "siteAppearance"][0]{
-  contactLinks{googleMapsUrl,whatsappUrl,instagramUrl},
+  contactLinks{googleMapsUrl,whatsappUrl,instagramUrl,tiktokUrl},
   "globalBackgroundImage": globalBackgroundImage.asset->url
 }
 `;

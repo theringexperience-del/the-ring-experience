@@ -29,6 +29,10 @@
                 <img :key="heroPhoto.image" :src="toWebImage(heroPhoto.image)" :alt="heroPhoto.alt"
                     @error="useClientImage($event, heroPhoto.fallback)" width="934" height="1685"
                     fetchpriority="high" decoding="async" class="hero-photo" :style="{objectPosition: heroPhoto.position}">
+                <div class="hero-social" role="group" aria-label="Follow the studio" @touchstart.stop @keydown.stop>
+                    <SocialLink network="Instagram" icon-only />
+                    <SocialLink network="TikTok" icon-only />
+                </div>
                 <div class="hero-selector">
                     <span aria-live="polite" aria-atomic="true">
                         <span class="sr-only">{{ photo + 1 }} of {{ heroPhotos.length }}. {{ heroPhoto.alt }}</span>
@@ -227,6 +231,7 @@ import { currentWorkshopPackages, formatLkr, pricePerPerson } from '../content/w
 import { mergeWorkshopFaqs } from '../content/workshopFaqs.js';
 import FaqPreviewSection from '../components/FaqPreviewSection.vue';
 import SocialSection from '../components/SocialSection.vue';
+import SocialLink from '../components/SocialLink.vue';
 import {
     fetchGooglePlaceReviews,
     fetchPageCtaContentFromSanity,
@@ -536,6 +541,11 @@ onBeforeUnmount(() => {
 .session-link a svg { transition:transform .22s ease; }
 .session-link a:hover svg { transform:translateX(4px); }
 .hero-gallery { touch-action:pan-y pinch-zoom; position:relative; overflow:hidden; color:white; background:#66503f; }
+.hero-social { position:absolute; top:clamp(.75rem,2vw,1.5rem); left:clamp(.85rem,2vw,1.6rem); display:flex; align-items:center; border-radius:999px; border:1px solid #ffffff85; background:#24170fb3; backdrop-filter:blur(8px); }
+.hero-social::before { content:""; width:1px; height:17px; background:#ffffff66; order:1; }
+.hero-social a { border-radius:50%; }
+.hero-social a:last-child { order:2; }
+.hero-social a:is(:hover,:focus-visible) { background:var(--color-lightbeige); color:var(--color-darkbrown); }
 .hero-photo { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; animation:showPhoto .36s ease-out; }
 @keyframes showPhoto { from {opacity:.7} to {opacity:1} }
 .hero-selector { display:flex; position:absolute; inset:auto 0 0; gap:10px; align-items:center; padding:4.4rem 1.6rem 1.45rem; background:linear-gradient(#24170700,#1b130b99); }
@@ -647,6 +657,6 @@ onBeforeUnmount(() => {
 @media(max-width:420px) and (max-height:605px) {
   .home-hero .hero-label { display:none; }
   .hero-heading { margin-top:0; }
-  .hero-gallery { height:22svh; }
+  .hero-gallery { height:max(8rem,22svh); }
 }
 </style>

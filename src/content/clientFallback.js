@@ -3589,6 +3589,7 @@ export const clientFallbacks = {
     "contactLinks": {
       "googleMapsUrl": "https://maps.app.goo.gl/DgFSXxdyEZRAjRqV7?g_st=ic",
       "instagramUrl": "https://www.instagram.com/theringexperience.lk/",
+      "tiktokUrl": "https://www.tiktok.com/@theringexperience.lk",
       "whatsappUrl": "https://wa.me/94769012344"
     },
     "globalBackgroundImage": "https://cdn.sanity.io/images/a65qlod9/production/840a9e3fed2f0b89ffdf7b3bdbe075fa8d492968-1200x1697.webp"

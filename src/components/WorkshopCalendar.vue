@@ -33,21 +33,22 @@
     <div class="time-body" :aria-live="status === 'ready' && times.length ? 'off' : 'polite'">
       <p v-if="invalid" class="problem">Choose a date from today through {{ displayDay(last) }}.</p>
       <p v-else-if="!date">{{ week.every(d => full.has(d) || d > last) ? 'No openings this week. Try another week.' : 'Pick a day to see available start times.' }}</p>
-      <p v-else-if="status === 'loading'">Checking the studio calendar…</p>
+      <p v-else-if="status === 'loading' && !times.length">Checking the studio calendar…</p>
       <p v-else-if="status === 'failure'" class="problem">We couldn’t check times. <button type="button" class="retry" @click="refresh++">Try again</button> or <button type="button" class="retry" @click="emit('ask')">ask the studio</button>.</p>
-      <template v-else-if="status === 'ready'">
+      <template v-else-if="status === 'ready' || status === 'loading'">
         <p v-if="!times.length">No openings on this day. Choose a different date or <button type="button" class="retry" @click="emit('ask')">ask us for help</button>.</p>
-        <div v-else role="group" aria-label="Available start times in Sri Lanka">
+        <div v-else role="group" aria-label="Available start times in Sri Lanka" :aria-busy="status === 'loading'">
+          <p v-if="unavailable" class="problem" role="status">{{ displayTime(unavailable) }} is no longer available. Please choose another time.</p>
           <template v-if="byHour">
             <h4>Choose an hour</h4>
             <div class="times hours" role="group" aria-label="Choose an hour">
-              <button v-for="group in groups" :key="group.hour" type="button"
+              <button v-for="group in groups" :key="group.hour" type="button" :disabled="status !== 'ready'"
                 :aria-pressed="current.hour === group.hour" @click="chooseHour(group)">{{ group.label }}</button>
             </div>
           </template>
-          <h4>Choose a start time</h4>
+          <h4>{{ status === 'loading' ? 'Checking availability…' : 'Choose a start time' }}</h4>
           <div class="times" role="group" aria-label="Start time">
-            <button v-for="time in visibleStarts" :key="time" type="button" :aria-pressed="selected === time"
+            <button v-for="time in visibleStarts" :key="time" type="button" :disabled="status !== 'ready'" :aria-pressed="(selected || pendingTime) === time"
               @click="selected = time">{{ displayTime(time) }}</button>
           </div>
         </div>
@@ -81,6 +82,8 @@ const hour = ref('')
 const current = computed(() => groups.value.find(group => group.hour === hour.value) || groups.value[0])
 const visibleStarts = computed(() => byHour.value ? current.value.times : times.value)
 const ready = ref(false)
+const pendingTime = ref(''), unavailable = ref('')
+watch(selected, value => { if (value) unavailable.value = '' })
 function chooseHour(group) {
   if (current.value === group && group.times.length > 1) return
   hour.value = group.hour
@@ -129,10 +132,19 @@ watch([ready, months, () => props.tier, () => props.people, refresh], async ([on
   full.value = new Set(results.flatMap(r => Array.isArray(r.value?.days) ? r.value.days : [])
     .filter(d => d?.status === 'full').map(d => d.date))
 })
-watch([ready, date, () => props.tier, () => props.people, refresh], async ([on, day, tier, people], _, onCleanup) => {
+watch([ready, date, () => props.tier, () => props.people, refresh], async ([on, day, tier, people], [, oldDay, oldTier, oldPeople], onCleanup) => {
+  // Keep the grid in place when a guest returns from another app. Only a
+  // fresh calendar response can re-enable Continue, even on overlapping retries.
+  const sameVisit = day && day === oldDay && tier === oldTier && people === oldPeople
+  if (sameVisit) {
+    pendingTime.value = selected.value || pendingTime.value
+  } else {
+    pendingTime.value = ''
+    unavailable.value = ''
+    hour.value = ''
+    times.value = []
+  }
   selected.value = ''
-  hour.value = ''
-  times.value = []
   status.value = ''
   if (!on || !day || day < today.value || day > last.value) return
   status.value = 'loading'
@@ -146,6 +158,16 @@ watch([ready, date, () => props.tier, () => props.people, refresh], async ([on, 
     const safeTimes = availableTimes(response, day)
     if (!safeTimes) throw new Error('Incomplete schedule')
     times.value = safeTimes
+    if (safeTimes.includes(unavailable.value)) unavailable.value = ''
+    if (pendingTime.value) {
+      if (safeTimes.includes(pendingTime.value)) {
+        selected.value = pendingTime.value
+        hour.value = pendingTime.value.slice(0, 2)
+      } else {
+        unavailable.value = pendingTime.value
+      }
+      pendingTime.value = ''
+    }
     status.value = 'ready'
   } catch {
     if (current) status.value = 'failure'

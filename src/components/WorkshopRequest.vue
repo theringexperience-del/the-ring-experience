@@ -231,7 +231,6 @@ function next() {
 async function edit() {
   details.value = false
   contactError.value = ''
-  time.value = ''
   await nextTick()
   calendar.value?.recheck()
   focusPanel()
@@ -283,6 +282,7 @@ async function send() {
       focusPanel()
       track(timed.value ? 'booking_request_submitted' : 'workshop_enquiry_submitted')
     } else if (result === 'stale') {
+      time.value = ''
       error.value = 'That time is no longer available. Choose another time. We’ve kept your details.'
       await edit()
     } else {

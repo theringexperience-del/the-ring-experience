@@ -3,6 +3,7 @@ const links = initialContent('SITE_APPEARANCE_QUERY')?.contactLinks ?? {};
 export const GOOGLE_MAPS_URL = links.googleMapsUrl ?? '';
 export const WORKSHOP_WHATSAPP = links.whatsappUrl ?? '';
 export const WORKSHOP_INSTAGRAM = links.instagramUrl ?? '';
+export const WORKSHOP_TIKTOK = links.tiktokUrl ?? '';
 export const BUSINESS_SCHEMA = {
   '@context': 'https://schema.org', '@type': 'LocalBusiness', name: 'The Ring Experience',
   url: 'https://www.theringexperience.lk',
@@ -17,5 +18,5 @@ export const BUSINESS_SCHEMA = {
   ],
   knowsAbout: ['Ring-making workshops', 'Handmade sterling silver rings', 'Jewellery making', 'Sri Lankan gemstones'],
   ...(GOOGLE_MAPS_URL ? { hasMap: GOOGLE_MAPS_URL } : {}),
-  sameAs: [GOOGLE_MAPS_URL, WORKSHOP_INSTAGRAM].filter(Boolean),
+  sameAs: [GOOGLE_MAPS_URL, WORKSHOP_INSTAGRAM, WORKSHOP_TIKTOK].filter(Boolean),
 }
