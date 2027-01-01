@@ -25,7 +25,7 @@ Run `node --test tests/guest-studio.test.mjs tests/studio-booking.test.mjs tests
 
 ## Exact starts and confirmation emails
 
-Deploy the website with the expanded calendar response limit before switching Studio to minute-by-minute starts. Each day accepts at most 1,440 times. The picker groups valid times by hour and offers shortcuts plus a native selector for the full list. A selected minute is checked again on receipt.
+The public picker groups available starts by hour. It displays only the quarter hours returned by Studio. On a fully open day there are 37 choices from 09:00 through 18:00 inclusive, Sri Lanka time. The last hour offers just 18:00. The calendar checks the whole workshop for overlaps and verifies the start again when a guest sends their request.
 
 When reception chooses **Confirm & email**, Studio first saves the workshop, then signs the approved workshop details for `POST /api/workshop-confirmation`. This route verifies a short-lived signature using the existing shared integration secret and accepts only a single guest and a fixed template. It uses the existing website sender (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`). The template contains the approved time in Sri Lanka, date, maker count, package, reference and directions. Deposits are arranged manually.
 

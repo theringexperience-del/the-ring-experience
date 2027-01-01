@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, availableTimes, colomboDate, displayTime, groupStarts, quickStarts, visitPayload } from '../src/utils/visit.js'
+import { addDays, availableTimes, colomboDate, displayTime, groupStarts, visitPayload } from '../src/utils/visit.js'
 import { createLeadSender } from '../src/utils/leads.js'
 import { workshopSelection } from '../src/utils/workshopDesigns.js'
 
@@ -24,24 +24,21 @@ test('only times for the current day and zone are selectable', () => {
   const essential = {name:'The Essential',key:'essential'}
   assert.equal(workshopSelection({package:'Essential'},[essential],[]).pkg,essential)
 })
-test('the time picker offers every available minute, including gaps, noon and midnight', () => {
+test('a 9 am through 6 pm minute feed becomes 37 quarter-hour starts', () => {
   const date = '2027-01-08'
-  const times = Array.from({length:1440}, (_, i) => new Date(i * 60000).toISOString().slice(11, 16))
+  const times = Array.from({length:541}, (_, i) => new Date((540 + i) * 60000).toISOString().slice(11, 16))
   const data = { date, times, timeZone:'Asia/Colombo' }
   const groups = groupStarts(availableTimes(data, date))
-  assert.equal(groups.length, 24)
-  assert.equal(groups[0].label, '12 am')
-  assert.equal(groups[12].label, '12 pm')
-  assert.equal(groups[23].label, '11 pm')
-  assert.deepEqual(groups.flatMap(g => g.times), times)
-  assert.equal(availableTimes({...data, times:[...times,'09:00']}, date), null)
-  assert.deepEqual(quickStarts(groups[9].times), ['09:00', '09:15', '09:30', '09:45'])
-  const available = ['09:09','09:10','09:11','09:12','09:45','09:59','11:05']
-  const open = groupStarts(available)
-  assert.deepEqual(open.map(g => g.hour), ['09','11'])
-  assert.deepEqual(open.flatMap(g => g.times), available)
-  assert.deepEqual(quickStarts(open[0].times), ['09:09', '09:45', '09:59'])
-  assert.deepEqual(quickStarts(open[1].times), ['11:05'])
+  assert.equal(groups.length, 10)
+  assert.equal(groups[0].label, '9 am')
+  assert.equal(groups[3].label, '12 pm')
+  assert.equal(groups[9].label, '6 pm')
+  assert.deepEqual(groups[9].times, ['18:00'])
+  assert.deepEqual(groups.flatMap(g => g.times), Array.from({length:37}, (_, i) => times[i * 15]))
+  assert.equal(availableTimes({...data, times:Array(1441).fill('09:00')}, date), null)
+  assert.deepEqual(availableTimes({...data,times:['08:30','18:15','18:20']}, date), ['08:30','18:15'])
+  const sparse = ['09:09','09:10','09:11','09:12','09:45','11:05','17:45','18:00']
+  assert.deepEqual(availableTimes({...data,times:sparse}, date), ['09:45','17:45','18:00'])
 })
 test('keep slot requests and open questions separate and deduplicate retries', async t => {
   const form = { source:'book-experience', name:'Guest', email:'guest@example.invalid', phone:'', message:'Two rings',
@@ -49,6 +46,9 @@ test('keep slot requests and open questions separate and deduplicate retries', a
   const contact = visitPayload(form)
   assert.equal('preferredTime' in contact, false)
   assert.throws(() => visitPayload({...form, makers:'4+', preferredTime:'12:30'}))
+  assert.throws(() => visitPayload({...form,preferredTime:'12:37'}))
+
+  assert.equal(visitPayload({...form,preferredTime:'18:00'}).preferredTime,'18:00')
   const session = visitPayload({...form,preferredTime:'12:30'})
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url,{body}) => {

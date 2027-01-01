@@ -38,7 +38,7 @@ test('only upcoming local times for the chosen day, tier and group reach the bro
     const params = 'date=2027-01-01&tier=' + tier + '&people=2';
     const response = await onRequestGet(query(params + '&private=ignore'), async (url, init) => {
       call = { href: url.href, init };
-      return Response.json({ ...slots, date: '2027-01-01', times: ['13:30','09:00','10:31','10:30','13:30'],
+      return Response.json({ ...slots, date: '2027-01-01', times: ['13:30','09:00','10:31','10:45','10:30','13:30'],
         capacity: 3, bookings: ['private'] }, { headers: { 'X-Private': 'private' } });
     });
     assert.equal(call.href, studio + '?' + params);
@@ -46,13 +46,13 @@ test('only upcoming local times for the chosen day, tier and group reach the bro
     assert.equal(call.init.redirect, 'manual');
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.equal(response.headers.has('X-Private'), false);
-    assert.deepEqual(await response.json(), { ...slots, date: '2027-01-01', times: ['10:31','13:30'] });
+    assert.deepEqual(await response.json(), { ...slots, date: '2027-01-01', times: ['10:45','13:30'] });
   }
 });
 
 test('all available starts reach the guest, with no private calendar fields or invented gaps', async t => {
   t.mock.method(Date, 'now', () => now);
-  const times = Array.from({length: 421}, (_, i) => new Date((9 * 60 + i) * 60000).toISOString().slice(11, 16))
+  const times = Array.from({length: 37}, (_, i) => new Date((9 * 60 + 15 * i) * 60000).toISOString().slice(11, 16))
     .filter(time => !['10:00', '14:15', '14:30'].includes(time));
   const res = await onRequestGet(query('date=' + date + '&tier=essential&people=1'), () =>
     Response.json({ ...slots, times: [...times].reverse(), bookings: ['private'], capacity: 3 }));
@@ -98,17 +98,17 @@ test('calendar uses the Sri Lankan day and permits a horizon of 180 days inclusi
   assert.deepEqual(calls, ['2027-06-30']);
 });
 
-test('a guest may request a start between quarter hours without rounding in the relay or staff email', async t => {
+test('the last 6 pm start reaches the relay and staff email', async t => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     calls.push(JSON.parse(options.body));
-    return Response.json(url === studio ? { ...receipt, preferredTime:'11:37' } : { id:'email' });
+    return Response.json(url === studio ? { ...receipt, preferredTime:'18:00' } : { id:'email' });
   });
-  const response = await submit({ ...guest, preferredTime:'11:37' });
+  const response = await submit({ ...guest, preferredTime:'18:00' });
   assert.equal(response.status, 200);
-  assert.equal(calls[0].preferredTime, '11:37');
-  assert.match(calls[1].subject, /11:37 Sri Lanka/);
-  assert.match(calls[1].html, /11:37 \(Sri Lanka time\)/);
+  assert.equal(calls[0].preferredTime, '18:00');
+  assert.match(calls[1].subject, /18:00 Sri Lanka/);
+  assert.match(calls[1].html, /18:00 \(Sri Lanka time\)/);
 });
 
 test('timed requests persist before a single staff email and a nine-column sheet row', async t => {

@@ -9,12 +9,15 @@ export const displayTime = time => {
   return (Number(hours) % 12 || 12) + ':' + minutes + (Number(hours) < 12 ? ' am' : ' pm')
 }
 
-// The website and its server relay accept at most one day's worth of minutes.
-// Only Studio decides which starts are actually available.
+// Studio sets the opening hours. Never round a gap in availability into
+// a new appointment, even when an older calendar supplies every minute.
+const isGuestStart = time => typeof time === 'string' &&
+  /^(?:[01]\d|2[0-3]):(?:00|15|30|45)$/.test(time)
+
 export function availableTimes(data, date) {
   if (data?.date !== date || data?.timeZone !== 'Asia/Colombo' || !Array.isArray(data.times) || data.times.length > 1440 ||
       data.times.some(t => typeof t !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return null
-  return [...new Set(data.times)].sort()
+  return [...new Set(data.times.filter(isGuestStart))].sort()
 }
 
 export function groupStarts(times) {
@@ -27,15 +30,8 @@ export function groupStarts(times) {
   return [...groups.values()]
 }
 
-// The native picker includes every minute in this hour. Shortcuts stay
-// inside the same list, even if another booking leaves an irregular gap.
-export function quickStarts(times) {
-  if (times.length <= 4) return times
-  const quarters = times.filter(time => Number(time.slice(3)) % 15 === 0)
-  return [...new Set([times[0], ...quarters, times.at(-1)])].slice(0, 4)
-}
-
 export function visitPayload({ source, tier, packageName, makers, preferredDate, preferredTime, name, email, phone, message, newsletterConsent }) {
+  if (preferredTime && !isGuestStart(preferredTime)) throw new Error('Choose a start time on the quarter hour.')
   if (preferredTime && (!preferredDate || !['1','2','3'].includes(makers))) throw new Error('Choose the date and number of makers first.')
   return {
     source, tier, packageName, makers, preferredDate, ...(preferredTime ? { preferredTime } : {}),

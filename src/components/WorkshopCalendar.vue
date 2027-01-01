@@ -38,7 +38,7 @@
       <template v-else-if="status === 'ready'">
         <p v-if="!times.length">No openings on this day. Choose a different date or <button type="button" class="retry" @click="emit('ask')">ask us for help</button>.</p>
         <div v-else role="group" aria-label="Available start times in Sri Lanka">
-          <template v-if="byHour && groups.length > 1">
+          <template v-if="byHour">
             <h4>Choose an hour</h4>
             <div class="times hours" role="group" aria-label="Choose an hour">
               <button v-for="group in groups" :key="group.hour" type="button"
@@ -46,13 +46,8 @@
             </div>
           </template>
           <h4>Choose a start time</h4>
-          <select v-if="byHour && current.times.length > shortcuts.length" v-model="selected" class="exact"
-            :class="{ chosen:selected && !shortcuts.includes(selected) }" :aria-label="'All available start times for ' + current.label">
-            <option disabled value="">All {{ current.times.length }} times this hour</option>
-            <option v-for="time in current.times" :key="time" :value="time">{{ displayTime(time) }}</option>
-          </select>
           <div class="times" role="group" aria-label="Start time">
-            <button v-for="time in shortcuts" :key="time" type="button" :aria-pressed="selected === time"
+            <button v-for="time in visibleStarts" :key="time" type="button" :aria-pressed="selected === time"
               @click="selected = time">{{ displayTime(time) }}</button>
           </div>
         </div>
@@ -63,7 +58,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { colomboDate, addDays, displayDay, displayTime, availableTimes, groupStarts, quickStarts } from '../utils/visit.js'
+import { colomboDate, addDays, displayDay, displayTime, availableTimes, groupStarts } from '../utils/visit.js'
 
 const props = defineProps({ tier:String, people:String, active:Boolean })
 const date = defineModel('date', { type:String, required:true })
@@ -81,10 +76,10 @@ const monthTitle = computed(() => {
 })
 const full = ref(new Set()), times = ref([]), status = ref(''), invalid = ref(false), refresh = ref(0)
 const groups = computed(() => groupStarts(times.value))
-const byHour = computed(() => times.value.length > 12)
+const byHour = computed(() => times.value.length > 8)
 const hour = ref('')
 const current = computed(() => groups.value.find(group => group.hour === hour.value) || groups.value[0])
-const shortcuts = computed(() => byHour.value ? quickStarts(current.value.times) : times.value)
+const visibleStarts = computed(() => byHour.value ? current.value.times : times.value)
 const ready = ref(false)
 function chooseHour(group) {
   if (current.value === group && group.times.length > 1) return
@@ -195,13 +190,11 @@ defineExpose({ recheck })
 .time-body { min-height:46px; font-size:.875rem; color:var(--color-mutedbrown); }
 .time-body p { padding:.55rem 0; }
 .time-body h4 { font-size:.81rem; font-weight:600; color:var(--color-mutedbrown); }
-.times { grid-template-columns:repeat(auto-fit,minmax(min(5rem,45%),1fr)); gap:6px; }
+.times { grid-template-columns:repeat(auto-fit,minmax(min(5rem,23%),1fr)); gap:6px; }
 .times button { min-height:44px; font-size:.86rem; font-weight:600; font-variant-numeric:tabular-nums; }
 .times button:focus-visible { outline-offset:1px; }
-.times.hours { grid-template-columns:repeat(auto-fill,minmax(min(3.8rem,45%),1fr)); margin-bottom:.9rem; }
+.times.hours { grid-template-columns:repeat(5,minmax(0,1fr)); margin-bottom:.9rem; }
 .hours button { font-weight:500; }
-.exact { margin-top:.5rem; width:100%; min-height:46px; padding:0 .65rem; font-size:1rem; background:#fffdfa; color:var(--color-darkbrown); border:1px solid var(--color-border); border-radius:11px; cursor:pointer; }
-.exact.chosen { color:#23463c; border-color:#2c493f; background:#f2f5f1; font-weight:600; }
 .retry { color:var(--color-action); text-decoration:underline; text-underline-offset:3px; }
 .problem { color:#893e29; }
 @media(hover:hover) {
@@ -211,8 +204,7 @@ defineExpose({ recheck })
 .schedule .hours button[aria-pressed=true] { background:#f2ede5; color:var(--color-brown); border-color:var(--color-action); font-weight:600; }
 @media(max-width:480px) {
   .days button { padding:.64rem 0; border-radius:9px; }
-  .times { grid-template-columns:repeat(auto-fit,minmax(min(3.8rem,45%),1fr)); gap:5px; }
-  .times.hours { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .times { grid-template-columns:repeat(auto-fit,minmax(23%,1fr)); gap:5px; }
   .times button { font-size:clamp(.76rem,3.25vw,.86rem); border-radius:9px; }
   .time-title { margin-top:1rem; }
   .schedule { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.2rem; padding-top:.4rem; }
