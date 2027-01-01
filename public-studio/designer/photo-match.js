@@ -1283,8 +1283,8 @@ function choosePhoto(host,read,projects=false){
  host.append(field);field.click()
 }
 const validPhoto=file=>file.size<=25*1024*1024&&/^image\/(jpeg|png|heif|heic|webp|avif|bmp)$/i.test(file.type);
-function pick({model,commit}){
- choosePhoto(document.querySelector('dialog[open]')||document.body,async file=>{
+function pick({model,commit,reference}){
+ const open=async file=>{
   if(window.PhotoOutline?.open&&/\.json$/i.test(file.name))return window.PhotoOutline.open({file,model});
   const modal=document.createElement('dialog');
   modal.className='photoMatch';modal.setAttribute('aria-labelledby','pmTitle');
@@ -1293,13 +1293,14 @@ function pick({model,commit}){
    '<p id="pmStatus" role="status"></p><div id="pmOptions"></div>'+
    '<div id="pmFoot" hidden><button id="pmBack" class="secondary"></button><button id="pmNext" class="primary"></button></div>';
   const get=id=>modal.querySelector('#pm'+id);
+  if(reference)get('Title').textContent='Photo match · '+reference.code;
   get('Close').onclick=()=>modal.close();
   modal.onclose=()=>modal.remove();
   document.body.append(modal);modal.showModal();
   const retry=message=>{
    get('Hint').textContent=message;
    get('Options').innerHTML='<button id="pmAgain" class="primary">Choose another photo</button>';
-   get('Again').onclick=()=>{modal.close();pick({model,commit})}
+   get('Again').onclick=()=>{modal.close();pick({model,commit:reference?.fallback||commit})}
   };
   if(!validPhoto(file)){
    retry('Use a JPEG, PNG or WebP photo under 25 MB.');return
@@ -1314,9 +1315,11 @@ function pick({model,commit}){
    });
    if(!modal.open)return;
    if(Math.min(...size(img))<40)throw Error();
-   review(img,modal,get,model,commit)
+   review(img,modal,get,model,commit,reference?.code)
   }catch{if(modal.open)retry('Could not open the image. Try a larger JPEG or PNG.')}
- },!!window.PhotoOutline?.open)
+ };
+ if(reference)return open(reference.file);
+ choosePhoto(document.querySelector('dialog[open]')||document.body,open,!!window.PhotoOutline?.open)
 }
 // Convert a pair of strokes in crop pixels into the same angular samples
 // as the editable shank. Use the common span, ignoring pen overshoot.
@@ -1621,7 +1624,8 @@ function refinePhotoEdges(original,start,pose,apply){
  select(false)
 }
 
-function review(img,modal,$,model,commit){
+function review(img,modal,$,model,commit,code){
+ const suffix=code?' · '+code:'';
  model={...model};
  let lines=[],other,alternate=false;
  const second=()=>step===2&&alternate&&(alternate===2?other?.extra:other);
@@ -1732,7 +1736,7 @@ function review(img,modal,$,model,commit){
   $('Stage').classList.remove('pmTogether');
   $('Stage').querySelector('.pmSource')?.remove();
   $('Preview').hidden=step!==2;
-  $('Title').textContent=['Choose one ring',editing()?'Clean up the cutout':'Place details','Your 3D ring'][step];
+  $('Title').textContent=['Choose one ring',editing()?'Clean up the cutout':'Place details',code?'3D approximation':'Your 3D ring'][step]+suffix;
   next.textContent=['Match ring','See ring','Use this ring'][step];
   back.textContent=['Replace','Crop','Crop'][step];
   options.textContent='';say('');modal.scrollTop=0
@@ -1780,7 +1784,7 @@ function review(img,modal,$,model,commit){
  function trace(){
   step=1;tool='trace';lines=[];resetUI();t.hidden=false;useCutout=false;
   back.textContent='Cancel';
-  $('Title').textContent='Trace the front of the band';
+  $('Title').textContent='Trace the front of the band'+suffix;
   caption.textContent='Use a straight-on photo. Draw along the top edge from one shoulder to the other.';
   options.innerHTML='<p class="pmNote">Follow the metal under any stones. Use the full width of the ring. You can mark the stones afterwards.</p>'+
    '<button class="link" id="pmReset">Start again</button>';
@@ -1800,7 +1804,7 @@ function review(img,modal,$,model,commit){
   tool='move';other=null;preview('overlay');say('Your trace sets the visible band. Check the width and add any stones using Adjust on photo.')
  }
  function mark(){
-  $('Title').textContent=editing()?'Clean up the cutout':'Place details';
+  $('Title').textContent=(editing()?'Clean up the cutout':'Place details')+suffix;
   const stones=a.stones,s=stones[selected];
   const clean=editing(),band=tool==='band';
   caption.textContent=clean?'Brush away the background or restore the original pixels. Your 3D design stays unchanged.':
@@ -2345,7 +2349,7 @@ function review(img,modal,$,model,commit){
    for(const [id,key] of [['Orbit','3d'],['Overlay','overlay'],['Photo','photo'],['Original','original']])
     if($(id))$(id).setAttribute('aria-pressed',String(mode===key));
    $('Mix').hidden=mode!=='overlay';$('Touch').hidden=mode!=='photo';
-   caption.textContent=second()?'Angle '+(alternate+1)+' · Compare this view with the same model.':mode==='3d'?'Drag the 3D ring to rotate. Tap Original for the full photo.':
+   caption.textContent=second()?'Angle '+(alternate+1)+' · Compare this view with the same model.':mode==='3d'?(code?'Compare the shape and stones with the print before applying your edits.':'Drag the 3D ring to rotate. Tap Original for the full photo.'):
     mode==='overlay'?'Compare the visible shape at this angle. Check the cutout for missing edges.':
     mode==='original'?'Your original photo stays on this device.':
     'Your ring with the background removed.';

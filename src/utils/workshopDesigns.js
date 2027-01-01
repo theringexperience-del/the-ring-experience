@@ -1,7 +1,17 @@
+import models from '../content/studio-catalog.json' with { type: 'json' }
+import { printRings } from '../../public-studio/showroom/print-rings.js'
+export { printStyle } from '../../public-studio/showroom/print-rings.js'
+
+// A sheet reference retains its printed code. Only measured 3D designs have
+// an editor model and a calculated silver estimate.
+export const catalog = [...printRings, ...models]
+export const isPrint = item => Number.isInteger(item.stones)
+
 // Look up public identifiers in the catalogue. Never put arbitrary query
 // text in a lead, a link or a studio preview.
 export function workshopSelection(query, packages, catalog) {
-  const design = catalog.find(item => item.id === query.design)
+  const id = typeof query.design === 'string' ? query.design.trim().toLowerCase() : ''
+  const design = catalog.find(item => item.id.toLowerCase() === id)
   const pkg = packages.find(item => design && item.key === design.package)
     || packages.find(item => item.name === query.package || workshopName(item) === query.package || item.key === query.tier)
   return {
@@ -12,6 +22,7 @@ export function workshopSelection(query, packages, catalog) {
 }
 
 export function studioModel(item) {
+  if (isPrint(item)) return '/studio/#print-' + encodeURIComponent(item.id)
   return '/studio/client?id=' + encodeURIComponent(item.id)
 }
 

@@ -65,7 +65,9 @@
                 <article v-for="pkg in homepagePackages" :key="pkg.key || pkg.name" class="workshop-card">
                     <RouterLink v-if="pkg.designs.length" class="preview-image" :to="{path:'/ouroffers/',query:{tier:pkg.key}}"
                         :aria-label="'Explore ' + pkg.name + ' designs'">
-                        <img :src="pkg.designs[0].image" :alt="pkg.designs[0].name + ' ring, 3D preview'" width="600" height="450" loading="lazy" decoding="async">
+                        <span v-if="isPrint(pkg.designs[0])" class="preview-print" :style="printStyle(pkg.designs[0])" role="img"
+                            :aria-label="pkg.designs[0].name + ' ring'"></span>
+                        <img v-else :src="pkg.designs[0].image" :alt="pkg.designs[0].name + ' ring, 3D preview'" width="600" height="450" loading="lazy" decoding="async">
                     </RouterLink>
                     <div class="preview-detail">
                         <h3>{{ pkg.name }}</h3>
@@ -218,8 +220,7 @@ const { page: editorialPage, section } = useEditorialPage('/');
 const visitSteps = computed(() => editorialPage.value?.sections?.filter(item => /^visitStep/.test(item.key)) ?? []);
 import { initialContent } from '../utils/sanity.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import catalog from '../content/studio-catalog.json';
-import { duration, bookingLink } from '../utils/workshopDesigns.js';
+import { catalog, duration, bookingLink, isPrint, printStyle } from '../utils/workshopDesigns.js';
 import Card from '../components/Card.vue';
 import PageCtaSection from '../components/PageCtaSection.vue';
 import PreferredResourcesSection from '../components/PreferredResourcesSection.vue';
@@ -562,6 +563,7 @@ onBeforeUnmount(() => {
 .preview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1.3rem,2.4vw,2.5rem); margin-block:2.1rem; }
 .workshop-card,.preview-detail { display:flex; flex-direction:column; }
 .preview-image { display:block; border-radius:18px; overflow:hidden; }
+.preview-print { display:block; width:100%; aspect-ratio:5/3; }
 .preview-image img { width:100%; aspect-ratio:4/3; object-fit:cover; transition:transform .5s; }
 .preview-image:is(:hover,:focus-visible) img { transform:scale(1.045); }
 .preview-detail { flex:1; color:var(--color-mutedbrown); font-size:.92rem; }

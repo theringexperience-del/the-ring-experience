@@ -4,6 +4,7 @@ import {build, transform} from 'esbuild';
 import {readFileSync as read,writeFileSync as save,cpSync,mkdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {catalog} from '../public-studio/catalog.js';
+import {printRings} from '../public-studio/showroom/print-rings.js';
 import {collectionModel} from '../public-studio/designer/collection-model.js';
 import {pricePerPerson,currentWorkshopPackages} from '../src/content/workshopPackages.js';
 import {handAssets} from '../public-studio/tracking/hand-assets.mjs';
@@ -22,6 +23,14 @@ const clean=source=>source.replace(/^export /gm,'');
 const staticData=JSON.parse(read('src/content/studio-catalog.json','utf8'));
 assert.equal(new Set(catalog.map(row=>row.id)).size,60);
 assert.equal(catalog.length,staticData.length);
+// Printed references keep their own IDs. Never assign them model weights.
+const art=[...new Set(printRings.map(r=>r.image))];
+assert.equal(new Set(printRings.map(r=>r.id)).size,510);
+assert.equal(art.length,31);
+for(const image of art){
+ const bytes=read('dist'+image);
+ assert.equal(bytes.toString('ascii',8,12),'WEBP',image);
+}
 const packages=[
  {id:'essential',name:'Essential',price:14999,silver:3},
  {id:'signature',name:'Signature Gem Discovery',price:29999,silver:5,gemCredit:5000,includedSettings:1},
@@ -70,7 +79,7 @@ const scripts=[
  js('setting-picker'),join('reference-rim reference-pair outline-mesh outline-band outline-segment outline-accents outline-model outline-editor band-contour catalogue-fit photo-match drawing resize accents'),
  clean(js('pass').replace(/^import .*;$/m,'const collectionModel=window.collectionModel;')),
  join('consult-plan consult-tools consult locales assistant certificate try-labels try-track try-on six duet creation'),
- js('offline').replace('/* sample-source */',()=>samples),join('seven edition')
+ js('offline').replace('/* sample-source */',()=>samples),clean(S('print-rings.js')),join('seven edition')
 ].join('\n;\n');
 const client=protect(apply(D('base.html').replace('<style>/*__CSS__*/</style>','<link rel="stylesheet" href="/studio/editor.css"><link rel="apple-touch-icon" href="/studio/icons/studio-apple-v5.png">'),{
  FACETS:js('facets'),PHOTO:js('photo'),RENDER:join('mark render'),
@@ -84,8 +93,10 @@ const browser=await build({entryPoints:[dir+'showroom/main.js'],bundle:true,writ
 const styles=await style([S('style.css'),S('metals.css'),S('pieces.css'),D('outline.css'),S('mobile.css')].join('\n'));
 const home=protect(S('index.html').replace('/*STYLES*/',()=>styles).replace('/*SCRIPT*/',()=>browser.outputFiles[0].text));
 save(out+'index.html',home);
-const revision=createHash('sha256').update(home+client+studioCSS+raw('sw.js')).digest('hex').slice(0,16);
-save(out+'sw.js',raw('sw.js').replace('__REVISION__',revision));
+const release=createHash('sha256').update(home+client+studioCSS+raw('sw.js'));
+for(const path of art)release.update(read('dist'+path));
+const revision=release.digest('hex').slice(0,16);
+save(out+'sw.js',raw('sw.js').replace('__REVISION__',revision).replace('/* printed images */',()=>JSON.stringify(art)));
 // Hand detection downloads only on demand in the browser. Keep manual
 // positioning and all other controls usable when the model is unavailable.
 if(!process.argv.includes('--quick')){

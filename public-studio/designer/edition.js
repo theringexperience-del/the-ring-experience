@@ -139,7 +139,41 @@ function compareReference(){
  const spin=StudioDisplay.rotate($('edCompareModel'),design,{...angle,zoom:1});
  disposeGuide=()=>spin.dispose()
 }
+// Resolve an exact gallery code, never an external image URL. Only the selected
+// tile goes to the normal, on-device photo review. Leave the draft untouched
+// until the customer accepts the preview.
+async function openPrintedRing(item){
+ show(title(esc(item.id+' · '+item.name))+'<p id="printLoading" role="status">Opening the printed reference…</p>','vDialog');
+ const progress=$('printLoading'),current=()=>progress.isConnected&&modal.open;
+ try{
+  const img=await photoURL(item.image);
+  if(!current())return;
+  const t=document.createElement('canvas');
+  t.width=img.naturalWidth/5;t.height=img.naturalHeight/item.rows;
+  t.getContext('2d').drawImage(img,item.col*t.width,item.row*t.height,t.width,t.height,0,0,t.width,t.height);
+  const file=await new Promise(resolve=>t.toBlob(resolve,'image/png'));
+  if(!file)throw Error();
+  if(!current())return;
+  close();
+  window.RingPhoto.pick({model:c,reference:{code:item.id,file,fallback:useReferenceDesign},
+   commit(...args){
+    const slot=currentSlot();
+    slot.pkg=item.package;slot.source=item.id;slot.goal=null;
+    useReferenceDesign(...args)
+   }})
+ }catch{
+  if(current())progress.textContent='Could not load this design. Go back to the collection and try again when connected.'
+ }
+}
 function referenceStart(){
+ const code=new URLSearchParams(location.search).get('print')?.toUpperCase();
+ if(code&&!modal.open){
+  const item=printRings.find(r=>r.id===code);
+  history.replaceState(history.state,'',modeURL(guided));
+  if(item)openPrintedRing(item);
+  else show(title('Design not found')+'<p>Choose a printed ring from the collection.</p>','vDialog');
+  return true
+ }
  if(!modal.open&&new URLSearchParams(location.search).get('draw')==='1'){history.replaceState(history.state,'',modeURL(guided));edAction('draw');return true}
  if(modal.open||new URLSearchParams(location.search).get('reference')!=='1')return false;
  history.replaceState(history.state,'',modeURL(guided));

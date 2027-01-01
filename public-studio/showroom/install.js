@@ -10,6 +10,11 @@ export function installStudio(share,standalone,publicUrl){
  share.before(actions);
  actions.append(button,share);
  let deferred,installed=false,sheet;
+ function downloadPrints(){
+  if('serviceWorker' in navigator&&navigator.onLine)navigator.serviceWorker.ready
+   .then(reg=>reg.active?.postMessage({type:'SAVE_PRINTS'})).catch(()=>{})
+ }
+ if(standalone.matches||navigator.standalone)downloadPrints();
  function update(){
   button.hidden=installed||standalone.matches||!!navigator.standalone;
   if(button.hidden)sheet?.close()
@@ -17,7 +22,7 @@ export function installStudio(share,standalone,publicUrl){
  update();
  standalone.addEventListener('change',update);
  window.addEventListener('appinstalled',()=>{
-  installed=true;deferred=null;update()
+  installed=true;deferred=null;update();downloadPrints()
  });
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();deferred=event

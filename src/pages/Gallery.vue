@@ -5,7 +5,7 @@
         <p class="atelier-label">The gallery · Negombo</p>
         <h1>Rings from the workshop</h1>
         <p>See how a ring takes shape, from a first sketch to the final polish.</p>
-        <a href="#ring-designs" class="atelier-text-link">Browse 3D ring designs ↓</a>
+        <a href="#ring-designs" class="atelier-text-link">Browse ring designs ↓</a>
       </header>
       <section aria-label="Photographs of the workshop" class="photo-grid">
         <button v-for="(shot, n) in bench" :key="shot.image" type="button" :aria-label="'Enlarge ' + shot.caption" @click="openPhoto(n)">

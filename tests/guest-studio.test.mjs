@@ -109,3 +109,36 @@ test('stone-free suggestions respect strict silver limits and stop when supersed
  current=false;
  assert.deepEqual(await pending,[]);
 });
+
+import {printRings} from '../public-studio/showroom/print-rings.js';
+import {bookingLink,catalog,designReference,studioModel,workshopSelection} from '../src/utils/workshopDesigns.js';
+
+test('every half-sheet ring keeps its own artwork, printed code and workshop tier',()=>{
+ const packages=['essential','signature','ceremony'].map(key=>({key,name:key}));
+ const cells=new Set();
+ for(const [prefix,first,last,width] of [['',1,10,2],['S',1,150,2],['G',1,150,2],['F',1,200,3]]){
+  for(let n=first;n<=last;n++){
+   const code=prefix+String(n).padStart(width,'0');
+   const item=printRings.find(r=>r.id===code);
+   assert.ok(item?.name&&item.series,code);
+   const cell=[item.image,item.row,item.col].join('/');
+   assert.ok(!cells.has(cell)&&item.col<5&&item.row<item.rows,code);
+   cells.add(cell);
+   const key=item.stones===0?'essential':item.stones===1?'signature':'ceremony';
+   if(prefix==='S'||prefix==='F'&&n<=100)assert.equal(key,'essential');
+   if(prefix==='G'||prefix==='F'&&n>100)assert.notEqual(key,'essential');
+   const url=studioModel(item);
+   assert.equal(url,'/studio/#print-'+code);
+   assert.ok(designReference(item).includes(url));
+   const link=bookingLink(packages.find(pkg=>pkg.key===key),item,2);
+   const selection=workshopSelection(link.query,packages,catalog);
+   assert.equal(selection.pkg.key,key);
+   assert.equal(selection.design,item);
+   assert.equal(selection.makers,'2');
+  }
+ }
+ assert.equal(cells.size,510);
+ assert.equal(new Set(catalog.map(item=>item.id)).size,570);
+ assert.deepEqual(packages.map(p=>printRings.filter(r=>r.package===p.key).length),[255,86,169]);
+ assert.equal(workshopSelection({design:'../../wrong'},packages,catalog).design,null);
+});
