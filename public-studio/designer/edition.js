@@ -18,9 +18,10 @@ function edContent(){
  if(edPage===0){
   const shapes=['classic','flow','wave'];
   if(!shapes.includes(c.style))shapes[2]=c.style;
-  return h+'<div class="edStyles">'+edOptions(shapes,'style',sixArt,k=>clientWords.en[k]?tr(k):R.styles[k])+'</div>'+
-   '<div class="edSub">'+edButton('natural','gem',tr('natural'),'edLink')+edButton('photo','image',tr('usePhoto'),'edLink')+'</div>'+
-   '<div class="edSub sevenMore">'+edButton('more','',tr('more')+' (14)','edLink')+edButton('evolve','','Explore styles','edLink')+'</div>'
+  const shapeLabel=k=>k===c.style&&c.nestCurve&&!c.nestGap?'Custom curve':clientWords.en[k]?tr(k):R.styles[k];
+  return h+'<div class="edStyles">'+edOptions(shapes,'style',sixArt,shapeLabel)+'</div>'+
+   '<div class="edSub">'+edButton('photo','image',tr('usePhoto'),'edLink')+edButton('draw','pen','Draw your ring','edLink')+'</div>'+
+   '<div class="edSub sevenMore">'+edButton('natural','gem',tr('natural'),'edLink')+edButton('more','',tr('more')+' (14)','edLink')+edButton('evolve','','Explore styles','edLink')+'</div>'
  }
  if(edPage===5)return h+edOptions(['silver','yellow','rose','white','red'],'metal',k=>'<i class="swatch '+k+'"></i>')+
   (c.metal==='silver'?'':'<label class="edPurity">Gold <select id="edK">'+[9,10,14,18,22].map(k=>'<option value="'+k+'" '+(k===c.karat?'selected':'')+'>'+k+'K</option>').join('')+'</select></label>')+
@@ -51,7 +52,7 @@ function edContent(){
  }
  if(edPage===3)return h+edOptions(Object.keys(finishes),'finish',k=>'<i class="finishSwatch '+k+'"></i>')+
   edRow('engrave','pen',tr('engrave'),c.engraving?.text||tr('personalise'));
- return h+'<div class="edSummary"><strong>'+esc(styleName(c))+' · '+esc(metalName(c))+'</strong><p>Ø '+c.diameter+' mm · '+c.width+' × '+c.thickness+' mm<br>'+esc(c.bare?tr('plain'):c.gems[0].name)+(c.bare?'':' · '+RS.label(c,currentHead())+(c.gems.length>1?' · +'+(c.gems.length-1):''))+' · '+tr(c.finish)+'</p></div>'+
+ return h+'<div class="edSummary"><strong>'+esc(c.nestCurve&&!c.nestGap?'Custom curve':styleName(c))+' · '+esc(metalName(c))+'</strong><p>Ø '+c.diameter+' mm · '+c.width+' × '+c.thickness+' mm<br>'+esc(c.bare?tr('plain'):c.gems[0].name)+(c.bare?'':' · '+RS.label(c,currentHead())+(c.gems.length>1?' · +'+(c.gems.length-1):''))+' · '+tr(c.finish)+'</p></div>'+
  massRow()+edWarnings()+edGroup([['quote','info'],['check','check'],['certificate','download'],['portrait','image','HD image'],['show','expand','Showroom'],['replay','present',sixLabel(1)]])+'<p>'+tr('confirmFit')+'</p>'
 }
 function edWarnings(){
@@ -100,7 +101,7 @@ function edMenu(){
  show(title(tr('menu'))+'<div class="edMenuBody">'+
   '<div class="edLangRow"><a class="edCollection" href="/studio/?mode=client#collection">'+tr('collection')+'</a><select id="edLang" aria-label="Language">'+Object.entries(studioLanguages).map(([key,name])=>'<option value="'+key+'">'+name+'</option>').join('')+'</select></div>'+
   edJewellery()+group(tr('myRing'),links,true)+
-  group(tr('designTools'),[...sevenActions,['photo','image',tr('usePhoto')],['ideas','help'],['switch','sliders',tr('designer')],['more','cube'],['shuffle','reset',sixLabel(2)],['carve','sculpt',sixLabel(3)],['show','expand'],['face','top',sixLabel(view===1?5:4)],['resetView','reset',tr('viewReset')],['pair','round'],['duet','round',sixLabel(0)],['inventory','gem']])+
+  group(tr('designTools'),[['draw','pen','Draw your ring'],['photo','image',tr('usePhoto')],...sevenActions,['ideas','help'],['switch','sliders',tr('designer')],['more','cube'],['shuffle','reset',sixLabel(2)],['carve','sculpt',sixLabel(3)],['show','expand'],['face','top',sixLabel(view===1?5:4)],['resetView','reset',tr('viewReset')],['pair','round'],['duet','round',sixLabel(0)],['inventory','gem']])+
   group(tr('workshop'),[['budget','sliders'],['check','check'],['guide','help'],['certificate','download'],['replay','present',sixLabel(1)],['compare','side']])+
   edButton('end','close','','edLink')+'</div>','vDialog');
  $('edLang').value=studioLocale;
@@ -139,6 +140,7 @@ function compareReference(){
  disposeGuide=()=>spin.dispose()
 }
 function referenceStart(){
+ if(!modal.open&&new URLSearchParams(location.search).get('draw')==='1'){history.replaceState(history.state,'',modeURL(guided));edAction('draw');return true}
  if(modal.open||new URLSearchParams(location.search).get('reference')!=='1')return false;
  history.replaceState(history.state,'',modeURL(guided));
  show(title(tr('usePhoto'))+
@@ -150,11 +152,12 @@ function editionChanged(){
  if($('edOriginal')){
   const photo=!!referenceViews.get(currentSlot());
   $('edOriginal').hidden=!photo;
-  $('workName').hidden=photo
+  $('workName').hidden=photo;
+  if(c.nestCurve&&!c.nestGap&&c.bare)$('workName').textContent='Custom curve'
  }
  if(!guided||!$('edContent'))return;
  if($('sevenMove'))$('sevenMove').hidden=!!c.bare;
- const signature=JSON.stringify([edPage,edPage===2&&c.bare?[currentSlot().pkg,expiredRates()?null:rates?.packages]:null,c.style,c.metal,c.karat,c.finish,c.bare,currentHead(),c.setting,c.engraving,c.gems,edPage===4?[c.diameter,c.width,c.thickness]:null]);
+ const signature=JSON.stringify([edPage,edPage===2&&c.bare?[currentSlot().pkg,expiredRates()?null:rates?.packages]:null,c.style,edPage===0&&c.nestCurve?[c.nestCurve,c.outline,c.width,c.thickness]:null,c.metal,c.karat,c.finish,c.bare,currentHead(),c.setting,c.engraving,c.gems,edPage===4?[c.diameter,c.width,c.thickness]:null]);
  if(signature!==edSignature){
   edSignature=signature;
   $('edContent').innerHTML=edContent();sixSamples();
@@ -219,7 +222,7 @@ function edLab(tool){
  }})
 }
 function edMore(){
- show(title('Design tools')+'<div class="edMenuBody">'+edJewellery()+'</div>'+edGroup([['sketch','pen','Sketch a ring'],...sevenActions,['portrait','image','HD image'],['ideas','help'],['compare','side'],['duet','round',sixLabel(0)],['replay','present',sixLabel(1)],['pair','round'],['inventory','gem'],['show','expand'],['certificate','download'],['check','check'],['switch','back',tr('client')]]),'vDialog')
+ show(title('Design tools')+'<div class="edMenuBody">'+edJewellery()+'</div>'+edGroup([['draw','pen','Draw your ring'],['inlay','pen','Inlay'],...sevenActions,['portrait','image','HD image'],['ideas','help'],['compare','side'],['duet','round',sixLabel(0)],['replay','present',sixLabel(1)],['pair','round'],['inventory','gem'],['show','expand'],['certificate','download'],['check','check'],['switch','back',tr('client')]]),'vDialog')
 }
 function edAction(key){
  const actions={
@@ -231,6 +234,7 @@ function edAction(key){
    if(s.goal&&s.goal===previous?.silver)s.goal=upgrade.silver;
    s.pkg=upgrade.id;consultChanged();$('edStone')?.focus({preventScroll:true})
   },
+  draw:()=>window.RingDrawing.open({model:c,head:currentHead(),commit:useReferenceDesign}),
   photo:()=>window.RingPhoto.pick({model:c,commit:useReferenceDesign}),natural:naturalCollection,resize:sizeStones,
   settings:settingPicker,shuffle:sixSurprise,duet:duetStudio,replay:creationReplay,carve:()=>sculptBand(selectedIndex(),stage.angle),face:sixView,
   ideas:designBrief,compare:compareMetals,pair:makeMatch,check:()=>designCheck().catch(fail),certificate:designCertificate,show:openShowroom,
@@ -277,7 +281,7 @@ function startEdition(){
  if(!guided){
   const pro=document.createElement('div');pro.id='edPro';
   $('vDock').before(pro);pro.append($('vDock'));
-  pro.insertAdjacentHTML('beforeend','<div class="edTools">'+edButton('form','sculpt','Shape lab')+edButton('photo','image',tr('usePhoto'))+edButton('inlay','pen','Inlay')+edButton('show','expand','Showroom')+edButton('tools','sliders','More')+'</div>');
+  pro.insertAdjacentHTML('beforeend','<div class="edTools">'+edButton('form','sculpt','Shape lab')+edButton('photo','image',tr('usePhoto'))+edButton('draw','pen','Draw your ring')+edButton('show','expand','Showroom')+edButton('tools','sliders','More')+'</div>');
   $('gemSection').insertAdjacentHTML('beforeend',edButton('resize','sliders',tr('resize'),'edLink')+edButton('inventory','gem','Stones in stock','edLink'));
   $('vPair').onclick=makeMatch;
   installMobilePanels();

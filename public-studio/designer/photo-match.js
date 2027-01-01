@@ -354,12 +354,17 @@ function refineBand(a,src,fit,diameter,head){
  // together to disambiguate a sideways bend from a local width change.
  // Keep the hidden palm unmodified. A strong improvement over the fitted
  // template is required before retaining any additional control points.
- if(!head&&loss>span*.008&&loss<span*.036&&best.tilt>.25&&best.tilt<1.03&&
-    ['classic','taper'].includes(best.style)&&separate<N*.27&&inside.filter(Boolean).length>=45){
+ const clearBand=!head&&['classic','taper'].includes(best.style);
+ // A single setting can hide the crown. Fit only the two exposed
+ // shoulders and leave the stone and its seat out of the residual.
+ const exposed=head&&a.stones.length===1&&len<diameter*.42&&
+  ['classic','taper','flow','tide','wave','melt'].includes(best.style);
+ if((clearBand||exposed)&&loss>span*(head?.012:.008)&&loss<span*.036&&best.tilt>.25&&best.tilt<1.03&&
+    separate<N*.27&&inside.filter(Boolean).length>=45){
   const base=best;
   const measured=sweep(base);
   const controls=Array.from({length:9},(_,i)=>measured.at((i-4)*Math.PI/8).breadth/base.width);
-  const fit=fitShoulders(base,controls,inside,outside,starts,ends,error,span);
+  const fit=fitShoulders(base,controls,inside,outside,starts,ends,error,span,head?4:0);
   if(fit&&error(fit)<loss*.81){
    best=fit;a.curve=fit.nestCurve;
    a.checkBand=true
@@ -369,21 +374,21 @@ function refineBand(a,src,fit,diameter,head){
  if(head&&(loss>span*.027||tilt>.79)){a.checkBand=true;return}
  // Different shoulders can project to almost the same outline.
  if(loss>span*.016||[...candidates.values()].some(row=>row.m.style!==style&&row.score<loss+span*.0025))a.checkBand=true;
- Object.assign(a,{profile,style,outline,tilt,az:best.az||0,bandAngle:axis+best.angle,width:+width.toFixed(2),thickness:+thickness.toFixed(2),
+ Object.assign(a,{fitError:loss/span,profile,style,outline,tilt,az:best.az||0,bandAngle:axis+best.angle,width:+width.toFixed(2),thickness:+thickness.toFixed(2),
   camera:{x:cx+(cs*dx+sn*dy)/w,y:cy+(sn*dx-cs*dy)/h,scale:scale/w}})
 }
 // Fit changes in millimetres, using central differences of the actual
 // renderer's band sweep. A small, regularised solve avoids fitting every
 // glint. Only samples with observed inner and outer edges contribute.
-function fitShoulders(base,controls,inside,outside,starts,ends,error,span){
+function fitShoulders(base,controls,inside,outside,starts,ends,error,span,skip){
  const count=22,spacing=.205;
  const target=[];
  const N=starts.length;
  for(let j=-10;j<=10;j++){
   const i=(j+N)%N;
-  if(inside[i])target.push(i)
+  if(Math.abs(j)>=skip&&inside[i])target.push(i)
  }
- if(target.length<19)return;
+ if(target.length<(skip?12:19))return;
  function make(values){
   const outline=controls.map((x,i)=>+clamp(x+values[i+13]/base.width,.55,2.2).toFixed(3));
   const sample=i=>i<0||i>=13?0:values[i];
@@ -670,7 +675,14 @@ function fitFaces(a,diameter,box,aspect){
 // user-selected area look for local colour islands instead of treating the
 // largest foreground component as one stone. Avoid red/yellow metal glare.
 function detect(img,box=full,diameter=17.3,details='auto'){
- const src=pixelsFrom(img,box),{w,h,n,data,hue,chroma,luma}=src;
+ const src=pixelsFrom(img,box);
+ const result=initialMatch(img,box,diameter,details,src);
+ if(result.stones?.length||result.busy||result.rimAlpha||!window.BandContour)return result;
+ const fitted=window.BandContour.fit(src,diameter,result);
+ return fitted||result
+}
+function initialMatch(img,box,diameter,details,src){
+ const {w,h,n,data,hue,chroma,luma}=src;
  const [iw,ih]=size(img),span=Math.max(w,h);
  let gold=0,skin=0,bright=0,silver=0,colour=0;
  const metals=new Uint8Array(n);
@@ -743,7 +755,10 @@ function detect(img,box=full,diameter=17.3,details='auto'){
   if(fit){
    Object.assign(base,{detected:true,bandOnly:true,bandAngle:fit.axis,tilt:fit.tilt,width:fit.width,thickness:fit.thickness});
    refineBand(base,surface,fit,diameter);
-   if(recovered?.checkHead&&(!base.camera||base.style==='classic'||base.checkBand))return recovered
+   if(recovered?.checkHead){
+    if(!base.camera)return recovered;
+    if(base.checkBand||base.style==='classic')base.checkHead=true
+   }
   }else if(view.tilt){
    base.tilt=view.tilt;base.bandAngle=view.axis
   }
@@ -850,7 +865,10 @@ function detect(img,box=full,diameter=17.3,details='auto'){
   if(!a.stones.length&&doubtful())return recovered||unclear;
   if(!a.stones.length&&fit){
    refineBand(a,surface,fit,diameter);
-   if(recovered?.checkHead&&(!a.camera||a.style==='classic'||a.checkBand))return recovered
+   if(recovered?.checkHead){
+    if(!a.camera)return recovered;
+    if(a.checkBand||a.style==='classic')a.checkHead=true
+   }
   }
   return a
  }
@@ -1206,10 +1224,15 @@ function photoPanel(img,diameter){
  if(!bands.length||bands.length>4)return;
  let result;
  for(const [top,bottom] of bands){
-  const box={x:.075,y:top/h-.008,w:.85,h:(bottom-top)/h+.016};
+  let box={x:.075,y:top/h-.008,w:.85,h:(bottom-top)/h+.016};
+  // Inset dark picture cards to exclude the white page gutter.
+  const mid=Math.floor((top+bottom)/2)*w;
+  if(luma[mid+Math.floor(w*.095)]<120&&luma[mid+Math.floor(w*.905)]<120){
+   box={x:.086,y:(top+2)/h,w:.828,h:(bottom-top-4)/h}
+  }
   const fine=pixelsFrom(img,box,384),rim=window.referenceRim?.(fine);
   const shape=scene(fine);
-  if(!rim&&!shape.tilt)continue;
+  if(!rim&&!shape.tilt&&(!window.BandContour||fine.noise>12))continue;
   if(result)return;
   const match=detect(img,box,diameter);
   if(match.detected&&!match.checkHead&&!match.busy&&(match.rimAlpha||match.camera||shape.tilt))
@@ -1338,7 +1361,7 @@ function review(img,modal,$,model,commit){
  function editOutline(parent){
   if(!window.PhotoOutline?.open||!parent)return;
   const b=document.createElement('button');
-  b.className='link';b.id='pmOutline';b.type='button';b.textContent='Photo to 3D';
+  b.className='link';b.id='pmOutline';b.type='button';b.textContent='Relief editor';b.title='Trace the silhouette as a raised surface';
   b.onclick=()=>{if(!busy)window.PhotoOutline.open({image:img,box:{...(crop||full)},model:{...model}})};
   parent.append(b)
  }
@@ -1639,10 +1662,10 @@ function review(img,modal,$,model,commit){
   options.innerHTML=group(button('Orbit','3D ring')+button('Overlay','Overlay')+button('Photo','Cutout')+button('Original','Original'))+
    '<div id="pmMix" hidden>'+slider('Blend','3D opacity',0,100,56)+'</div>'+
    '<button id="pmTouch" class="link" hidden>Clean up background</button>'+
-   '<div class="pmFix"><span>'+(main?a.stones.length+' stone'+(a.stones.length===1?'':'s')+' · '+(names[cut]||'Custom')+' centre':'Plain band')+'</span><button id="pmStones" class="link">Adjust on photo</button></div>'+
-   pair(menu('Metal','Metal',metals),menu('Style','Band shape',window.RingReference.styles))+
+   '<div class="pmFix"><span>'+(main?a.stones.length+' stone'+(a.stones.length===1?'':'s')+' · '+(names[cut]||'Custom')+' centre':a.curve?'Custom curve':(window.RingReference.styles[a.style]||'Plain')+' band')+'</span><button id="pmStones" class="link">Adjust on photo</button></div>'+
+   pair(menu('Metal','Metal',metals),menu('Style','Band shape',a.curve?{custom:'Custom curve',...window.RingReference.styles}:window.RingReference.styles))+
    '<div class="pmMetrics">'+number('Diameter','Inside Ø (mm)',10,35)+number('Width','Width (mm)',1.2,30)+number('Thickness','Thickness (mm)',.9,8)+'</div>'+
-   '<div class="pmAngles"><button id="pmAnglePhoto" class="link"></button><button id="pmFirstView" hidden>Angle 1</button><button id="pmSecondView" hidden>Angle 2</button><button id="pmTrace" class="link">Trace band</button></div>'+
+   '<div class="pmAngles">'+(!main&&window.RingDrawing?'<button id="pmCurve" class="link">Edit curve</button>':'')+'<button id="pmAnglePhoto" class="link"></button><button id="pmFirstView" hidden>Angle 1</button><button id="pmSecondView" hidden>Angle 2</button><button id="pmTrace" class="link">Trace band</button></div>'+
    '<p class="pmNote" id="pmAngleTip" role="status"></p><button class="secondary" id="pmApplyView" hidden>Use suggested measurements</button>'+
    '<details><summary>Surface and angle</summary>'+
     pair(menu('Profile','Profile',{round:'Round',flat:'Flat',knife:'Knife edge'}),menu('Finish','Finish',{polished:'Polished',brushed:'Brushed',satin:'Satin',hammered:'Hammered'}))+
@@ -1657,12 +1680,22 @@ function review(img,modal,$,model,commit){
    '<p class="pmNote">Confirm the inside diameter for scale. Check hidden details with your jeweller. Photos stay on this device.</p>';
   editOutline($('Trace').parentElement);
   $('Trace').onclick=trace;
+  if($('Curve'))$('Curve').onclick=()=>{
+   if(next.disabled||!design||second())return;
+   window.RingDrawing.open({model:design.cfg,head:design.variant,commit:cfg=>{
+    a.style=cfg.style;a.width=cfg.width;a.curve=cfg.nestCurve;a.outline=cfg.outline;
+    delete a.scaleBase;
+    changed.add('style');changed.add('width');
+    other=null;preview('3d')
+   }})
+  };
   $('Diameter').value=model.diameter;$('Diameter').required=true;
   $('Diameter').setAttribute('aria-label','Inside diameter in millimetres');
   const refreshAngle=()=>{
    $('AnglePhoto').textContent=other?'Replace angle':'+ Add another angle';
    $('FirstView').hidden=$('SecondView').hidden=!other;
    $('Trace').hidden=!!second();
+   if($('Curve'))$('Curve').hidden=!!second();
    $('Stones').hidden=!!second();
    $('FirstView').ariaPressed=String(!alternate);
    $('SecondView').ariaPressed=String(alternate);
@@ -1697,11 +1730,8 @@ function review(img,modal,$,model,commit){
      if(!modal.open||!control.isConnected)return;
      const [w,h]=size(image);
      if(Math.min(w,h)<40)throw Error();
-     let box=full,b=detect(image,full,model.diameter);
-     if(!b.detected&&!b.multiple){
-      const panel=photoPanel(image,model.diameter);
-      if(panel){box=panel.box;b=panel.match}
-     }
+     const panel=photoPanel(image,model.diameter);
+     const box=panel?.box||full,b=panel?.match||detect(image,full,model.diameter);
      if(!b.detected||b.checkHead||b.busy||b.multiple)throw Error();
      if(refineViews(a,b,changed)===null){
       say('These views suggest different rings. Try a clearer angle showing the same band and stones. Your design is unchanged.');return
@@ -1738,7 +1768,7 @@ function review(img,modal,$,model,commit){
   for(const key of ['Metal','Style','Profile','Finish','Width','Thickness']){
    const field=$(key);
    const k=key.toLowerCase();
-   field.value=String(a[k]??({width:2.4,thickness:1.6,metal:'silver',style:'classic',profile:'round',finish:'polished'})[k]);
+   field.value=k==='style'&&a.curve?'custom':String(a[k]??({width:2.4,thickness:1.6,metal:'silver',style:'classic',profile:'round',finish:'polished'})[k]);
    field.required=true
   }
   if(main){
@@ -1794,8 +1824,11 @@ function review(img,modal,$,model,commit){
    a.bandAngle??=0;a.tilt=clamp(a.tilt||0,main?-Math.PI/4:-Math.PI/2,main?Math.PI/4:Math.PI/2);
    a.width=width;a.thickness=thickness;a.metal=$('Metal').value;
    a.profile=$('Profile').value;a.finish=$('Finish').value;
-   if(a.style!==$('Style').value){a.outline=null;delete a.curve}
-   a.style=$('Style').value;
+   if($('Style').value!=='custom'&&(a.style!==$('Style').value||a.curve)){
+    a.outline=null;delete a.curve;delete a.fittedContour;delete a.scaleBase;
+    a.style=$('Style').value;
+    $('Style').querySelector('option[value=custom]')?.remove()
+   }
    if(main)$('Length').placeholder='≈ '+length();
    const metric=l||length();
    if($('StoneWidth')){
@@ -1848,7 +1881,7 @@ function review(img,modal,$,model,commit){
      }).catch(()=>{if(current())say('Could not draw the overlay. Check the design in 3D.')})
     })
    }
-   const issue=issues[0]||((a.busy||a.checkBand||a.checkHead)?'Check the band shape and stone positions before applying.':'');
+   const issue=issues[0]||(!main&&a.checkHead?'Check for a setting. Use Adjust on photo to mark any stones.':!main&&a.curve?'Fitted to the visible edges. Check the curve and width in Overlay.':!main&&a.checkBand?'Check the fit in Overlay. Use Trace band if the edges differ.':(a.busy||a.checkBand||a.checkHead)?'Check the band shape and stone positions before applying.':'');
    say(issue.startsWith('Settings may touch.')&&a.rimAlpha?
     'These settings are close. Have a jeweller check the spacing before making the ring.':issue);
    next.textContent=mode==='3d'&&!photoFacets&&!second()?'Use this ring':'Check 3D ring';
@@ -1998,17 +2031,17 @@ function review(img,modal,$,model,commit){
        const result=window.OutlineModel.fromPhoto(img,box,'ring',sample,centre);
        if(result.model.band){
         lastFit=JSON.stringify(box);crop={...box};paint();
-        say('Fitted the band and centre. Choose Photo to 3D to reopen, or crop to match another ring.');
+        say('Fitted the band and centre. Choose Relief editor to reopen, or crop to match another ring.');
         window.PhotoOutline.open({image:img,box,result,model:{...model}});
         return
        }
       }
      }
-     let candidate=detect(img,crop||full,model.diameter);
-     if(initial&&!candidate.detected&&!candidate.multiple){
-      const panel=photoPanel(img,model.diameter);
-      if(panel){crop=panel.box;candidate=panel.match}
-     }
+     // Check a single product panel before treating toolbar icons, text or
+     // colour swatches in a phone screenshot as part of the jewellery.
+     const panel=initial&&!crop&&photoPanel(img,model.diameter);
+     if(panel)crop=panel.box;
+     const candidate=panel?.match||detect(img,crop||full,model.diameter);
      if(candidate.unclear){say('The background blends into the ring. Crop closer or use a contrasting surface.');return}
      if(candidate.multiple){say('More than one ring may be visible. Draw a box around one ring.');return}
      if(!crop&&candidate.busy){say('Several details overlap. Draw a box around just one ring.');return}
@@ -2019,10 +2052,10 @@ function review(img,modal,$,model,commit){
      // A busy background gives no evidence for a particular setting or width.
      changed.clear();other=null;alternate=false;tool='move';
      selected=0;measured='';preparePhoto();
-     if(a.checkHead){
+     if(a.checkHead&&!a.fittedContour){
       useCutout=false;stones('add');
       say('Check the setting. Mark each stone, or continue for a plain band.')
-     }else preview(a.checkBand||a.busy?'overlay':'3d')
+     }else preview((a.checkBand||a.busy)&&!a.fittedContour?'overlay':'3d')
     }catch{step=0;focus();say('Choose a clearer area or a different photo.')}
     finally{busy=false;back.disabled=false;if(step!==2)next.disabled=false}
    })

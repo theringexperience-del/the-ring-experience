@@ -61,13 +61,13 @@ function protect(html){
  const csp="default-src 'none'; script-src "+hashes.join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'";
  return html.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+head)
 }
-const studioCSS=css('style reference plan workspace zones sculpt client client-guide gem-layout consult pricing modeling edition try-on six duet creation setting-picker guided photo-match outline seven mobile');
+const studioCSS=css('style reference plan workspace zones sculpt client client-guide gem-layout consult pricing modeling edition try-on six duet creation setting-picker guided photo-match outline seven mobile drawing');
 const style=async source=>(await transform(source,{loader:'css',minify:true,legalComments:'none'})).code;
 save(out+'editor.css',await style(studioCSS));
 const samples=clean(S('samples.js'))+'\n;samples.push(...'+JSON.stringify(catalog)+');';
 const shared=js('collection-model').replace('export function collectionModel(','window.collectionModel=function(');
 const scripts=[
- js('setting-picker'),join('reference-rim reference-pair outline-mesh outline-band outline-segment outline-accents outline-model outline-editor photo-match resize accents'),
+ js('setting-picker'),join('reference-rim reference-pair outline-mesh outline-band outline-segment outline-accents outline-model outline-editor band-contour photo-match drawing resize accents'),
  clean(js('pass').replace(/^import .*;$/m,'const collectionModel=window.collectionModel;')),
  join('consult-plan consult-tools consult locales assistant certificate try-labels try-track try-on six duet creation'),
  js('offline').replace('/* sample-source */',()=>samples),join('seven edition')

@@ -27,14 +27,15 @@ async function sixSamples(){
  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
  for(const t of $('edContent').querySelectorAll('canvas[data-band], [data-jewel] canvas')){
   const shape=t.dataset.band,index=t.parentElement.dataset.jewel;
-  const cache=shape?sixSwatches:sixGems,key=shape?shape+metal:index;
+  const custom=shape===c.style&&c.nestCurve&&!c.nestGap;
+  const cache=shape?sixSwatches:sixGems,key=custom?JSON.stringify([shape,metal,c.width,c.thickness,c.profile,c.nestCurve,c.outline]):shape?shape+metal:index;
   try{
    if(!cache.has(key)){
     await frame();
     if(!t.isConnected||trayRevision!==token)return;
     const img=canvas(186,106);
     if(shape){
-     const cfg={...newRing(),metal,style:shape,width:3.5,thickness:1.75,bare:true,gems:[]};
+     const cfg=custom?{...c,bare:true,gems:[]}:{...newRing(),metal,style:shape,width:3.5,thickness:1.75,bare:true,gems:[]};
      await StudioDisplay.exportView(img,{cfg,v:0},{az:.2,elev:.43,roll:-.12,zoom:1.05,quick:true},{current:()=>trayRevision===token})
     }else stoneTile(img,edStone(stones[index][0],'round',4));
     if(!t.isConnected||trayRevision!==token)return;

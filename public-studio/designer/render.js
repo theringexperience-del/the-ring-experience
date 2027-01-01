@@ -780,7 +780,8 @@ function gemMounts(c,v,model=bandModel(c,v)){
   const offset=manual?0:clip(g.offset||0,lo,hi);
   angle=Number.isFinite(g.seatAngle)?clip(g.seatAngle,-180,180)*PI/180:clip(angle+offset/ro,-PI+.02,PI-.02);
   let z=ro+h+(claw?.95:split?.54:.12)+(index&&split?.67:0);
-  const supported=manual||!!anchor||!original||!!index&&(claw||rotated||dense)||!!zones&&(split||!!index&&at(angle).thickness!==T)||!!offset||!!g.shift;
+  const followsCurve=c.nestCurve?.length===128&&!split;
+  const supported=followsCurve||manual||!!anchor||!original||!!index&&(claw||rotated||dense)||!!zones&&(split||!!index&&at(angle).thickness!==T)||!!offset||!!g.shift;
   const f=at(angle);
   let support;
   if(index&&split&&!supported){
@@ -795,7 +796,7 @@ function gemMounts(c,v,model=bandModel(c,v)){
     base=zones?max(ri+.5,top-.24):top-.24;z=top+h+(claw?.28:.12)
    }else{
     base+=seat;z+=seat;
-    if((manual||offset||anchor)&&!split){
+    if((manual||offset||anchor||followsCurve)&&!split){
      const delta=radius(angle,f,0,1,1)-radius(0,at(0),0,1,1);
      base+=delta;z+=delta;centre=f.sweep
     }

@@ -1,0 +1,73 @@
+// Run with Node 24 and @napi-rs/canvas. No photos or remote services.
+// Generate each source silhouette independently of bandSweep and drawRing.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {collectionModel} from '../public-studio/designer/collection-model.js';
+import {encodePass,decodePass} from '../public-studio/designer/pass.js';
+const {createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas');
+globalThis.window=globalThis;
+window.collectionModel=collectionModel;
+globalThis.document={createElement:()=>createCanvas(10,10)};
+for(const part of ['facets','render','reference','photo','modeling','reference-rim','reference-pair','band-contour','photo-match'])
+ await import('../public-studio/designer/'+part+'.js');
+window.ringShadow=()=>{};
+const {sin,cos,exp,PI,round}=Math;
+const base={width:2.8,diameter:17.3,thickness:1.6,style:'classic',metal:'silver',
+ bare:true,gems:[],karat:18,finish:'polished',profile:'round'};
+const shapes={
+ straight:a=>[0,2.8],
+ wave:a=>[1.8*sin(2*a)*(.55+.45*cos(a)),2.65],
+ curve:a=>[2.5*sin(3*a)*(.5+.5*cos(a)),2.45+.65*cos(2*a+.5)],
+ swell:a=>[1.6*cos(2*a-.45)*(.55+.45*cos(a)),2.3+2.4*exp(6*(cos(a-.45)-1))],
+ ripple:a=>[1.15*sin(4*a+.32)+.6*sin(3*a),3.4+.66*sin(5*a+.7)],
+ taper:a=>[0,2.9+1.3*sin(2*a+.32)]
+};
+const size=480;
+const views=[[.53,0,false],[.72,1.54,true],[.45,-.43,true],[.28,.21,false],[.78,-2.92,false]];
+function fixture(shape,tilt,roll,gold){
+ const ctx=createCanvas(size,size).getContext('2d');
+ ctx.fillStyle='#faf9f7';ctx.fillRect(0,0,size,size);
+ function point(a,b){
+  const [bend,width]=shape(a),r=9.45+.8*cos(b),x=r*sin(a),z=r*cos(a),y=bend+.5*width*sin(b);
+  const s=17/(1-(z*cos(tilt)-y*sin(tilt))/90),up=z*sin(tilt)+y*cos(tilt);
+  return [size*.51+s*(x*cos(roll)+up*sin(roll)),size*.49+s*(x*sin(roll)-up*cos(roll))]
+ }
+ for(let i=0;i<200;i++){
+  const pts=[];
+  for(const j of [i,i+1])for(let k=0;k<24;k++)pts.push(point(j*PI/100,k*PI/12));
+  const v=135+42*sin(i*.4)+32*cos(i*.88);
+  ctx.fillStyle='rgb('+(gold?[v+43,v+1,v-54]:[v-3,v,v+4]).map(round).join(',')+')';
+  ctx.beginPath();
+  for(let j=0;j<36;j++){
+   const u=cos(j*PI/18),v=sin(j*PI/18);
+   ctx.lineTo(...pts.reduce((a,b)=>a[0]*u+a[1]*v>b[0]*u+b[1]*v?a:b))
+  }
+  ctx.closePath();ctx.fill()
+ }
+ return ctx
+}
+const organic=[],plain=[];
+for(const [name,shape] of Object.entries(shapes))for(const view of views){
+ const src=fixture(shape,...view),dst=createCanvas(size,size);
+ const a=RingPhoto.detect(src.canvas,undefined,base.diameter);
+ assert.equal(a.stones.length,0,'invented stone on '+name);
+ assert.ok(a.detected,'missed '+name+' '+view);
+ const d=RingPhoto.plan(base,a,1,0);
+ const saved=await decodePass(await encodePass({rings:[{c:d.cfg,variant:0}]}));
+ assert.deepEqual(saved.rings[0].c.nestCurve,d.cfg.nestCurve);
+ assert.deepEqual(saved.rings[0].c.outline,d.cfg.outline);
+ assert.ok(!/camera|bandMask|rimAlpha/.test(JSON.stringify(saved)));
+ drawRing(dst,saved.rings[0].c,0,{...RingPhoto.photoPose(d,a,{x:0,y:0,w:1,h:1},1),quick:true});
+ const A=src.getImageData(0,0,size,size).data,B=dst.getContext('2d').getImageData(0,0,size,size).data;
+ let both=0,union=0;
+ for(let i=0;i<A.length;i+=4){
+  const x=A[i+1]<227,y=B[i+3]>127;
+  both+=+(x&&y);union+=+(x||y)
+ }
+ (name==='straight'?plain:organic).push(both/union)
+}
+const mean=a=>a.reduce((x,y)=>x+y)/a.length;
+console.log('Mean silhouette intersection over union',organic.length,mean(organic),plain.length,mean(plain));
+assert.ok(mean(organic)>.85&&mean(plain)>.92);
+const set={...base,bare:false,nestCurve:Array(128).fill(2),gems:[{shape:'round',color:'#336699',length:3,width:3}]};
+assert.equal(gemMounts(set,0)[0].centre,2);

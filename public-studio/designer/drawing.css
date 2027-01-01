@@ -1,0 +1,67 @@
+dialog.ringDraw{width:min(96vw,510px);max-height:94dvh;padding:14px 16px 0;border:1px solid #ece4d9;border-radius:22px;color:var(--ink);background:white;overscroll-behavior:contain;--rd-line:#e7ddcf}
+dialog.ringDraw[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.ringDraw .rdTop,.ringDraw .rdTools,.ringDraw .rdSize,.ringDraw #rdGems{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ringDraw #rdTitle{font:normal 26px/1.1 var(--serif);margin:0;letter-spacing:-.035em}
+.ringDraw button{font-size:13px;min-height:42px}
+.ringDraw #rdClose{width:42px;font:26px/1 var(--serif);border-radius:50%;background:#f7f4ef}
+.ringDraw .rdView{position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 43%,#fffefa 12%,#f1eadf 95%);border-radius:15px;overflow:hidden;padding-bottom:32px}
+.ringDraw .rdView span,.ringDraw #rdGems{position:absolute;bottom:0;font-size:12px;min-height:38px;color:#674b33}
+.ringDraw .rdView span{left:13px;display:flex;align-items:center;pointer-events:none}
+.ringDraw #rdGems{right:13px;cursor:pointer}
+.ringDraw input{accent-color:var(--brown)}
+.ringDraw #rdGems input{width:18px;height:18px;margin:0}
+.ringDraw canvas{display:block;width:100%;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ringDraw canvas:focus-visible{outline:2px solid #9b6d44;outline-offset:-3px}
+.ringDraw #rdPreview{height:clamp(134px,28dvh,285px);object-fit:contain;cursor:grab}
+.ringDraw #rdPad{height:clamp(116px,21dvh,200px);border-radius:12px;background:#faf8f3;box-shadow:inset 0 0 0 1px var(--rd-line);cursor:crosshair}
+.ringDraw .rdEdit{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:center}
+.ringDraw .rdTools{gap:3px}
+.ringDraw .rdTools [role=group]{display:flex;background:#f3eee6;padding:3px;flex:1;border-radius:12px;margin-right:5px}
+.ringDraw .rdTools button{flex:1;min-width:0;padding:0 5px;font-weight:550;border-radius:10px;color:var(--brown)}
+.ringDraw .rdTools button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #59311520}
+.ringDraw .rdTools #rdUndo,.ringDraw .rdTools #rdReset{flex:0 0 auto;min-width:48px}
+.ringDraw #rdHelp{color:#68533e;font:13px/1.4 var(--sans);margin:0;min-height:2.8em}
+.ringDraw .rdSize{font-size:13px;font-weight:550;gap:12px}
+.ringDraw #rdWidth{display:block;flex:1;height:38px;padding:0;margin:0;min-width:0;width:0;appearance:auto}
+.ringDraw #rdValue{min-width:61px;text-align:right;font-variant-numeric:tabular-nums}
+.ringDraw .rdFoot{position:sticky;bottom:0;background:white;padding:0 0 max(16px,env(safe-area-inset-bottom))}
+.ringDraw #rdApply{width:100%;min-height:48px;font-size:15px;border-radius:13px}
+@media(max-height:685px),(max-width:360px){
+ dialog.ringDraw[open]{gap:5px;padding:8px 12px 0}
+ .ringDraw #rdTitle{font-size:22px}
+ .ringDraw #rdPreview{height:clamp(110px,24dvh,200px)}
+ .ringDraw .rdEdit{gap:4px}
+ .ringDraw #rdHelp{font-size:12px}
+ .ringDraw .rdFoot{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-height:580px) and (orientation:portrait){
+ .ringDraw #rdPreview{height:21dvh}
+ .ringDraw #rdPad{height:19dvh;min-height:98px}
+}
+@media(min-width:820px),(orientation:landscape) and (min-width:620px) and (max-height:520px){
+ dialog.ringDraw[open]{width:min(95vw,1010px);grid-template-columns:1.12fr 1fr;gap:12px 24px;padding:20px}
+ .ringDraw .rdTop{grid-column:1/-1}
+ .ringDraw .rdView{grid-area:2/1/4/2}
+ .ringDraw #rdPreview{height:clamp(245px,44dvh,420px)}
+ .ringDraw #rdPad{height:clamp(145px,28dvh,270px)}
+ .ringDraw .rdFoot{align-self:end;padding:0}
+}
+@media(orientation:landscape) and (min-width:620px) and (max-height:520px){
+ dialog.ringDraw[open]{padding:5px 12px 9px;gap:4px 12px;grid-template-columns:1fr 1.1fr}
+ .ringDraw .rdView{grid-area:1/1/4/2}
+ .ringDraw .rdTop{grid-column:2}
+ .ringDraw #rdPreview{height:64dvh}
+ .ringDraw #rdPad{height:clamp(90px,29dvh,150px)}
+ .ringDraw #rdApply{min-height:42px}
+}
+#edClient #edContent .edSub.sevenMore{grid-template-columns:1.3fr 1fr 1.1fr;gap:5px}
+#edClient #edContent .edSub.sevenMore button{font-size:12px;padding:3px;line-height:1.2}
+#edClient #edContent .edSub.sevenMore .ic{display:none}
+#edClient #edContent .edSub:has([data-ed=photo]){grid-template-columns:1.2fr 1fr}
+#edClient #edContent .edSub button[data-ed=draw],#edPro .edTools button[data-ed=draw]{background:#fff9ef;border:1px solid #ceb493;color:#674220;line-height:1.2;gap:5px}
+#edClient #edContent .edSub button[data-ed=draw]{font-size:clamp(12px,3.3vw,13px);padding:4px;min-height:42px}
+#edPro .edTools{grid-template-columns:1fr 1.35fr 1.2fr 1fr .75fr}
+#edPro .edTools button[data-ed=draw]{margin:4px 2px;border-radius:9px;padding:3px;min-height:38px}
+#edClient #edContent .edSub button[data-ed=draw] .ic{display:block;width:15px;height:15px}
+#pmOptions .pmAngles:has(#pmCurve:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px}
+#pmOptions .pmAngles:has(#pmCurve:not([hidden])) button{background:#faf7f1;border-radius:10px;font-size:13px}
