@@ -1,0 +1,104 @@
+html:has(.olDialog[open]){overflow:hidden}
+dialog.olDialog{--olGreen:#163d35;--olText:#2d312b;--olLine:#ddd8ce;--olPaper:#faf9f5;position:fixed;inset:0;width:min(1190px,96vw);height:min(795px,93dvh);max-width:none;max-height:none;background:var(--olPaper);color:var(--olText);font:normal 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:auto;border:0;border-radius:22px;padding:0;overflow:hidden;overscroll-behavior:contain;box-shadow:0 14px 90px #06180f38;box-sizing:border-box;text-align:left}
+.olDialog::backdrop{background:#11251fd1;backdrop-filter:blur(7px)}
+dialog.olDialog[open]{display:flex;flex-direction:column}
+.olDialog *{box-sizing:border-box;min-width:0;letter-spacing:normal}
+.olDialog [hidden]{display:none!important}
+.olDialog :is(button,select,input){margin:0;font:inherit;font-weight:500;letter-spacing:normal;text-transform:none;line-height:1.25;position:static;white-space:normal;box-shadow:none;color:inherit;cursor:pointer}
+.olDialog button{min-height:42px;padding:8px 13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--olLine);border-radius:11px;background:transparent;width:auto;touch-action:manipulation;transition:background .15s}
+.olDialog button:disabled{opacity:.38;cursor:default}
+.olDialog button:enabled:hover{border-color:#987d54}
+.olDialog button[aria-pressed=true]{background:#e1ebe5;color:#163d35;border-color:#366858}
+.olDialog :focus-visible{outline:2px solid #b99058;outline-offset:2px}
+.olTitle,.olTitle>div,.olBottom,.olViews,.olLine,.olChips,.olMeasure{display:flex;align-items:center;gap:7px}
+.olTitle{justify-content:space-between;padding:15px 24px 12px}
+.olTitle span{font-size:10px;letter-spacing:.2em;color:#83653c;font-weight:600;margin-right:10px}
+.olTitle strong{font:normal 29px/1.12 Georgia,serif;letter-spacing:-.04em}
+.olTitle button{border:none;color:#365146}
+.olTitle button:last-child{font-size:26px;line-height:1;border:1px solid var(--olLine);border-radius:50%;width:41px}
+.olMain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(345px,1fr);grid-template-rows:100%;gap:clamp(18px,2.5vw,38px);padding:6px 26px 24px 18px}
+.olStage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 46% 42%,#34544b,#172e29 60%,#0b201d);padding:16px 12px;--olLine:#fff4;color:#fbf7ee;user-select:none}
+.olStage[data-light=daylight]{background:radial-gradient(ellipse at center,#fff,#ede6db 80%);color:#393126;--olLine:#35271040}
+.olStage :is(.olModes,.olViews){display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;font-size:13px}
+.olStage button{border-radius:30px;min-height:38px;padding:8px 15px;min-width:38px}
+.olStage button[aria-pressed=true],.olStage [data-act=done]{background:#fffaf0;color:#203931;border-color:#c5b799}
+.olSpace{position:relative;isolation:isolate;min-height:0}
+.olSpace canvas{display:block;position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;margin:0;border:0;border-radius:0;background:none;touch-action:none;box-shadow:none}
+.olCompare{position:absolute;inset:0;display:flex;align-items:start;justify-content:space-between;pointer-events:none}
+.olCompare span{margin:8px;padding:5px 10px;border-radius:22px;background:#142722d9;color:#fff;font-size:12px}
+.olCompare input[type=range]{pointer-events:auto;position:absolute;top:47%;left:0;width:100%;height:44px;background:transparent;appearance:none;border:none;padding:0;touch-action:none}
+.olCompare input::-webkit-slider-thumb{appearance:none;width:35px;height:35px;border-radius:50%;box-shadow:0 2px 7px #0004;background:radial-gradient(circle,#29534c 14%,#fff 16%);border:1px solid #7778}
+.olCompare input::-moz-range-thumb{width:32px;height:32px;background:white;border-radius:50%}
+.olViews span{font-size:13px;padding-inline:5px;text-align:center}
+.olPanel{display:flex;flex-direction:column;min-height:0}
+.olTabs .olLine{border-bottom:1px solid var(--olLine)}
+.olDialog .olTabs button{border:0;border-bottom:2px solid transparent;flex:1 1 0;justify-content:center;padding:10px 1px;border-radius:0;background:transparent;color:#665e52;font-weight:500}
+.olDialog .olTabs [aria-pressed=true]{border-bottom-color:var(--olGreen);font-weight:650;color:var(--olGreen)}
+.olControls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c9bda9 transparent;padding:17px 7px 8px 1px}
+.olControls h3{color:#2e2a22;font:normal clamp(23px,2vw,30px)/1.18 Georgia,serif;margin:2px 0 9px;letter-spacing:-.025em}
+.olPanel p{color:#635e54;font-size:13px;line-height:1.5;margin:8px 0 14px}
+.olControls .olLine{margin:12px 0;flex-wrap:wrap}
+.olControls .olLine button{flex:1 1 auto}
+.olDialog .olRange,.olDialog .olMeasure label,.olDialog .olSelect{font-size:14px;font-weight:500;color:var(--olText);display:grid;align-items:center;grid-template-columns:1fr auto;gap:2px 8px;margin:12px 0;padding:0;line-height:1.35;text-transform:none}
+.olRange input[type=range]{grid-column:1/-1;width:100%;height:30px;appearance:auto;accent-color:#20483e;padding:0;border:none;background:transparent}
+.olRange output,.olMeasure span,.olMeasure small{font-size:13px;font-weight:500;line-height:1.5;color:#72572f;font-variant-numeric:tabular-nums}
+.olMeasure{gap:18px;border-block:1px solid var(--olLine);margin-top:12px}
+.olMeasure label{flex:1}
+.olDialog .olMeasure input,.olDialog .olSelect select{background:#fffdf8;border-radius:9px;border:1px solid var(--olLine);grid-column:1/-1;font-size:16px;color:#252923;padding:8px 10px;height:42px;width:100%;appearance:auto;cursor:auto}
+.olMeasure input{margin-top:4px}
+.olDialog .olSelect select{grid-column:auto;cursor:pointer;min-width:135px;font-size:15px}
+.olMetals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.olMetals button{justify-content:start;padding:11px 8px}
+.olDialog i{width:26px;height:26px;display:inline-block;flex:none;border-radius:50%;box-shadow:inset -3px -4px 7px #28140049,0 0 0 1px #54391826;background:linear-gradient(135deg,#fffd,transparent 44%,#2d14112b 65%,#fffa 90%),var(--t)}
+.olChips{flex-wrap:wrap;margin:12px 0}
+.olChips button{padding:6px;min-width:38px}
+.olPalette{gap:5px}
+.olPalette button{border-radius:50%;min-height:32px;min-width:32px;padding:3px;border-color:transparent}
+.olPalette input[type=color]{width:36px;min-height:33px;height:33px;border:1px solid var(--olLine);padding:1px}
+.olExports{display:grid;gap:8px}
+.olPanel .olStatus{color:#795126;font-size:13px;flex:none;line-height:1.3;margin-block:8px}
+.olStatus:empty{display:none}
+.olBottom{padding-top:12px;border-top:1px solid var(--olLine)}
+.olBottom button{min-height:48px}
+.olDialog .olPrimary{background:#163d35;color:white;flex:1;border-color:#163d35}
+#pmOutline{font-size:13px;min-height:40px;padding:7px 10px}
+@media(max-width:805px) and (orientation:portrait),(max-width:655px){
+ dialog.olDialog{width:100vw;height:100dvh;border-radius:0;padding-top:env(safe-area-inset-top)}
+ .olMain{grid-template-columns:100%;grid-template-rows:minmax(213px,46%) minmax(0,1fr);gap:4px;padding:0 10px max(9px,env(safe-area-inset-bottom))}
+ .olTitle{padding:7px 11px}
+ .olTitle span{display:none}
+ .olTitle strong{font-size:24px}
+ .olTitle button{padding:7px;font-size:13px}
+ .olStage{padding:8px}
+ .olStage button{padding:6px 11px;min-height:36px;font-size:12px}
+ .olViews{gap:4px}
+ .olControls{padding:10px 5px}
+ .olControls h3{font-size:22px;margin:0 0 5px}
+ .olPanel p{margin:6px 0 8px}
+ .olBottom{padding-top:7px}
+ .olBottom button{min-height:44px}
+ .olPanel .olStatus{font-size:12px;margin:3px 0}
+}
+@media(max-width:370px){
+ .olStage button{padding:6px 9px;min-width:32px}
+ .olTitle strong{font-size:21px}
+ .olTitle>div{gap:1px}
+ .olTitle button:last-child{width:36px;min-height:36px}
+ .olControls .olLine button{padding-inline:8px}
+ .olBottom button{font-size:13px;min-height:40px}
+}
+@media(max-height:525px) and (min-width:580px){
+ dialog.olDialog{height:100dvh;width:100vw;border-radius:0}
+ .olMain{grid-template-columns:minmax(0,1fr) minmax(285px,42%);grid-template-rows:100%;padding:0 10px 8px;gap:12px}
+ .olTitle{padding:3px 10px}
+ .olTitle strong{font-size:21px}
+ .olTitle span{display:none}
+ .olViews button,.olModes button{font-size:12px;padding:5px 8px;min-width:33px;min-height:34px}
+ .olBottom,.olStage{padding:6px}
+ .olBottom button{min-height:36px}
+}
+.olStart{padding-bottom:6px;margin-bottom:13px;border-bottom:1px solid var(--olLine)}
+.olStart .olPrimary{width:100%;min-height:46px}
+.olDemo .olTitle span{display:inline-block}
+@media(max-width:420px){.olDemo .olTitle span{font-size:9px;letter-spacing:.06em;margin-right:2px}.olDemo .olTitle strong{font-size:20px}}
+@media(max-width:355px){.olDemo .olTitle span{display:none}}

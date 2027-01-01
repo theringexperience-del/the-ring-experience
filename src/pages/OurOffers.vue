@@ -1,43 +1,75 @@
 <template>
-    <div id="ourOffers" ref="offersRoot" class="w-full">
-        <section data-reveal class="w-full pt-28 pb-20 sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-28">
-            <div class="mx-auto w-11/12 sm:w-10/12">
-                <div class="mx-auto max-w-3xl text-center">
-                    <p class="text-xs tracking-[0.2em] text-(--color-mutedbrown) uppercase">{{ packagesSectionContent.eyebrow }}</p>
-                    <h1 class="mt-3 font-display text-5xl leading-tight text-(--color-brown) sm:text-6xl">{{ packagesSectionContent.heading }}</h1>
-                    <p class="mx-auto mt-4 max-w-2xl text-base text-(--color-brown) sm:text-lg" style="opacity: 0.85;">
-                        {{ packagesSectionContent.description }}
-                    </p>
+    <div id="ourOffers" class="w-full">
+        <div class="atelier-wrap">
+            <header class="atelier-intro offer-intro">
+                <div>
+                    <p class="atelier-label">{{ packagesSectionContent.eyebrow }} · Negombo</p>
+                    <h1>{{ packagesSectionContent.heading }}</h1>
                 </div>
-
-                <div class="mx-auto mt-8 h-px w-24 bg-(--color-noisette)"></div>
-
-                <div class="mt-10 grid grid-cols-1 gap-6 lg:gap-8">
-                    <article v-for="pkg in packagesContent" :key="pkg.key || pkg.name"
-                        class="offer-card rounded-sm border bg-white/74 p-7 sm:p-8 lg:p-10"
-                        :style="{ borderColor: pkg.key === 'signature' ? '#B08942' : 'color-mix(in srgb, var(--color-darkbrown) 18%, transparent)', background: pkg.key === 'signature' ? '#FFF9ED' : undefined }">
-                        <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                            <div class="max-w-[60ch]">
-                                <p class="text-xs tracking-[0.14em] text-(--color-mutedbrown) uppercase">{{ pkg.tag }}</p>
-                                <h2 class="mt-2 font-display text-4xl leading-tight text-(--color-brown)">{{ pkg.name }}</h2>
-                                <p class="mt-2 text-sm tracking-[0.08em] text-(--color-noisette) uppercase">{{ pkg.duration }}</p>
-                                <p class="mt-4 text-base leading-relaxed text-(--color-brown)" style="opacity: 0.9;">
-                                    {{ pkg.fullDescription || pkg.summary }}
-                                </p>
-                                <p v-if="pkg.idealFor" class="mt-4 text-sm text-(--color-mutedbrown)">
-                                    Ideal for: <span class="text-(--color-brown)">{{ pkg.idealFor }}</span>
-                                </p>
-                                <ul v-if="pkg.highlights?.length" class="mt-4 grid gap-2 text-sm text-(--color-brown)">
-                                    <li v-for="highlight in pkg.highlights" :key="`${pkg.key}-${highlight}`">- {{ highlight }}</li>
-                                </ul>
-                            </div>
-                            <div class="flex shrink-0 flex-col items-start gap-3 lg:items-end">
-                                <Button type="button" @click="focusFormForPackage(pkg.name)">{{ pkg.buttonLabel }}</Button>
-                                <RouterLink :to="{ path: '/bookexperience/', query: { package: pkg.name } }" class="ui-button ui-button-outline inline-flex min-h-12 items-center justify-center px-6 py-3">Check availability</RouterLink>
+                <div class="offer-links">
+                    <span>Prices per person</span>
+                    <a href="#compare" class="atelier-text-link">Compare packages ↓</a>
+                </div>
+            </header>
+            <DesignCollection :packages="packagesContent" :makers="makers" />
+        </div>
+        <section id="compare" class="compare" aria-labelledby="compare-title">
+            <div class="atelier-wrap">
+                <div class="compare-top">
+                    <div>
+                        <p class="atelier-label">Private workshops</p>
+                        <h2 id="compare-title" class="atelier-title mt-2">Compare packages</h2>
+                    </div>
+                    <div class="makers" role="group" aria-label="Number of makers">
+                        <button v-for="n in [1,2,3]" :key="n" type="button" :aria-pressed="makers === n" @click="makers=n">
+                            {{ n }} {{ n === 1 ? 'maker' : 'makers' }}
+                        </button>
+                    </div>
+                </div>
+                <table class="comparison">
+                    <caption class="sr-only">Workshop prices and inclusions for {{ makers }} {{ makers === 1 ? 'maker' : 'makers' }}</caption>
+                    <thead>
+                        <tr><th v-for="pkg in packagesContent" :key="pkg.key" scope="col">{{ workshopName(pkg) }}</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td v-for="pkg in packagesContent" :key="pkg.key" aria-live="polite">
+                                <strong>{{ pricePerPerson(pkg) ? formatLkr(makers * pricePerPerson(pkg)) : pkg.tag }}</strong>
+                                <small>{{ duration(pkg) }}</small>
+                            </td>
+                        </tr>
+                        <tr v-for="field in comparisonRows" :key="field.label">
+                            <td v-for="pkg in packagesContent" :key="pkg.key">
+                                <small>{{ field.label }}</small>{{ field.values[pkg.key] || 'Ask us' }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td v-for="pkg in packagesContent" :key="pkg.key">
+                                <RouterLink :to="bookingLink(pkg, null, makers)" :aria-label="'Enquire about ' + pkg.name" class="atelier-text-link">Enquire →</RouterLink>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="compare-note">Prices are for {{ makers }} {{ makers === 1 ? 'maker' : 'makers' }}. Materials are per person. Extra silver costs LKR 2,000 per gram. Pay the difference if your stone exceeds its allowance. Gold and advanced settings need a separate quote.</p>
+                <article v-for="pkg in packagesContent" :key="pkg.key || pkg.name" class="offer-card">
+                    <details>
+                        <summary>
+                            <span>{{ pkg.name }}</span>
+                            <span class="text-sm text-(--color-mutedbrown)">{{ pkg.tag }}</span>
+                        </summary>
+                        <div class="pb-6">
+                            <p class="max-w-2xl text-base">{{ pkg.fullDescription || pkg.summary }}</p>
+                            <ul v-if="pkg.highlights?.length" class="mt-4 max-w-3xl list-disc space-y-1 pl-5 text-sm text-(--color-mutedbrown)">
+                                <li v-for="highlight in pkg.highlights" :key="highlight">{{ highlight }}</li>
+                            </ul>
+                            <div class="mt-5 flex flex-wrap gap-3">
+                                <RouterLink :to="bookingLink(pkg, null, makers)" class="ui-button ui-button-solid min-h-12 px-6">Check availability</RouterLink>
+                                <button type="button" class="ui-button ui-button-outline min-h-12 px-6" @click="focusFormForPackage(pkg.name)">Ask a question</button>
                             </div>
                         </div>
-                    </article>
-                </div>
+                    </details>
+                </article>
+                <p class="compare-note">{{ packagesSectionContent.description }}</p>
             </div>
         </section>
 
@@ -46,7 +78,7 @@
             <p class="mt-4 leading-relaxed">Our private jewellery-making workshops welcome beginners, couples and travellers. Design a personal sterling-silver ring with guidance from a local artisan, explore optional gemstones, and take home your finished piece. Visit The Ring Experience at 63/1 Porutota Road, Negombo.</p>
             <p class="mt-4 text-sm"><RouterLink to="/ring-making-guide/" class="underline">How ring making works</RouterLink> · <RouterLink to="/journal/make-your-own-wedding-rings-sri-lanka/" class="underline">Wedding band costs for two</RouterLink> · <RouterLink to="/things-to-do-in-negombo/" class="underline">Explore Negombo activities</RouterLink> · <RouterLink to="/bookexperience/" class="underline">Request a workshop</RouterLink></p>
         </section>
-        <section id="offers-form" data-reveal class="w-full bg-(--color-lightbeige) py-20 sm:py-24 lg:py-28">
+        <section id="offers-form" class="w-full bg-(--color-panel) py-12 sm:py-16">
             <div class="mx-auto w-11/12 sm:w-10/12">
                 <div class="mx-auto max-w-3xl text-center">
                     <p class="text-xs tracking-[0.2em] text-(--color-mutedbrown) uppercase">{{ mergedFormContent.eyebrow }}</p>
@@ -126,17 +158,23 @@ import { useRoute } from 'vue-router';
 import Button from '../components/Button.vue';
 import GemstonesOffersCallout from '../components/GemstonesOffersCallout.vue';
 import SocialSection from '../components/SocialSection.vue';
-import { useRevealAnimations } from '../composables/useRevealAnimations';
+import DesignCollection from '../components/DesignCollection.vue';
+import { bookingLink, duration, workshopName } from '../utils/workshopDesigns.js';
 import { submitLead } from '../utils/leads';
 import { useHead } from '@unhead/vue';
-import { currentWorkshopPackages, workshopOffers } from '../content/workshopPackages.js';
+import { currentWorkshopPackages, workshopOffers, pricePerPerson, formatLkr } from '../content/workshopPackages.js';
 import { phoneCodes } from '../utils/phoneCodes';
 import { fetchContactFormContentFromSanity, fetchOffersPageContentFromSanity, fetchSocialContentFromSanity } from '../utils/sanity';
 
 const route = useRoute();
 const packageField = ref(null);
-const offersRoot = ref(null);
-const { setupRevealAnimations } = useRevealAnimations(offersRoot, { selectors: ['[data-reveal]', '.offer-card'], start: 'top 86%' });
+const makers = ref(1);
+const comparisonRows = [
+    { label: 'Sterling silver', values: { essential:'3 g', signature:'5 g', ceremony:'8 g' } },
+    { label: 'One stone', values: { essential:'Extra', signature:'LKR 5,000', ceremony:'LKR 8,000' } },
+    { label: 'Standard setting', values: { essential:'Extra', signature:'Included', ceremony:'Included' } },
+    { label: 'Engraving', values: { essential:'Ask us', signature:'Ask us', ceremony:'Included' } }
+];
 
 const cmsOffersContent = ref(initialContent('OFFERS_PAGE_QUERY') ?? {});
 const cmsFormContent = ref(initialContent('CONTACT_FORM_QUERY') ?? {});
@@ -144,7 +182,7 @@ const cmsSocialContent = ref(initialContent('SOCIAL_QUERY') ?? {});
 
 const packagesSectionContent = computed(() => ({
     eyebrow: cmsOffersContent.value?.packagesSection?.eyebrow ?? '',
-    heading: cmsOffersContent.value?.packagesSection?.heading ?? '',
+    heading: cmsOffersContent.value?.packagesSection?.heading?.replace(/^Choose Your Ring-Making Workshop$/i, 'Choose your workshop') || 'Choose your workshop',
     description: cmsOffersContent.value?.pricingExplanation ?? ''
 }));
 
@@ -240,7 +278,7 @@ const submitByEmail = async () => {
         email: form.email,
         phone: getFullPhone(),
         preferredDate: form.preferredDate || '',
-        message: form.message || '',
+        message: [`Number of makers: ${makers.value}`, form.message].filter(Boolean).join('\n'),
         newsletterConsent: Boolean(form.newsletterConsent)
     });
 
@@ -274,7 +312,42 @@ onMounted(async () => {
     cmsSocialContent.value = sanitySocial ?? cmsSocialContent.value;
 
     await applyPackageFromRoute();
-    await nextTick();
-    setupRevealAnimations();
+
 });
 </script>
+<style scoped>
+.offer-intro,.compare-top { display:flex; align-items:end; justify-content:space-between; gap:1rem; }
+.offer-links { flex-shrink:0; color:var(--color-mutedbrown); font-size:.84rem; display:flex; align-items:center; gap:1rem; }
+.offer-intro a { flex-shrink:0; }
+@media(max-width:1000px) { .offer-links { flex-direction:column; gap:0; align-items:end; } }
+.compare { background:#f2eadf; margin-top:clamp(2.8rem,7vw,7rem); padding-block:clamp(2.8rem,6vw,5.5rem); }
+.compare-top { margin-bottom:1rem; }
+.makers { display:flex; padding:.2rem; background:#fffaf2; border:1px solid var(--color-border); border-radius:2rem; }
+.makers button { flex:1 0 auto; padding:0 1rem; min-height:44px; font-size:.83rem; border-radius:2rem; cursor:pointer; }
+.makers button[aria-pressed=true] { background:var(--color-darkbrown); color:white; }
+.comparison { table-layout:fixed; width:100%; border-collapse:collapse; text-align:center; font-variant-numeric:tabular-nums; }
+.comparison th { padding:.9rem 0; font:400 clamp(1rem,2.8vw,1.85rem)/1.25 var(--atelier-serif); }
+.comparison tr { border-bottom:1px solid #64442730; }
+.comparison td { font-size:clamp(.75rem,2.9vw,1.05rem); line-height:1.5; padding:.66rem .12rem; }
+.comparison small { display:block; font-size:clamp(.65rem,2.7vw,.8rem); color:var(--color-mutedbrown); }
+.comparison strong { font-weight:600; }
+.compare-note { max-width:52rem; font-size:.88rem; line-height:1.65; color:var(--color-mutedbrown); margin-top:1.3rem; }
+.compare-note + article { margin-top:2rem; border-top:1px solid var(--color-border); }
+.offer-card { border-bottom:1px solid var(--color-border); }
+.offer-card summary { cursor:pointer; display:grid; grid-template-columns:1fr auto auto; gap:1rem; align-items:center; padding:1.2rem 0; }
+.offer-card summary::-webkit-details-marker { display:none; }
+.offer-card summary span:first-child { font:400 clamp(1.3rem,2.4vw,1.85rem)/1.25 var(--atelier-serif); }
+.offer-card summary::after { content:'+'; font-size:1.35rem; }
+.offer-card details[open] summary::after { content:'−'; }
+@media(max-width:760px) {
+  .offer-intro,.compare-top { display:block; }
+  .offer-intro { margin-bottom:.2rem; }
+  .offer-links { flex-direction:row; align-items:center; justify-content:space-between; font-size:.78rem; }
+  .offer-intro h1 { font-size:clamp(1.68rem,7.9vw,2.8rem); }
+  .offer-intro a { font-size:.8rem; }
+  .makers { margin-top:1.35rem; }
+  .makers button { padding-inline:.5rem; }
+  .offer-card summary { grid-template-columns:1fr auto; gap:.3rem; }
+  .offer-card summary::after { grid-column:2; grid-row:1/3; }
+}
+</style>

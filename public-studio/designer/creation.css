@@ -1,0 +1,27 @@
+#modal.creation{width:min(880px,95vw);padding:20px}
+.crLayout{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:24px}
+#crFilm{display:block;width:100%;height:auto;max-height:70svh;aspect-ratio:4/5;border-radius:14px;object-fit:contain}
+.crPanel{min-width:0}
+.crRow,.crTabs{display:flex;gap:10px;align-items:center}
+#crPlay{min-width:73px;padding-inline:10px}
+.crRow input{min-width:0;flex:1}
+#crClock{font-size:13px;font-variant-numeric:tabular-nums}
+.crTabs{gap:2px;margin-top:8px}
+.crTabs button{flex:1;min-width:0;border-bottom:2px solid var(--line);font-weight:550;font-size:13px;padding:3px}
+.crTabs button[aria-pressed=true]{color:#785024;background:#faf3ea;border-color:#9c703e}
+#crNote{min-height:64px}
+.crStock{border-radius:14px;padding:14px;background:#f8f4ee;font-size:14px}
+.crStock span,#crStatus{display:block;font-size:13px;margin:6px 0;line-height:1.4;color:#735c46}
+.crStock summary{cursor:pointer;line-height:34px}
+.crStock p{margin:6px 0}
+#crExport{width:100%;margin-top:14px;gap:8px}
+#crStatus{text-align:center}
+@media(max-width:730px){
+ #modal.creation{width:min(490px,97vw);padding:13px;max-height:96svh}
+ .crLayout{display:block}
+ #crFilm{width:min(100%,32svh,max(142px,75svh - 329px));margin:0 auto 10px;max-height:none}
+ .creation .dialogTitle{margin-bottom:6px}
+ .crTabs button{font-size:12px}
+ #crNote{min-height:2.84em;font-size:13px;line-height:1.42;margin:8px 0}
+ .crStock{padding:10px 13px}
+}

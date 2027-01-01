@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcfaf6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/studio/icons/studio-favicon-v5.png">
+<link rel="apple-touch-icon" href="/studio/icons/studio-apple-v5.png">
+<title>Design Studio · The Ring Experience</title>
+<style>/*STYLES*/</style></head>
+<body data-studio-shell="8">
+<header class="mast"><div class="wrap">
+<a class="appOnly mastBack" id="mastBack" aria-label="Back to Design Studio" href="#"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<a class="brand" href="/" aria-label="The Ring Experience home">
+ <img alt="" width="52" height="52" src="/studio/icons/studio-192-v5.png"><span class="appOnly mastName">Design Studio</span><span class="longName">The Ring Experience<small>Negombo · Sri Lanka</small></span>
+</a>
+<nav aria-label="Studio tools">
+<a href="/studio/?mode=client"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="14.5" r="7"/><path d="m8 3 4 5 4-5H8Z"/></svg><span>Design</span></a>
+<a href="/studio/?mode=client#collection"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Collection</span></a>
+<a href="#sets" class="appOnly"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2l6 9 6-9m-6 9c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7Z"/><circle cx="3.6" cy="10" r="2"/><circle cx="20.4" cy="10" r="2"/></svg><span>Sets</span></a>
+<a href="#gold"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="10" r="6.6"/><circle cx="15" cy="14" r="6.6"/></svg><span>Gold mix</span></a>
+<a href="#silver"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 15 15 2l7 7L9 22zM6 11l3 3m0-6 2 2m1-5 3 3"/></svg><span>Silver guide</span></a>
+</nav>
+<button id="shareStudio" aria-haspopup="dialog" aria-label="Share Design Studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 5-5 5 5m-5-5v13M6 10H4v11h16V10h-2"/></svg><span>Share</span></button>
+<button id="moreStudio" class="appOnly" aria-haspopup="dialog" aria-label="More options"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+</div></header>
+<dialog id="studioMenu" aria-labelledby="menuTitle">
+ <div><h2 id="menuTitle">Design Studio</h2><button id="dismissMenu" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <div id="moreLinks"></div>
+</dialog>
+<dialog id="studioShare" aria-labelledby="shareTitle">
+ <button aria-label="Close" id="closeShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+ <h2 id="shareTitle">Share Design Studio</h2>
+ <p>Anyone with this link can start a design. Your drafts, photos and shortlist stay private.</p>
+ <label for="studioUrl">Client Studio link</label>
+ <input id="studioUrl" readonly>
+ <div class="shareActions"><button id="copyStudio">Copy link</button><button id="nativeStudio" hidden>Share</button></div>
+ <p role="status" id="shareNote"></p>
+</dialog>
+<aside class="wrap draft" id="draft" hidden><a href="/studio/designer#resume">Resume<span class="longName"> design</span><span>→</span></a><button id="endDraft">End session</button></aside>
+<main class="wrap" id="stage" tabindex="-1">
+<noscript>Please enable JavaScript to turn the 3D rings and use the metal tools.</noscript>
+</main>
+<footer class="wrap base"><a href="/">The Ring Experience</a><span>Design Studio</span></footer>
+<template id="home">
+<section class="intro">
+  <div class="heroCopy">
+   <span class="eyebrow">Design Studio</span>
+   <h1>Design your <br><em>own ring.</em></h1>
+   <p>Drag to rotate. Tap a metal to try a new colour.</p>
+   <div class="actions"><a class="cta" id="choose">Edit this ring <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="/studio/?mode=client#collection" class="plain">Explore designs</a></div>
+   <div class="inspire"><a href="/studio/client?ideas=1">Describe a ring</a><span>·</span><button id="surprise"><svg viewBox="0 0 24 24"><path d="m10 4 2.2 6L18 12l-5.8 2.2L10 20l-2.2-5.8L2 12l5.8-2ZM19 2v6M16 5h6"/></svg>Surprise me</button></div>
+  </div>
+  <div class="display">
+   <div class="turntable">
+    <div class="appOnly viewerBar">
+     <span id="featureCount"></span>
+     <button id="switchLight" aria-label="Daylight" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7Z"/></svg></button>
+     <button id="saveFeature" aria-label="Shortlist ring" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z"/></svg></button>
+    </div>
+    <span class="appOnly turnHint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 5 0 1 1 7 4.85m-2-2.6 3 2.7-3 2.5M3 12v-4m0 4 4-1"/></svg>Drag to rotate</span>
+    <canvas id="feature" width="860" height="540" tabindex="0" aria-label="Ring preview. Drag or use arrow keys to turn."></canvas></div>
+   <div id="alloys" role="group" aria-label="Preview metal"><button title="Silver" data-alloy="silver" aria-label="Silver"></button><button title="Yellow gold" data-alloy="yellow" aria-label="Yellow gold"></button><button title="Rose gold" data-alloy="rose" aria-label="Rose gold"></button><button title="Red gold" data-alloy="red" aria-label="Red gold"></button><button title="White gold" data-alloy="white" aria-label="White gold"></button></div>
+   <div class="switcher">
+    <button aria-label="Previous ring" id="previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div aria-live="polite"><strong id="ringTitle"></strong><span id="ringMetal"></span></div>
+    <button aria-label="Next ring" id="next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+   </div>
+  </div>
+ </section>
+ <div class="entrances">
+  <a href="/studio/client"><svg viewBox="0 0 32 32"><path d="M5 10h22M16 1v5M4 1l4 5M28 1l-4 5"/><circle cx="16" cy="20" r="10"/></svg><span><strong>Client</strong><small>Guided design</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></i></a>
+  <a href="/studio/designer"><svg viewBox="0 0 32 32"><path d="m4 28 3-9L24 2l6 6-17 17-9 3Zm4-10 6 6M21 5l6 6M18 28h11"/></svg><span><strong>Designer</strong><small>Advanced design</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></i></a>
+ </div>
+ <div class="guides">
+  <a href="#gold"><svg viewBox="0 0 48 48" class="art"><circle cx="17" cy="25" r="13" fill="#efc980"/><circle cx="30" cy="21" r="13" fill="#e8b18f" fill-opacity=".57"/><path d="M19 12a13 13 0 0 1 7 22"/></svg>
+   <span><strong>Gold mix</strong><small>Compare karats and colours.</small></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  <a href="#silver"><svg viewBox="0 0 48 48" class="art"><ellipse cx="24" cy="24" rx="19" ry="16" fill="#d0d4d5"/><ellipse cx="24" cy="24" rx="14" ry="11" fill="#fbfaf6"/><path d="M11 24h26m-4-3 4 3-4 3m-18-6-4 3 4 3"/></svg>
+   <span><strong>Silver guide</strong><small>Check your size and silver weight.</small></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  <a href="/studio/?mode=client#collection"><svg viewBox="0 0 48 48" class="art"><path fill="#e8d9c2" d="M5 17 14 7h20l9 10-19 24Z"/><path d="M5 17h38M14 7l2 10 8 24 8-24 2-10M16 17l8-10 8 10"/></svg>
+   <span><strong>Design collection</strong><small>Find a design to make your own.</small></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+ </div>
+</template>
+<template id="gallery">
+ <div class="gallery">
+  <h1>Design collection</h1>
+  <button class="appOnly" id="filterToggle" aria-expanded="false" aria-controls="galleryFilters"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h9m4 0h5M9 4v6h4V4ZM12 14v6h4v-6Z"/></svg>Filters</button>
+  <p>Choose a ring below, or select a jewellery type above to explore other designs.</p>
+  <div class="findLine"><input id="lookup" type="search" maxlength="60" autocomplete="off" placeholder="Search designs" aria-label="Find a design"><button id="savedOnly" aria-pressed="false">Shortlist</button></div>
+  <div id="galleryFilters">
+  <label class="openMode">Open designs in <select id="openMode"><option value="client">Client · Guided</option><option value="designer" selected>Designer · Advanced</option></select></label>
+  <div class="filters">
+   <div role="group" aria-label="Metal"><button data-filter="all" aria-pressed="true">All rings</button><button data-filter="silver" aria-pressed="false">Silver</button><button data-filter="gold" aria-pressed="false">Gold</button></div>
+   <label><select id="stones" aria-label="Gemstones"><option value="all">All styles</option><option value="gem">With stones</option><option value="bare">Plain bands</option></select></label>
+  </div>
+  </div>
+  <div id="notice" role="status"></div>
+  <div id="works"></div><button class="moreRings" id="moreRings" hidden>More studio rings</button>
+  <div id="ideas"></div>
+  <p id="empty" hidden>No rings match these filters. <button>Clear filters</button></p>
+ </div>
+</template>
+<script>/*SCRIPT*/</script>
+</body></html>

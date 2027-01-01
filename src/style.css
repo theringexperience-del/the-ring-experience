@@ -102,3 +102,15 @@ section[id] { scroll-margin-top: 6rem; }
   .ui-button-light { border: 1px solid var(--color-lightbeige); background-color: transparent; color: var(--color-lightbeige); }
   .ui-button-light:not(:disabled):hover { background-color: var(--color-lightbeige); color: var(--color-darkbrown); }
 }
+
+:root { --atelier-serif: 'Playfair Display', Georgia, serif; }
+.atelier-wrap { width:min(90%, 76rem); margin-inline:auto; }
+.atelier-label { color:var(--color-action); font-size:.7rem; font-weight:600; line-height:1.5; letter-spacing:.16em; text-transform:uppercase; }
+.atelier-title { font:400 clamp(2rem,3.7vw,3.85rem)/1.1 var(--atelier-serif); letter-spacing:-.035em; }
+.atelier-text-link { display:inline-flex; align-items:center; min-height:44px; color:var(--color-action); font-size:.88rem; text-decoration:underline; text-underline-offset:.32rem; }
+.atelier-intro { padding-top:clamp(6.2rem,9vw,9.5rem); margin-bottom:clamp(1rem,2.5vw,2rem); }
+.atelier-intro h1 { margin-top:.5rem; font:400 clamp(2.2rem,4.2vw,4.5rem)/1.09 var(--atelier-serif); letter-spacing:-.04em; }
+.atelier-intro p:not(.atelier-label) { font-size:clamp(.95rem,1.6vw,1.08rem); color:var(--color-mutedbrown); line-height:1.55; margin-top:.85rem; max-width:39rem; }
+@media(min-width:900px) { .atelier-wrap { width:min(86%,76rem); } }
+@media(max-width:767px) { input:not([type=checkbox]), select, textarea { font-size:1rem; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; } }

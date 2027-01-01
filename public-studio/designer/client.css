@@ -1,0 +1,142 @@
+/* Client consultations */
+[data-client] .clientCollection{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:14px;font-weight:550;color:var(--brown);text-decoration:none}
+[data-client] .bar nav{margin-left:auto;margin-right:12px}
+[data-client] .brand>.ic{margin-right:4px}
+[data-client] .starterGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-client] .starterGrid button{font-size:17px;border:1px solid #dfd6cc;background:#faf7f2}
+[data-client] .starterGrid button:hover{background:#f5ecdf;border-color:#96724c}
+[data-client] .starterGrid canvas{height:auto}
+[data-client] #quickSilver:has(#moreSilver[hidden]) #silverTotal{align-self:flex-start;font-size:clamp(24px,2.5vw,34px)}
+[data-client] #quickSilver:has(#moreSilver[hidden]) .weightHero{display:flex;align-items:flex-start}
+[data-client] #quickSilver:has(#moreSilver[hidden]) #silverTitle{padding:0}
+[data-client] #quickSilver #silverTitle{padding-right:90px}
+[data-client] #design[aria-busy]{visibility:hidden}
+[data-client]:has(#design[aria-busy])::after{content:"Opening your ring…";position:fixed;inset:40% 0 auto;text-align:center;font:28px var(--serif);color:var(--brown)}
+[data-client] .privacy{margin-top:20px}
+[data-client] .stonePalette{display:grid;grid-template-columns:repeat(auto-fit,minmax(33px,1fr));gap:7px;justify-items:center}
+[data-client] .stoneColor{width:32px;height:32px}
+[data-client] .stoneColor[aria-pressed=true]{outline:2px solid var(--brown);outline-offset:2px}
+[data-client] #gemName[readonly]{background:var(--light);text-overflow:ellipsis}
+[data-client] #variants .cardGrams{display:block}
+[data-client] .bar button.primary{border-radius:10px;padding:9px 13px}
+@media(max-width:760px){
+ [data-client] .bar nav{margin-right:3px}
+ [data-client] .clientCollection{font-size:12px;gap:4px}
+ [data-client] .clientCollection .ic,[data-client] .brand .mark{display:none}
+ [data-client] .brand>.ic{margin:0}
+ [data-client] .bar button.primary{font-size:12px;gap:5px;padding:8px 10px}
+ [data-client] .starterGrid{gap:6px}
+ [data-client] .starterGrid button{font-size:15px;padding:10px 1px}
+ [data-client] .after{align-items:center}
+ [data-client] #gallery .mainTitle{margin-bottom:12px}
+}
+@media(max-width:365px){
+ [data-client] .bar .primary .ic{display:none}
+ [data-client] .bar nav{margin-right:0}
+ [data-client] .starterGrid button{font-size:14px}
+}
+/* Staff collection management */
+#pubAdd{margin-top:17px;width:100%;min-height:45px}
+.pubDialog>canvas{display:block;width:100%;height:clamp(128px,26vh,245px);object-fit:contain;background:radial-gradient(ellipse,#fffdfa,#f6f2eb);border:1px solid var(--stroke);border-radius:12px}
+.pubDialog .pub-name{font:22px/1.2 var(--serif);margin-top:13px;overflow-wrap:anywhere}
+.pubDialog [role=alert]{color:#932f20;margin-top:9px}
+.pubDialog .field input{font-size:16px}
+#pubItems{margin-top:20px;color:var(--muted)}
+#pubItems>div{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--stroke)}
+#pubItems span{font:19px/1.2 var(--serif);color:var(--brown);overflow-wrap:anywhere}
+#pubItems small{display:block;margin-top:4px;font:12px/1.3 var(--sans);color:var(--muted)}
+#pubItems canvas{width:100%;background:#fbf9f5;border-radius:8px}
+#pubItems .link{color:#962f1d;min-height:44px}
+@media(min-width:761px) and (max-width:1050px){
+ [data-can-publish] .bar nav{gap:12px;font-size:12px}
+ [data-can-publish] #help span,[data-can-publish] .bar nav .ic{display:none}
+ [data-can-publish] .bar .actions{gap:10px}
+}
+@media(max-width:760px){
+ [data-can-publish] .bar .actions{gap:6px}
+ [data-can-publish] .bar nav{gap:2px}
+ [data-can-publish] .bar .mark{display:none}
+ [data-can-publish] #help{display:none}
+ #pubItems>div{gap:8px;grid-template-columns:60px 1fr auto}
+ #pubItems .link .ic{display:none}
+}
+
+/* Keep one editable view in reach, including while changing details on a phone. */
+[data-client] #workStage{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;
+ border:1px solid #dfd6cc;border-radius:16px;overflow:hidden;
+ background:radial-gradient(ellipse at 48% 44%,#fff 0%,#faf8f4 55%,#eee7dc 115%);
+ height:clamp(238px,33vh,360px);margin-bottom:14px
+}
+[data-client] #workRing{display:block;width:100%;height:100%;object-fit:contain;min-height:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:-3px}
+[data-client] #workRing:active{cursor:grabbing}
+[data-client] #workStage :is(.workTitle,.workTools){display:flex;align-items:center;justify-content:space-between;padding:1px 10px 1px 16px}
+[data-client] #workName{font:22px/1.1 var(--serif);letter-spacing:-.025em}
+[data-client] #workStage button{min-width:40px;min-height:40px;color:var(--brown);border-radius:9px;font-size:13px;font-weight:600}
+[data-client] #workOpen{padding:0 8px}
+[data-client] #workStage button:hover{background:#ede5d8}
+[data-client] #workStage .workTools span{display:flex;align-items:center;gap:6px;color:#766251;font-size:12px}
+[data-client] #workStage .ic{width:17px;height:17px}
+[data-client] #sizing{grid-template-columns:minmax(0,1fr);margin-bottom:10px}
+[data-client] #badMeasure{min-height:72px}
+[data-client] .invalid .sizeHelper{min-height:25px}
+[data-client] #quickSilver{gap:3px;padding:12px 16px;min-height:72px}
+[data-client] .weightHero{display:grid;align-items:center;grid-template-columns:auto 1fr;gap:3px 12px;width:100%}
+[data-client] #silverTotal{font-size:30px;grid-area:1/1/3/2;text-align:left}
+[data-client] #quickSilver #silverSub{grid-area:2/2}
+[data-client] #quickSilver #silverTitle{grid-area:1/2}
+[data-client] #quickSilver:has(#moreSilver[hidden]) .weightHero{gap:4px}
+[data-client] #quickSilver:has(#moreSilver[hidden]) #silverTotal{font-size:26px}
+[data-client] #moreSilver{top:5px;right:8px;min-height:38px}
+[data-client] #weightDetails .mixRow{grid-template-columns:1fr}
+[data-client] #weightDetails .weightExtras{grid-template-columns:1fr 1fr}
+[data-client] #gallery #clientGuide{margin:0 0 18px;min-height:48px}
+[data-client] #gallery #variants .cta{white-space:nowrap}
+[data-client] #variants .visual canvas{transition:none}
+[data-client] #gallery #variants .designName{min-width:0}
+@media(min-width:1130px){
+ [data-client] #gallery{display:grid;grid-template-columns:minmax(0,1fr) minmax(410px,48%);column-gap:18px;align-content:start}
+ [data-client] #gallery>*{grid-column:1/-1;min-width:0}
+ [data-client] #gallery #workStage{grid-area:2/1/4/2;height:auto;min-height:320px;margin-bottom:21px;position:relative;grid-template-rows:auto 1fr auto}
+ [data-client] #workRing{position:absolute;top:42px;height:calc(100% - 84px)}
+ [data-client] #workStage .workTools{grid-row:3}
+ [data-client] #gallery #sizing{grid-area:2/2}
+ [data-client] #gallery #clientGuide{grid-area:3/2;margin-bottom:21px}
+ [data-client] #sizing .planEntry{padding:14px 15px 9px}
+ [data-client] #planInputs{gap:8px}
+ [data-client] #quickSilver #silverTitle{font-size:11.5px}
+ [data-client] #variants .visual{height:clamp(154px,14.5vw,250px)}
+}
+@media(min-width:761px) and (max-width:1129px){
+ [data-client] #workStage{height:clamp(236px,34vh,315px)}
+ [data-client] #sizing .planEntry{padding:10px 14px 7px}
+}
+@media(max-width:760px){
+ [data-client] #workStage{border-radius:13px;margin-bottom:10px;height:clamp(195px,28svh,310px)}
+ [data-client] #panel #workStage{position:sticky;top:0;z-index:3;height:clamp(155px,25svh,230px);box-shadow:0 -20px white,0 6px 9px #4c321608;margin-bottom:16px}
+ [data-client] #workStage :is(.workTitle,.workTools){padding:0 6px 0 12px}
+ [data-client] #workName{font-size:19px}
+ [data-client] #workStage .workTools span,[data-client] #workStage #workOpen{font-size:12px}
+ [data-client] #workStage .workTools span{gap:4px}
+ [data-client] #quickSilver{padding:10px 12px;min-height:68px}
+ [data-client] #silverTotal{font-size:26px;grid-area:1/1}
+ [data-client] #quickSilver #silverSub{grid-area:2/1/3/3}
+ [data-client] #quickSilver #silverTitle{font-size:11.5px;padding-right:82px}
+ [data-client] #panel .done{z-index:5}
+ [data-client] .weightHero{gap:4px 8px}
+}
+@media(max-width:385px){
+ [data-client] #quickSilver #silverTitle{font-size:11px}
+ [data-client] #quickSilver #silverTotal{font-size:22px}
+ [data-client] #moreSilver{font-size:11px}
+}
+@media(max-height:475px){
+ [data-client] #panel #workStage{position:relative}
+}
+[data-client] #bandPreview{position:sticky;top:0;z-index:2;display:block;width:100%;height:clamp(120px,21svh,205px);border:1px solid #e3dace;border-radius:12px;object-fit:contain;background:radial-gradient(ellipse,#fff,#f7f3ed);cursor:grab;touch-action:none;user-select:none}
+[data-client] #bandPreview:active{cursor:grabbing}
+[data-client] .styleDialog #styleGrid{gap:6px;margin-top:10px}
+[data-client] .styleDialog #styleGrid button{min-height:46px;padding:6px 2px}
+[data-client] .styleDialog #styleGrid .styleMark{max-width:60px}
+[data-client] .styleDialog .foot{position:sticky;bottom:0;z-index:3;background:#fff;padding-block:8px;box-shadow:0 12px white}
+@media(max-height:570px){[data-client] #bandPreview{position:static}}

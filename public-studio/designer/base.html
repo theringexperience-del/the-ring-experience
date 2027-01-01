@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffefa">
+<meta name="robots" content="noindex,nofollow">
+<title>Ring designer · The Ring Experience</title>
+<style>/*__CSS__*/</style>
+</head>
+<body data-scope="guest" data-client="true">
+<header class="bar">
+ <div class="brand"><span class="mark"><img src="/studio/icons/studio-192-v5.png" alt=""></span><div>Design Studio<small>THE RING EXPERIENCE</small></div></div>
+ 
+ <!-- client -->
+ <nav aria-label="Studio"><a class="clientCollection" href="/studio/#collection"><i data-i="bookmark"></i>Collection</a></nav>
+ <button id="vVersions" aria-label="Versions" class="secondary"><i data-i="bookmark"></i>Versions</button><button class="primary" id="vShare" title="Share or open a design" aria-label="Share"><i data-i="upload"></i>Share</button><button class="primary" data-do="new" aria-label="Start over"><i data-i="reset"></i><span>Start over</span></button>
+ <!-- /client -->
+</header>
+<main id="design">
+ <aside id="panel">
+  <div class="line panelTitle"><h2>Ring details</h2><button data-do="reset" class="muted"><i data-i="reset"></i>Reset</button></div>
+  
+  <section><h3>Band design</h3><div id="bandMenu"></div></section>
+  <section id="gemSection"><div class="line"><h3>Gemstones</h3><button class="link" data-do="addGem" id="add"><i data-i="plus"></i>Add stone</button></div><button id="bare" class="link" data-do="bare" aria-pressed="false">Band only</button><div id="gems"></div><button id="allSettings" class="secondary" hidden></button><button id="gemLayout" type="button" class="secondary" hidden>Arrange stones</button><div id="orientation" class="switch"></div></section>
+  <div class="rule"></div>
+  <section><div class="line"><h3>Metal</h3><span class="minor" id="purity"></span></div><div id="metals" class="options"></div></section>
+
+  <section><h3>Band texture</h3><div id="finishes" class="options"></div></section>
+  <section><h3>Band profile</h3><div id="profiles" class="switch"></div></section>
+
+  
+  <!-- client --><div class="privacy"><i data-i="lock"></i><span>Private consultation. End the session before handing over the tablet.</span></div><!-- /client -->
+  <button data-do="toggle" class="primary mobile done">View designs <i data-i="arrow"></i></button>
+ </aside>
+ <div id="gallery">
+  <div class="line mainTitle">
+    <div class="studioTitle"><h1>Ring designer</h1><div id="mobileSummary"></div></div>
+    <div class="sessionTools">
+     <!-- client --><button id="vPair" class="secondary">Pair rings</button><!-- /client -->
+     <button data-do="undo" id="undo" class="iconbtn" disabled aria-label="Undo" title="Undo"><i data-i="undo"></i></button>
+     <button data-do="redo" id="redo" class="iconbtn" disabled aria-label="Redo" title="Redo"><i data-i="redo"></i></button>
+     <button class="secondary" data-do="present"><i data-i="present"></i>Present</button>
+    </div>
+    
+  </div>
+  <div class="mobile mobileControls"><!-- client --><button data-do="quickGem" class="secondary"><i data-i="gem"></i>Gemstones</button><!-- /client --><button data-do="toggle" class="secondary"><i data-i="sliders"></i>Ring details</button></div>
+
+  
+  <!-- client -->
+  <div id="vDock"></div>
+  <section id="workStage" aria-label="Your ring">
+   <div class="workTitle"><strong id="workName"></strong><button id="homeView" title="Reset view" aria-label="Reset ring view"><i data-i="reset"></i></button></div>
+   <canvas id="workRing" tabindex="0" aria-label="Drag to rotate your ring or use the arrow keys"></canvas>
+   <div class="workTools"><span><i data-i="rotate"></i>Drag to rotate</span><button id="vTry"><i data-i="present"></i>Try on</button><button id="workOpen"><i data-i="expand"></i>View in 3D</button></div>
+  </section>
+  <!-- /client -->
+  <section id="sizing" aria-label="Size and metal estimate">
+   <div class="planEntry"><div class="line intakeHead"><h2>Measurements</h2><select id="sizeUnit" aria-label="Finger size format"><option value="diameter">Inside diameter</option><option value="circ">Circumference</option><option value="us">US size</option></select></div>
+   <div id="planInputs"></div>
+   <div class="sizeHelper"><span id="sizeHelper"></span><button class="link" data-do="measureHelp" title="How to measure the ring" aria-label="How to measure the ring"><i data-i="info"></i></button></div>
+   <div class="bandEditors"><button id="sculptBand" data-do="sculptBand" aria-haspopup="dialog"><i data-i="sculpt"></i>Sculpt in 3D</button>
+   <button type="button" id="shapeBand" data-do="shapeBand" aria-haspopup="dialog"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3C5 3 2 9 3 15a10.2 10.2 0 0 0 20-4"/><circle cx="13" cy="14" r="7.35"/><circle cx="19.8" cy="5.3" r="3.15" fill="currentColor" stroke="none"/></svg>8-point map<span id="zoneStatus">Width &amp; thickness by area</span><i data-i="arrow"></i></button></div></div>
+   <p role="alert" id="badMeasure" hidden></p>
+   <div id="quickSilver" aria-live="polite">
+    <div class="weightHero"><small id="silverTitle"></small><strong id="silverTotal"></strong><span id="silverSub"></span></div><button class="calcOpen" id="moreSilver" aria-expanded="false" aria-controls="weightDetails">Breakdown <i data-i="plus"></i></button>
+        <p id="silverNote"></p>
+   </div>
+   <!-- client --><div id="vPlan">
+    <button id="vTarget"><span>Design by weight</span><small id="vTargetNote">Set silver limit</small></button>
+    <button id="vEstimate"><span>Estimate</span><small id="vEstimateNote">Package &amp; extras</small></button>
+    <button id="vInspect"><span>Fit check</span><small id="vSpan">Check shape</small></button>
+    <div id="vMeter" hidden><span></span><meter min="0" max="1" value="0"></meter></div>
+   </div><!-- /client -->
+   <div class="weightLinks"><div id="weightDetails" hidden><div class="mixRow"><div><h3>Silver breakdown</h3><p id="weightMath"></p><p id="weightsExtra"></p></div><div class="silverMix"><small>Starting with fine silver?</small><span><b><i id="fineGram"></i><small id="fineLabel">999 silver</small></b><em>+</em><b><i id="copperGram"></i><small>Copper</small></b></span></div>
+</div>
+   <div class="weightExtras">
+   <label>Extra metal (%)<input id="allowance" min="0" max="100" type="text" autocomplete="off" spellcheck="false" inputmode="decimal" data-measure="allowance" step=".1" required></label>
+   <label id="settingField">Setting (g)<input id="mounting" min="0" max="100" type="text" autocomplete="off" spellcheck="false" inputmode="decimal" data-measure="mounting" step=".001" placeholder="Add weight"></label>
+   <label>Fine silver<select id="assay" data-measure="assay"><option>999</option><option>999.9</option><option>1000</option></select></label></div>
+   <!-- client --><button type="button" class="link" data-ed="mass" aria-haspopup="dialog">Band and setting weights</button>
+   <p>Extra metal covers band stock and estimated settings. Weighed settings get no extra. Solder and gems are excluded.</p><!-- /client -->
+   
+   <p>Figures use 10.36 g/cm³ for sterling. Check fit with a matching-width sizer. US sizes are approximate.</p>
+   
+   </div></div>
+  </section>
+  <!-- client --><button type="button" id="clientGuide" data-client-guide aria-haspopup="dialog">
+   <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+   Ring making guide <i data-i="arrow"></i>
+  </button><!-- /client -->
+  <!-- client --><div id="vReview"><button id="vTogether" hidden>Compare pair</button><button id="vSave">Save version</button><button id="vFinish">End session</button></div><!-- /client -->
+  <div id="comparison">
+   <div class="line refChoices"><h2>Design concepts</h2><button id="stylesQuick" class="link" data-do="styles"></button></div>
+   <div class="conceptTools"><div id="familyChoice"></div>
+   <div class="line poseChoice"><div id="styleOptions"></div><div class="switch" id="views"></div></div></div>
+   <button id="rsExplore" class="secondary" hidden>Explore 20 settings</button><p id="conceptNote"></p>
+  </div>
+
+  <div id="variants" class="cards"></div>
+  
+  <!-- client --><div class="line after"><span><i data-i="info"></i>Tap a ring to inspect it. Choose a design to edit it.</span><button class="link" data-do="sheet"><i data-i="download"></i>Save comparison</button></div><!-- /client -->
+ </div>
+</main>
+
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+
+<noscript>Open this file in a browser with JavaScript enabled to design a ring.</noscript>
+<script id="facets">/*__FACETS__*/</script>
+<script>/*__PHOTO__*/</script>
+<script id="renderer">/*__RENDER__*/</script>
+<script>/*__GUIDE__*/</script><script id="metalMath">/*__METAL__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

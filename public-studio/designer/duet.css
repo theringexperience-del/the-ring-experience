@@ -1,0 +1,16 @@
+.duCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.duCards>div{background:radial-gradient(#fff,#f8f4ef);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.duCards canvas{width:100%;height:clamp(104px,22svh,200px);display:block;touch-action:none;cursor:grab}
+.duCards button{width:100%;padding:8px 3px;display:block;background:#f7f2eb;font:600 14px var(--sans)}
+.duCards button[aria-pressed=true]{background:var(--brown);color:white}
+.duCards button:disabled{opacity:1}
+.duCards small{display:block;font:400 12px var(--sans);margin-top:3px}
+.duNote{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#735944;font-size:13px;margin:5px 0}
+.duNote button{font-size:13px;flex:none}
+#duFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#duFields label{margin:0}
+#duFields input,#duFields select{padding-inline:5px;margin:4px 0}
+#duFields input:invalid{border-color:#ac4c22}
+#duKeep,#duSetup>button{width:100%}
+#duSetup textarea{resize:vertical}
+@media(max-width:405px){#duFields label{font-size:11px}#duFields{gap:4px}#duFields select{font-size:14px}}

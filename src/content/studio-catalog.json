@@ -1,0 +1,602 @@
+[
+  {
+    "id": "essential-01",
+    "package": "essential",
+    "name": "First Light",
+    "description": "A softly rounded band with a bright mirror finish.",
+    "image": "/studio/designs/essential-01.webp",
+    "grams": 2.73,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-02",
+    "package": "essential",
+    "name": "Low Tide",
+    "description": "A satin ribbon curves down one side and rises on the other.",
+    "image": "/studio/designs/essential-02.webp",
+    "grams": 2.38,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-03",
+    "package": "essential",
+    "name": "Rain on Sand",
+    "description": "Small hammer marks catch the light across a flat band.",
+    "image": "/studio/designs/essential-03.webp",
+    "grams": 2.73,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-04",
+    "package": "essential",
+    "name": "Palm Tip",
+    "description": "Two rounded shoulders meet in a polished V.",
+    "image": "/studio/designs/essential-04.webp",
+    "grams": 2.13,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-05",
+    "package": "essential",
+    "name": "Salt Line",
+    "description": "A crisp central edge divides two brushed silver faces.",
+    "image": "/studio/designs/essential-05.webp",
+    "grams": 2.77,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-06",
+    "package": "essential",
+    "name": "Moonrise",
+    "description": "A slim band swells into a low, polished dome.",
+    "image": "/studio/designs/essential-06.webp",
+    "grams": 2.86,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-07",
+    "package": "essential",
+    "name": "Sandbar",
+    "description": "A broad satin face narrows gently towards the palm.",
+    "image": "/studio/designs/essential-07.webp",
+    "grams": 2.63,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-08",
+    "package": "essential",
+    "name": "Sea Breeze",
+    "description": "A gentle S curve runs through a slender round band.",
+    "image": "/studio/designs/essential-08.webp",
+    "grams": 2.01,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-09",
+    "package": "essential",
+    "name": "Shell Ridge",
+    "description": "A raised crest follows the full circle of the ring.",
+    "image": "/studio/designs/essential-09.webp",
+    "grams": 2.92,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-10",
+    "package": "essential",
+    "name": "Pearl Strand",
+    "description": "A fine, smooth band with a softly frosted surface.",
+    "image": "/studio/designs/essential-10.webp",
+    "grams": 2.21,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-11",
+    "package": "essential",
+    "name": "Harbour",
+    "description": "A broad, polished strip of silver with straight sides.",
+    "image": "/studio/designs/essential-11.webp",
+    "grams": 2.78,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-12",
+    "package": "essential",
+    "name": "Wild Grass",
+    "description": "A brushed band tapers to a narrow waist at the front.",
+    "image": "/studio/designs/essential-12.webp",
+    "grams": 2.67,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-13",
+    "package": "essential",
+    "name": "Sun Shower",
+    "description": "A fine rounded band scatters light from tiny hammered facets.",
+    "image": "/studio/designs/essential-13.webp",
+    "grams": 2.41,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-14",
+    "package": "essential",
+    "name": "Wishbone",
+    "description": "A narrow satin ridge traces a pointed arch.",
+    "image": "/studio/designs/essential-14.webp",
+    "grams": 1.94,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-15",
+    "package": "essential",
+    "name": "Foam",
+    "description": "A wider hammered crest sits slightly to one side.",
+    "image": "/studio/designs/essential-15.webp",
+    "grams": 2.32,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-16",
+    "package": "essential",
+    "name": "Canal Bend",
+    "description": "A flat, polished band takes a long curve across the finger.",
+    "image": "/studio/designs/essential-16.webp",
+    "grams": 2.49,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-17",
+    "package": "essential",
+    "name": "Quiet Shore",
+    "description": "Fine brush lines follow a broad band with rounded edges.",
+    "image": "/studio/designs/essential-17.webp",
+    "grams": 2.74,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-18",
+    "package": "essential",
+    "name": "Reed",
+    "description": "A polished edge narrows between two wider shoulders.",
+    "image": "/studio/designs/essential-18.webp",
+    "grams": 2.56,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-19",
+    "package": "essential",
+    "name": "River Pebble",
+    "description": "Softly rounded silver widens into a smooth oval face.",
+    "image": "/studio/designs/essential-19.webp",
+    "grams": 2.25,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "essential-20",
+    "package": "essential",
+    "name": "High Water",
+    "description": "A shallow curve brings a hammered silver ribbon to the front.",
+    "image": "/studio/designs/essential-20.webp",
+    "grams": 2.59,
+    "stone": "No stone",
+    "extra": ""
+  },
+  {
+    "id": "signature-01",
+    "package": "signature",
+    "name": "Negombo Blue",
+    "description": "A smooth silver rim follows the outline of a deep blue oval.",
+    "image": "/studio/designs/signature-01.webp",
+    "grams": 3.34,
+    "stone": "Blue oval",
+    "extra": ""
+  },
+  {
+    "id": "signature-02",
+    "package": "signature",
+    "name": "Roselle",
+    "description": "A pink pear sits point up between polished shoulders.",
+    "image": "/studio/designs/signature-02.webp",
+    "grams": 2.76,
+    "stone": "Pink pear",
+    "extra": ""
+  },
+  {
+    "id": "signature-03",
+    "package": "signature",
+    "name": "Tea Garden",
+    "description": "A green step cut contrasts with the soft sheen of a satin band.",
+    "image": "/studio/designs/signature-03.webp",
+    "grams": 3.77,
+    "stone": "Green emerald cut",
+    "extra": ""
+  },
+  {
+    "id": "signature-04",
+    "package": "signature",
+    "name": "Honey Drop",
+    "description": "An open basket lifts a golden round stone above the band.",
+    "image": "/studio/designs/signature-04.webp",
+    "grams": 2.65,
+    "stone": "Golden round",
+    "extra": ""
+  },
+  {
+    "id": "signature-05",
+    "package": "signature",
+    "name": "Lagoon Leaf",
+    "description": "A long blue-green marquise spans a wave of silver.",
+    "image": "/studio/designs/signature-05.webp",
+    "grams": 2.88,
+    "stone": "Teal marquise",
+    "extra": ""
+  },
+  {
+    "id": "signature-06",
+    "package": "signature",
+    "name": "Mulberry",
+    "description": "Fine claws frame a wine-red cushion on a brushed band.",
+    "image": "/studio/designs/signature-06.webp",
+    "grams": 3.66,
+    "stone": "Red cushion",
+    "extra": ""
+  },
+  {
+    "id": "signature-07",
+    "package": "signature",
+    "name": "Cloud Pool",
+    "description": "A rounded pale blue cabochon sits inside a polished rim.",
+    "image": "/studio/designs/signature-07.webp",
+    "grams": 3.53,
+    "stone": "Pale blue cabochon",
+    "extra": ""
+  },
+  {
+    "id": "signature-08",
+    "package": "signature",
+    "name": "Orchid Stem",
+    "description": "An oval stone sits lengthwise along a slender silver band.",
+    "image": "/studio/designs/signature-08.webp",
+    "grams": 2.77,
+    "stone": "Violet oval",
+    "extra": ""
+  },
+  {
+    "id": "signature-09",
+    "package": "signature",
+    "name": "Apricot",
+    "description": "A peach round stone brings warmth to a hammered band.",
+    "image": "/studio/designs/signature-09.webp",
+    "grams": 3.22,
+    "stone": "Peach round",
+    "extra": ""
+  },
+  {
+    "id": "signature-10",
+    "package": "signature",
+    "name": "North Point",
+    "description": "A triangular stone sets off a crisp ridge of polished silver.",
+    "image": "/studio/designs/signature-10.webp",
+    "grams": 3.65,
+    "stone": "Blue trillion",
+    "extra": ""
+  },
+  {
+    "id": "signature-11",
+    "package": "signature",
+    "name": "Lily Pad",
+    "description": "Two slim silver arcs frame a fresh green oval.",
+    "image": "/studio/designs/signature-11.webp",
+    "grams": 3.06,
+    "stone": "Lime oval",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "signature-12",
+    "package": "signature",
+    "name": "Hibiscus",
+    "description": "A vivid pink round sits at the bend of a rippling band.",
+    "image": "/studio/designs/signature-12.webp",
+    "grams": 3.32,
+    "stone": "Pink round",
+    "extra": ""
+  },
+  {
+    "id": "signature-13",
+    "package": "signature",
+    "name": "Jetty",
+    "description": "A narrow rectangular stone lies across a flat satin band.",
+    "image": "/studio/designs/signature-13.webp",
+    "grams": 3.97,
+    "stone": "Ice blue baguette",
+    "extra": ""
+  },
+  {
+    "id": "signature-14",
+    "package": "signature",
+    "name": "Cinnamon Bark",
+    "description": "A warm brown hexagon meets brushed silver shoulders.",
+    "image": "/studio/designs/signature-14.webp",
+    "grams": 3.82,
+    "stone": "Brown hexagon",
+    "extra": ""
+  },
+  {
+    "id": "signature-15",
+    "package": "signature",
+    "name": "Frangipani",
+    "description": "Six slender tips surround a pale lilac stone.",
+    "image": "/studio/designs/signature-15.webp",
+    "grams": 2.72,
+    "stone": "Lilac round",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "signature-16",
+    "package": "signature",
+    "name": "Monsoon",
+    "description": "A blue pear sits at the crest of a tapered band.",
+    "image": "/studio/designs/signature-16.webp",
+    "grams": 2.87,
+    "stone": "Sea blue pear",
+    "extra": ""
+  },
+  {
+    "id": "signature-17",
+    "package": "signature",
+    "name": "Sugar Cube",
+    "description": "A pale square stone rests above a crisp, flat band.",
+    "image": "/studio/designs/signature-17.webp",
+    "grams": 3.96,
+    "stone": "Clear princess cut",
+    "extra": ""
+  },
+  {
+    "id": "signature-18",
+    "package": "signature",
+    "name": "Firefly",
+    "description": "A tiny orange stone sits level with a broad satin surface.",
+    "image": "/studio/designs/signature-18.webp",
+    "grams": 4.72,
+    "stone": "Orange round",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "signature-19",
+    "package": "signature",
+    "name": "Rose Apple",
+    "description": "A curved silver rim follows the lobes and point of a pink heart.",
+    "image": "/studio/designs/signature-19.webp",
+    "grams": 2.87,
+    "stone": "Pink heart",
+    "extra": ""
+  },
+  {
+    "id": "signature-20",
+    "package": "signature",
+    "name": "Kingfisher",
+    "description": "A bright blue oval turns slightly across a sinuous band.",
+    "image": "/studio/designs/signature-20.webp",
+    "grams": 2.98,
+    "stone": "Blue oval",
+    "extra": ""
+  },
+  {
+    "id": "ceremony-01",
+    "package": "ceremony",
+    "name": "Midnight Garden",
+    "description": "A deep blue oval sits between two bright round accents.",
+    "image": "/studio/designs/ceremony-01.webp",
+    "grams": 4.55,
+    "stone": "Blue oval + 2 accents",
+    "extra": "Extra stones and settings need a separate quote."
+  },
+  {
+    "id": "ceremony-02",
+    "package": "ceremony",
+    "name": "Temple Flower",
+    "description": "A rim of silver rays surrounds a honey-coloured centre.",
+    "image": "/studio/designs/ceremony-02.webp",
+    "grams": 4.75,
+    "stone": "Golden round",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-03",
+    "package": "ceremony",
+    "name": "Twin Rivers",
+    "description": "Two polished shoulders divide to cradle a green pear.",
+    "image": "/studio/designs/ceremony-03.webp",
+    "grams": 5.14,
+    "stone": "Green pear",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-04",
+    "package": "ceremony",
+    "name": "Rose Window",
+    "description": "A row of tiny silver beads frames a pink rectangular stone.",
+    "image": "/studio/designs/ceremony-04.webp",
+    "grams": 4.51,
+    "stone": "Rose emerald cut",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-05",
+    "package": "ceremony",
+    "name": "Southern Cross",
+    "description": "Four pale points trail away from a violet centre stone.",
+    "image": "/studio/designs/ceremony-05.webp",
+    "grams": 4.94,
+    "stone": "Violet round + 4 accents",
+    "extra": "Extra stones and settings need a separate quote."
+  },
+  {
+    "id": "ceremony-06",
+    "package": "ceremony",
+    "name": "Breakwater",
+    "description": "A wide satin signet brings a small teal stone level with the face.",
+    "image": "/studio/designs/ceremony-06.webp",
+    "grams": 7.59,
+    "stone": "Teal round",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-07",
+    "package": "ceremony",
+    "name": "Mango Blossom",
+    "description": "A peach oval rises from curved silver petals and a twisted band.",
+    "image": "/studio/designs/ceremony-07.webp",
+    "grams": 4.51,
+    "stone": "Peach oval",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-08",
+    "package": "ceremony",
+    "name": "Catamaran",
+    "description": "Parallel silver rails carry a blue step cut across the finger.",
+    "image": "/studio/designs/ceremony-08.webp",
+    "grams": 6.08,
+    "stone": "Blue emerald cut",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-09",
+    "package": "ceremony",
+    "name": "Banyan",
+    "description": "Two small green stones flank a pale oval in a flowing silver rim.",
+    "image": "/studio/designs/ceremony-09.webp",
+    "grams": 5.72,
+    "stone": "Pale oval + 2 accents",
+    "extra": "Extra stones and settings need a separate quote."
+  },
+  {
+    "id": "ceremony-10",
+    "package": "ceremony",
+    "name": "Moon Gate",
+    "description": "Split shoulders open into a six-claw crown for a clear round stone.",
+    "image": "/studio/designs/ceremony-10.webp",
+    "grams": 5.36,
+    "stone": "Clear round",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-11",
+    "package": "ceremony",
+    "name": "Cardamom",
+    "description": "Twisted silver wire borders a fresh green cushion.",
+    "image": "/studio/designs/ceremony-11.webp",
+    "grams": 4.53,
+    "stone": "Lime cushion",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-12",
+    "package": "ceremony",
+    "name": "Water Lily",
+    "description": "A blue oval rises above a pale pair of pear-shaped stones.",
+    "image": "/studio/designs/ceremony-12.webp",
+    "grams": 4.65,
+    "stone": "Blue oval + 2 pears",
+    "extra": "Extra stones and settings need a separate quote."
+  },
+  {
+    "id": "ceremony-13",
+    "package": "ceremony",
+    "name": "Night Bloom",
+    "description": "Leaf-shaped claws hold a garnet-red oval on a gently curved band.",
+    "image": "/studio/designs/ceremony-13.webp",
+    "grams": 4.77,
+    "stone": "Red oval",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-14",
+    "package": "ceremony",
+    "name": "Promise",
+    "description": "Paired claws frame a clear stone above two rounded silver rails.",
+    "image": "/studio/designs/ceremony-14.webp",
+    "grams": 5.82,
+    "stone": "Clear radiant cut",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-15",
+    "package": "ceremony",
+    "name": "Silver Rain",
+    "description": "Seven blue and clear stones run between continuous silver rails.",
+    "image": "/studio/designs/ceremony-15.webp",
+    "grams": 6.39,
+    "stone": "7 round stones",
+    "extra": "Extra stones and settings need a separate quote."
+  },
+  {
+    "id": "ceremony-16",
+    "package": "ceremony",
+    "name": "Royal Palm",
+    "description": "A purple marquise spans a band with a sharp central ridge.",
+    "image": "/studio/designs/ceremony-16.webp",
+    "grams": 4.46,
+    "stone": "Plum marquise",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-17",
+    "package": "ceremony",
+    "name": "Coral Fan",
+    "description": "Scalloped silver surrounds a pale pink cabochon.",
+    "image": "/studio/designs/ceremony-17.webp",
+    "grams": 4.29,
+    "stone": "Pink cabochon",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-18",
+    "package": "ceremony",
+    "name": "Island Chain",
+    "description": "A strong blue centre leads into six pale stones in silver rims.",
+    "image": "/studio/designs/ceremony-18.webp",
+    "grams": 5.01,
+    "stone": "Blue cushion + 6 accents",
+    "extra": "Extra stones and settings need a separate quote."
+  },
+  {
+    "id": "ceremony-19",
+    "package": "ceremony",
+    "name": "Jasmine Vine",
+    "description": "Six claws hold a lilac pear above a twisted silver band.",
+    "image": "/studio/designs/ceremony-19.webp",
+    "grams": 3.05,
+    "stone": "Lilac pear",
+    "extra": "Ask for a quote for the setting."
+  },
+  {
+    "id": "ceremony-20",
+    "package": "ceremony",
+    "name": "Ocean Pearl",
+    "description": "A smooth blue cabochon glows inside an undulating silver rim.",
+    "image": "/studio/designs/ceremony-20.webp",
+    "grams": 5.5,
+    "stone": "Blue cabochon",
+    "extra": "Ask for a quote for the setting."
+  }
+]

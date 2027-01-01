@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/render-editorial.mjs && node scripts/check-public-pages.mjs && npm --prefix studio ci && npm --prefix studio run build && node scripts/copy-studio.mjs",
-    "build:frontend": "vite build && node scripts/render-editorial.mjs && node scripts/check-public-pages.mjs",
+    "build": "vite build && node scripts/render-editorial.mjs && node scripts/build-public-studio.mjs && node scripts/check-public-pages.mjs && npm --prefix studio ci && npm --prefix studio run build && node scripts/copy-studio.mjs",
+    "build:frontend": "vite build && node scripts/render-editorial.mjs && node scripts/build-public-studio.mjs && node scripts/check-public-pages.mjs",
     "build:with-studio": "npm run build",
     "preview": "vite preview",
-    "check:cms": "node scripts/check-cms-model.mjs && node scripts/check-content.mjs"
+    "check:cms": "node scripts/check-cms-model.mjs && node scripts/check-content.mjs",
+    "build:design": "node scripts/build-public-studio.mjs"
   },
   "dependencies": {
     "@sanity/client": "^7.16.0",
@@ -23,6 +24,7 @@
     "@tailwindcss/vite": "^4.2.1",
     "@types/node": "^25.3.0",
     "@vitejs/plugin-vue": "^6.0.2",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "esbuild": "0.27.3"
   }
 }

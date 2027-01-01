@@ -2,26 +2,17 @@
   <transition name="cookie-fade">
     <section
       v-if="isVisible"
-      class="fixed inset-x-0 bottom-0 z-50 max-h-[calc(100svh-5rem)] overflow-y-auto border-t border-[#2A1E17]/15 bg-(--color-lightbeige) p-4 shadow-[0_-6px_20px_rgba(42,30,23,0.12)] sm:p-5"
+      class="fixed inset-x-0 bottom-0 z-50 max-h-[calc(100svh-5rem)] overflow-y-auto border-t border-[#2A1E17]/15 bg-(--color-lightbeige) p-3 shadow-[0_-6px_20px_rgba(42,30,23,0.12)] sm:p-5"
       role="dialog"
       aria-live="polite"
       aria-label="Cookie consent"
     >
-      <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div class="max-w-3xl space-y-2">
-          <p class="text-sm leading-relaxed text-[#2A1E17]">
-            We use cookies to run the site and, only with your consent, to measure performance.
-          </p>
-          <p class="text-xs leading-relaxed text-[#2A1E17]/85">
-            Accept = analytics/performance cookies. Reject = only strictly necessary cookies.
-          </p>
-          <p class="text-xs leading-relaxed text-[#2A1E17]/85">
-            Read details in
-            <router-link class="underline" to="/privacy-policy">Privacy Policy</router-link>
-            and
-            <router-link class="underline" to="/cookie-policy">Cookie Policy</router-link>.
-          </p>
-        </div>
+      <div class="mx-auto flex w-full max-w-6xl flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <p class="max-w-3xl text-[.81rem] leading-relaxed text-[#2A1E17] sm:text-sm">
+          We use essential cookies. May we also use analytics to improve the site?
+          <router-link class="underline" to="/privacy-policy">Privacy</router-link> ·
+          <router-link class="underline" to="/cookie-policy">Cookies</router-link>
+        </p>
 
         <div class="flex w-full shrink-0 flex-row items-center gap-2 sm:w-auto">
           <button
@@ -82,6 +73,7 @@ const rejectCookies = () => {
 </script>
 
 <style scoped>
+section { padding-bottom:calc(.75rem + env(safe-area-inset-bottom)); }
 .cookie-fade-enter-active,
 .cookie-fade-leave-active {
   transition: opacity 0.2s ease;

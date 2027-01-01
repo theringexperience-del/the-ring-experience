@@ -1,0 +1,72 @@
+/* The making guide belongs only to the client consultation. */
+[data-client-guide]{
+ width:100%;min-height:46px;justify-content:flex-start;gap:11px;
+ margin:0 0 20px;padding:9px 16px;border-radius:12px;border:1px solid #dccdba;
+ background:#f6efe4;color:var(--brown);font-size:14px;font-weight:600
+}
+[data-client-guide] .ic:first-child{width:21px;height:21px}
+[data-client-guide] .ic:last-child{margin-left:auto}
+[data-client-guide]:hover{background:#eee3d3;color:var(--brown)}
+#modal.clientGuide{padding:24px;width:min(740px,94vw);background:#fffdfa;max-height:94dvh}
+.clientGuide header h2{font-size:30px}
+.clientGuide header p{font-size:13px;color:#6b5b4b;margin-top:4px}
+.clientGuide .closeX{width:42px;height:42px}
+.cgTrack{display:flex;gap:16px;align-items:center;margin:18px 0}
+#cgCount{font-size:13px;font-weight:600;color:var(--brown);white-space:nowrap;font-variant-numeric:tabular-nums}
+#cgProgress{display:block;appearance:none;flex:1;min-width:20px;height:4px;background:#e7dfd4;color:var(--accent);border:none;border-radius:9px;overflow:hidden}
+#cgProgress::-webkit-progress-bar{background:transparent}
+#cgProgress::-webkit-progress-value{background:var(--accent);border-radius:9px}
+#cgProgress::-moz-progress-bar{background:var(--accent)}
+#cgJump{border:1px solid #ded4c8;padding:0 8px;border-radius:9px;background:#fff;min-height:42px;color:var(--brown);font-size:15px}
+#cgContent{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center;min-height:254px}
+#cgArt{border-radius:15px;background:radial-gradient(ellipse,#fffefb,#f4efe6);display:grid;place-items:center;align-self:stretch;min-width:0}
+#cgArt svg,#cgArt canvas{display:block;width:100%;max-height:244px;object-fit:contain}
+#cgWords{overflow-wrap:anywhere}
+#cgWords h3{font:27px/1.12 var(--serif);letter-spacing:-.025em}
+#cgWords p{font-size:15px;line-height:1.5;margin-top:12px}
+#cgWords p:last-child{border-top:1px solid var(--stroke);padding-top:12px;color:#6c502f;white-space:pre-line;font-size:14px}
+.clientGuide footer{border-top:1px solid var(--stroke);margin-top:22px;padding-top:18px}
+.clientGuide footer button{min-height:45px;font-size:14px}
+@media(max-width:660px){
+ #modal.clientGuide{padding:18px 16px}
+ .clientGuide header h2{font-size:25px}
+ .clientGuide header p{font-size:12px}
+ .clientGuide .cgTrack{margin:13px 0;gap:10px}
+ #cgJump{font-size:16px;min-height:40px}
+ #cgContent{grid-template-columns:1fr;grid-template-rows:clamp(128px,23dvh,188px) auto;gap:16px}
+ #cgArt svg,#cgArt canvas{height:clamp(128px,23dvh,188px)}
+ #cgWords{min-height:192px}
+ #cgWords h3{font-size:24px}
+ #cgWords p{font-size:14px;line-height:1.48;margin-top:10px}
+ #cgWords p:last-child{font-size:13px;padding-top:10px}
+ .clientGuide footer{margin-top:14px;padding-top:14px;gap:8px}
+ .clientGuide footer button{padding:9px 13px}
+}
+@media(max-width:360px){
+ .clientGuide header h2{font-size:22px}
+ .clientGuide footer button{font-size:13px;padding:9px 10px;gap:6px}
+}
+@media(max-height:660px){
+ #modal.clientGuide{padding:14px}
+ .clientGuide .cgTrack{margin:8px 0}
+ #cgContent{min-height:0;gap:12px}
+ #cgWords{min-height:166px}
+ #cgWords p,#cgWords p:last-child{font-size:13px;line-height:1.35;margin-top:8px}
+ .clientGuide footer{margin-top:10px;padding-top:10px}
+}
+/* Keep the guide controls within reach even with a seven-stone list. */
+#modal.clientGuide[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
+#modal.clientGuide #cgContent{min-height:0;overflow:auto;overscroll-behavior:contain}
+#cgContent>*{min-width:0}
+@media(max-width:660px){
+ #cgWords{min-height:0}
+ #cgContent{grid-template-columns:minmax(0,1fr);align-items:start}
+}
+@media(max-height:500px) and (min-width:530px){
+ #cgContent{grid-template-columns:3fr 4fr;grid-template-rows:auto;align-items:start}
+ #cgArt{align-self:start;position:sticky;top:0}
+ #cgArt svg,#cgArt canvas{max-height:calc(94dvh - 190px)}
+ .clientGuide header h2{font-size:22px}
+ .clientGuide header p{display:none}
+ .clientGuide footer{margin-top:6px;padding-top:6px}
+}

@@ -196,10 +196,21 @@ const routes = [
 const router = createRouter({
   history: typeof window === 'undefined' ? createMemoryHistory() : createWebHistory(),
   routes,
-  scrollBehavior(to, from, savedPosition) {
+  async scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
-    if (to.hash) return { el: to.hash, top: 96 }
-    return { top: 0 }
+    if (to.hash) {
+      // The outgoing page leaves before the incoming page mounts. Wait for
+      // its actual anchor so the first tap also works across page changes.
+      const id = to.hash.slice(1)
+      const deadline = performance.now() + 800
+      while (!document.getElementById(id) && performance.now() < deadline) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        if (router.currentRoute.value.fullPath !== to.fullPath) return false
+      }
+      const el = document.getElementById(id)
+      if (el) return { el, top: 96, behavior: to.path === from.path ? 'auto' : 'instant' }
+    }
+    return { top: 0, behavior: 'instant' }
   },
 })
 

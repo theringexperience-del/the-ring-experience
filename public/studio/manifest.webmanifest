@@ -1,0 +1,15 @@
+{
+  "id": "/studio/",
+  "scope": "/studio/",
+  "start_url": "/studio/?mode=client",
+  "name": "Design Studio · The Ring Experience",
+  "short_name": "Design Studio",
+  "display": "standalone",
+  "background_color": "#fcfaf6",
+  "theme_color": "#fcfaf6",
+  "icons": [
+    {"src":"/studio/icons/studio-192-v5.png","sizes":"192x192","type":"image/png"},
+    {"src":"/studio/icons/studio-512-v5.png","sizes":"512x512","type":"image/png"},
+    {"src":"/studio/icons/studio-maskable-v5.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

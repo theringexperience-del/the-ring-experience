@@ -1,0 +1,158 @@
+/* Client Studio 2.0 */
+[data-client]{--light:#fbf9f5;--brown:#513522;--cream:#f8f3eb;--line:#e7dfd4;--brass:#856030}
+[data-client] .bar{gap:12px;height:70px}
+[data-client] .bar [data-do=new]{font-size:0;padding:0;width:40px;min-width:40px;gap:0;background:#fff;color:var(--brown);border:1px solid var(--line)}
+[data-client] .bar [data-do=new] .ic{display:block}
+[data-client] #gallery{min-width:0}
+#vDock,#vPlan{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;margin-bottom:13px}
+#vDock button,#vPlan button{color:var(--brown);font-size:13px;min-height:46px;font-weight:550;gap:7px;position:relative}
+#vDock button+button:before,#vPlan button+button:before{content:"";position:absolute;left:0;top:20%;bottom:20%;width:1px;background:var(--line)}
+#vDock .ic{color:var(--brass);width:19px;height:19px}
+#vDock button:hover,#vPlan button:hover,.vChips button:hover{background:var(--cream)}
+#vDock button:focus-visible,#vPlan button:focus-visible{outline-offset:-3px}
+#vPlan{grid-template-columns:repeat(3,minmax(0,1fr));border:0;border-radius:0;margin:0;border-top:1px solid var(--line)}
+#vPlan button{padding:9px 4px;flex-direction:column;gap:3px;font-size:12px;min-height:59px}
+#vPlan small{color:#79644c;font-size:11px;font-weight:400}
+#vMeter{grid-column:1/-1;font-size:12px;color:#236555;background:#f0f7f3;padding:8px 14px;line-height:1.5}
+#vMeter.over,#vInspect.flag small{color:#92490e;background:#fff5e6}
+#vMeter meter{width:100%;display:block;height:11px;accent-color:currentColor}
+#vMeter meter::-webkit-meter-optimum-value{background:currentColor}
+#vReview{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 16px;margin:-7px 0 16px}
+#vReview button{font-size:13px;font-weight:550;min-height:40px;color:var(--brown)}
+#vReview #vFinish{color:var(--muted)}
+#vReview button:hover{text-decoration:underline}
+.vFold>:not(.line,h3),.vFold>.line>:not(h3){display:none!important}
+.vFold>.line,.vFold>h3{margin:0}
+.vFoldBtn{min-height:26px;gap:10px}
+.vFoldBtn:after{content:"";width:6px;height:6px;border:solid #9a7751;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+.vFoldBtn[aria-expanded=false]:after{transform:rotate(-45deg)}
+[data-client] #panel section:not(#workStage){margin-top:14px}
+[data-client] .panelTitle{margin-bottom:8px}
+[data-client] #panel .rule{margin-top:16px}
+[data-client] #workStage .workTools button{min-height:40px;padding:4px 9px;font-size:13px;gap:6px;font-weight:600;color:var(--brown)}
+[data-client] #workStage #vTry{margin-left:auto;color:var(--brass)}
+[data-client] #workStage #vTry:before{content:"";width:10px;height:10px;border:1.5px solid;border-radius:100%}
+[data-client] #workStage #vTry .ic{display:none}
+[data-client] .vDialog{width:min(550px,95vw);max-height:92svh;padding:20px 24px 24px;border-radius:19px;overflow:auto;overscroll-behavior:contain}
+.vDialog .dialogTitle{margin:0 0 16px}
+.vDialog h2{font-size:27px}
+.vDialog p,.vDialog li{font-size:14px;line-height:1.55;color:#6b5a48;margin:10px 0}
+.vDialog label{display:block;font-size:13px;font-weight:600;margin:13px 0 9px}
+.vDialog input:not([type=checkbox],[type=range]),.vDialog select,.vDialog textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;padding:9px 11px;font-size:16px;background:#fff;border:1px solid #d7cbbb;border-radius:9px;margin-top:6px;color:var(--brown);font-weight:400}
+.vDialog input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--brown);flex-shrink:0}
+.vDialog input[type=range]{width:100%;margin:2px 0;min-height:26px;accent-color:var(--brass)}
+.vDialog button,.vDialog a{min-height:42px}
+.vDialog a{display:flex;align-items:center;justify-content:center;font-size:13px;gap:7px}
+.vRow,.vChips{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.vRow>*{flex:1 1 auto}
+.vRow label{flex:1 1 100px;min-width:0;margin:0}
+.vChips button{flex:auto;border:1px solid var(--line);border-radius:9px;padding:7px;font-size:14px;color:var(--brown)}
+.vChips button[aria-pressed=true]{color:white;background:var(--brown)}
+.vPanel{font-size:14px;line-height:1.55;padding:15px;background:var(--cream);color:var(--brown);border-radius:12px;margin:13px 0}
+.vStat{display:flex;gap:12px;align-items:baseline;justify-content:space-between;border-bottom:1px solid #e7dece;padding:7px 0}
+.vStat strong{text-align:right}
+.vStat:last-child{border:none}
+.vPairGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vPairGrid article{min-width:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;color:#765d48;font-size:13px}
+.vPairGrid b{font:20px/1.2 var(--serif);color:var(--brown)}
+.vPairGrid canvas,.vRows canvas,#vEngraveView{width:100%;border-radius:10px;background:radial-gradient(ellipse,#fff,var(--cream))}
+.vPairGrid button{margin-top:auto}
+.vRows>div,.vRows label{display:flex;align-items:center;gap:10px;margin:0}
+.vRows>div{border-bottom:1px solid var(--line);padding:10px 0}
+.vRows canvas{width:22%}
+.vRows label{flex:1;overflow-wrap:anywhere;cursor:pointer}
+.vRows small{display:block;font-weight:400;color:var(--muted);margin-top:4px}
+.vRows+.vRow{position:sticky;bottom:-20px;background:white;padding:8px 0}
+#vQR{margin:auto;max-width:min(100%,35svh);overflow-wrap:anywhere}
+#vQR svg{display:block;width:100%;height:auto;shape-rendering:crispEdges}
+#vQR.large{max-width:100%}
+#vEngraveView{height:clamp(125px,23svh,270px);touch-action:none;object-fit:contain;cursor:grab}
+@media(min-width:1130px){
+ [data-client] #gallery #workStage{grid-area:3/1/5/2;margin-bottom:14px}
+ [data-client] #gallery #sizing{grid-area:3/2}
+ [data-client] #gallery #clientGuide{grid-area:4/2;margin-bottom:14px}
+ [data-client] #gallery #vDock{grid-row:2}
+}
+@media(max-width:1129px){
+ #vDock button{flex-direction:column;font-size:12px;gap:4px;min-height:52px}
+ [data-client] .sessionTools .secondary{padding:6px 9px;font-size:12px}
+ [data-client] .sessionTools .secondary .ic{display:none}
+ [data-client] #gallery h1{font-size:27px}
+}
+@media(min-width:761px) and (max-width:895px){
+ [data-client] #gallery .mainTitle{align-items:flex-start;flex-direction:column}
+ [data-client] .bar{gap:8px;padding-inline:14px}
+ [data-client] .brand{font-size:22px}
+}
+@media(max-width:760px){
+ [data-client] .bar{gap:4px;height:55px;padding-inline:10px}
+ [data-client] .bar .brand{font-size:20px;gap:3px}
+ [data-client] .bar .brand small{display:none}
+ [data-client] .bar .brand>.ic{width:15px}
+ [data-client] .bar .clientCollection{padding:4px 6px}
+ [data-client] .bar #vShare,[data-client] .bar #vVersions,[data-client] .bar [data-do=new]{min-width:36px;width:36px;min-height:40px;padding:0;gap:0;font-size:0}
+ [data-client] .bar #vShare svg.ic,[data-client] .bar #vVersions svg.ic{display:block}
+ [data-client] #gallery .mainTitle{align-items:center;gap:2px}
+ [data-client] #gallery h1{font-size:23px}
+ [data-client] .sessionTools .secondary{margin:0;padding:5px 7px;font-size:11px}
+ [data-client] .sessionTools .iconbtn{width:30px}
+ [data-client] .sessionTools{gap:0}
+ [data-client] #workStage .workTools button{font-size:12px;gap:4px;padding:4px 6px}
+ [data-client] #panel.vFocused :is(.vFold,.rule,.panelTitle){display:none}
+ #vDock{margin-bottom:9px}
+ #vDock button{font-size:11px}
+ #vReview{gap:2px 12px;margin:-12px 0 6px}
+ #vReview button{font-size:12px}
+ #vPlan button{font-size:11px}
+ #vPlan small{font-size:10.5px}
+ [data-client] .vDialog{padding:14px 15px 19px}
+ .vDialog h2{font-size:24px}
+ .vDialog .dialogTitle{margin-bottom:10px}
+ .vDialog .vRow button{padding:8px}
+ .vDialog .vRows+.vRow{bottom:-17px}
+}
+@media(max-width:396px){
+ [data-client] #gallery h1{font-size:20px}
+ [data-client] #gallery #mobileSummary{display:none}
+ [data-client] .bar .brand{font-size:17px}
+ [data-client] #workStage .workTools span .ic{display:none}
+ [data-client] .sessionTools .iconbtn{width:27px}
+ [data-client] .sessionTools .secondary{padding:4px;font-size:10.5px}
+ #vDock button{font-size:10.5px}
+ #vReview{gap:0 8px}
+}
+[data-client] .bar [data-do=new] span{display:none}
+
+[data-client] #workStage #vShortGuide{display:none;margin-left:auto;gap:4px;padding:0 6px;color:var(--brass)}
+@media(max-width:1129px){
+ [data-client] #workStage #vShortGuide{display:inline-flex;font-size:12px}
+ [data-client] #workStage #workName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:760px){
+ [data-client] .vDialog .vRow:has(#vInscribed,#vApply,#vAccept){background:white;padding:9px 0 5px;position:sticky;bottom:-17px;box-shadow:0 -8px 8px white;z-index:1}
+}
+
+/* Customer quote review. Crop only the in-editor thumbnail. The downloadable
+   card and the preview reached via its link always show every caption. */
+#modal #vAppointment,#modal.rqDialog .primary{width:100%;min-height:46px;font-size:15px;line-height:1.24;text-decoration:none;text-align:center;background:#18483d}
+#modal #vAppointment:hover,#modal.rqDialog .primary:hover{background:#12382e}
+#modal.rqDialog .rqPaper{display:grid;place-items:center;background:#fcfaf5;border-radius:10px;overflow:hidden;margin-bottom:12px}
+#modal.rqDialog:not(.received) .rqPaper{aspect-ratio:1200/760;display:block;position:relative}
+#modal.rqDialog:not(.received) .rqPaper.pair{aspect-ratio:1200/565}
+#modal.rqDialog:not(.received) #rqStatus{position:absolute;inset:0;display:grid;place-items:center}
+#modal.rqDialog #rqStatus{color:#6d5943;padding:18px;font-size:14px;min-height:90px}
+#modal.rqDialog #rqCard{display:block;width:100%;height:auto}
+#modal.rqDialog details{border-top:1px solid var(--line);margin:10px 0;overflow-wrap:anywhere}
+#modal.rqDialog summary{cursor:pointer;font-size:14px;font-weight:600;line-height:1.35;padding:13px 0}
+#modal.rqDialog #rqSummary{white-space:pre-wrap;font-size:14px;line-height:1.65;color:#40382f}
+#modal.rqDialog .vRow{margin-top:8px;gap:7px}
+#modal.rqDialog .secondary{min-width:0;flex:1 1 112px;padding:8px}
+#modal.rqDialog p{font-size:13px;line-height:1.5;margin:9px 0}
+#modal.rqDialog #rqBook{text-align:center;font-size:14px;line-height:1.35;text-underline-offset:3px}
+#edClient #edWizard #edFoot [data-ed=appointment]{line-height:1.18;font-size:clamp(13px,3.65vw,15px);min-width:0;text-wrap:balance}
+#modal.rqDialog #rqCopyLink{float:right;font-size:13px;min-height:46px;padding-left:6px;text-decoration:underline;text-underline-offset:3px}
+#modal.rqDialog .rqReview summary{width:max-content;max-width:50%}
+#modal.rqDialog #rqURL{margin-bottom:10px}
+@media(max-width:360px){
+ #modal.rqDialog #rqCopyLink,#modal.rqDialog .rqReview summary{font-size:12px}
+}

@@ -10,7 +10,7 @@
     </router-view>
   </main>
   <Footer />
-  <MobileContactCta />
+  <MobileContactCta v-if="!['/', '/ouroffers', '/gallery', '/bookexperience'].includes(route.path.replace(/\/$/, '') || '/')" />
   <AnalyticsManager />
   <CookieBanner />
 </template>
@@ -157,7 +157,7 @@ useHead(() => ({
 <style scoped>
 .page-fade-enter-active,
 .page-fade-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity .14s ease, transform .14s ease;
 }
 
 .page-fade-enter-from,

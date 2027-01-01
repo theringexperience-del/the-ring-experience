@@ -1,0 +1,94 @@
+#shapeBand{width:100%;min-height:39px;padding:6px 10px;gap:8px;margin:5px 0 4px;color:#593a25;border:1px solid #e3d8ca;background:#faf7f2;border-radius:9px;font-weight:650;font-size:13px}
+#shapeBand svg:first-child{width:21px;height:21px}
+#shapeBand .ic{width:16px}
+#shapeBand:hover{border-color:#b6926d;background:#fbf5eb}
+#zoneStatus{margin-left:auto;font-size:12px;font-weight:450;color:#705941;text-align:right}
+#shapeBand.zEdited{background:#edf7f4;border-color:#bbddd5}
+#shapeBand.zEdited,#shapeBand.zEdited #zoneStatus{color:#125e53}
+#shapeBand.zEdited #zoneStatus{font-weight:650}
+dialog#modal.zoneDialog{width:min(94%,774px);padding:22px 24px 16px;max-height:95dvh;overscroll-behavior:contain;background:white}
+.zoneDialog .dialogTitle{margin-bottom:16px}
+.zoneGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(307px,1fr);align-items:center;gap:24px}
+.zStage{text-align:center;border-radius:17px;background:radial-gradient(ellipse,#fffefa 6%,#f4efe9 100%);padding:12px 7px;min-width:0;border:1px solid #e9dfd3}
+.zViews{display:inline-flex;background:#eae3da;border-radius:10px;padding:3px;gap:3px}
+.zViews button{font-size:12px;padding:4px 11px;gap:6px;border-radius:7px;min-height:31px;color:#644f40;font-weight:550}
+.zViews button[aria-pressed=true]{background:white;color:#3f2a1d;box-shadow:0 1px 4px #512c1814;font-weight:650}
+.zViews .ic{width:16px}
+.zWheel{position:relative;width:min(100%,330px);margin:5px auto;aspect-ratio:1}
+#zoneRing{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
+.zOrbit #zoneRing{cursor:grab;touch-action:none}
+.zOrbit #zoneRing:active{cursor:grabbing}
+#zonePins{position:absolute;inset:0;pointer-events:none}
+#zonePins button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:44px;height:44px;pointer-events:auto;outline-offset:-1px}
+#zonePins span{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;box-shadow:0 2px 5px #4f39210d;border:1px solid #d0beaa;background:#fffdfa;color:#5a412f;font-weight:600;font-size:13px;line-height:1}
+#zonePins button:hover span{border-color:#8a6240;color:#573416}
+#zonePins .zMarked span,#zonePins .zLinked span{background:#e0f2ea;color:#126054;border-color:#488477}
+#zonePins button[aria-pressed=true] span{background:#563822;color:white;border-color:#563822;box-shadow:0 0 0 3px #bc93574d}
+#zonePins button.zMarked[aria-pressed=true] span{box-shadow:0 0 0 3px #6fb3a0}
+#zoneHint{font-size:12px;color:#645342;line-height:1.35;padding:1px 3px}
+.zEdit{min-width:0}
+.zHead,.zLine,.zFoot,.zCtrl{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.zHead h3{display:inline-flex;align-items:center;gap:9px;font:400 24px/1.15 var(--serif);letter-spacing:-.025em}
+.zHead h3 span{display:grid;place-items:center;color:white;background:#583b25;border-radius:50%;font:600 13px/1 var(--sans);width:25px;height:25px}
+.zHead{margin-bottom:7px;min-height:39px}
+.zoneDialog .link{min-height:36px;font-size:12px;gap:6px}
+.zNumbers{border-top:1px solid #ede7df;border-bottom:1px solid #ede7df}
+.zCtrl{padding:12px 0}
+.zCtrl+.zCtrl{border-top:1px solid #ede7df}
+.zCtrl label{display:flex;align-items:center;gap:6px;font-weight:550;font-size:14px;cursor:text}
+.zCtrl label svg{width:32px;height:25px;color:#166759}
+.zNumber{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;width:168px;align-items:center;border:1px solid #d9cdbc;border-radius:10px;overflow:hidden}
+.zNumber button{background:#faf7f2;min-height:42px;color:#563921;touch-action:manipulation}
+.zNumber button:hover{background:#eee4d7}
+.zNumber button:active{background:#e1cfba}
+.zNumber button:focus-visible{outline-offset:-3px}
+.zNumber span{display:flex;align-items:center;color:#76685c;font-size:11px;gap:2px;padding-right:7px}
+.zNumber input{width:100%;min-width:0;text-align:center;padding:7px 0;font-weight:650;color:#33261c;font-size:17px;background:white;border:none;border-radius:6px;outline-offset:-2px}
+.zPair{font-size:13px;color:#624e3d;min-height:50px;display:flex;align-items:center}
+#zoneLink{display:flex;align-items:center;cursor:pointer;gap:9px;min-height:42px}
+#zoneMirror{margin:0;accent-color:#166b5e;width:18px;height:18px}
+#zoneError{font-size:12px;color:#943a1a;background:#fff4e7;border-radius:6px;padding:8px;margin-top:7px}
+.zPlan{background:#f2f7f4;color:#134e43;padding:12px 14px;border-radius:12px;border:1px solid #d9e7e2}
+.zLine{font-size:13px;font-weight:600;line-height:1.3}
+.zLine strong{font:400 26px/1.2 var(--serif);letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zChange{font-size:12px;color:#396259;font-weight:450;margin-top:4px}
+#zoneDelta{white-space:nowrap;font-weight:650;font-size:13px}
+.zNote{font-size:12px;color:#6a5c50;margin:12px 0 0;line-height:1.45}
+.zFoot{margin-top:18px;padding-top:14px;border-top:1px solid var(--stroke)}
+.zFoot>div{display:flex;gap:8px}
+.zFoot button{min-height:42px}
+@media(max-width:720px){
+ dialog#modal.zoneDialog{padding:14px 15px 12px;width:min(96%,440px);max-width:96%;max-height:96dvh}
+ .zoneDialog .dialogTitle{margin-bottom:9px}
+ .zoneDialog .dialogTitle h2{font-size:25px}
+ .zoneGrid{grid-template-columns:minmax(0,1fr);gap:7px}
+ .zStage{padding:7px 4px}
+ .zWheel{width:min(100%,clamp(196px,31dvh,274px));margin:2px auto}
+ #zonePins span{width:26px;height:26px;font-size:12px}
+ .zHead{margin:0 0 2px}
+ .zHead h3{font-size:22px}
+ .zNumbers .zCtrl{padding:6px 0}
+ .zNumber button{min-height:40px}
+ .zPair{min-height:42px}
+ .zPlan{padding:7px 12px}
+ .zLine strong{font-size:24px}
+ .zChange{margin-top:1px}
+ .zNote{margin-top:6px;font-size:11.5px}
+ .zFoot{margin-top:9px;padding-top:9px}
+ .zFoot .primary,.zFoot .secondary{padding:8px 12px;font-size:13px}
+ .zFoot .ic{height:16px;width:16px}
+ .zViews button{min-height:30px}
+}
+@media(max-width:381px){
+ #shapeBand{padding-inline:7px;gap:5px;font-size:12px}
+ #zoneStatus{font-size:11px}
+ #shapeBand .ic{display:none}
+ .zFoot .secondary{display:none}
+ .zNumber{grid-template-columns:37px minmax(0,1fr) 37px;width:151px}
+ .zCtrl label{font-size:13px;gap:4px}
+ .zCtrl label svg{width:26px}
+ .zHead h3{font-size:20px;gap:6px}
+ .zHead h3 span{width:22px;height:22px}
+ .zLine{font-size:12px}
+ .zChange{font-size:11px}
+}

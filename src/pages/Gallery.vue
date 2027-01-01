@@ -1,106 +1,115 @@
 <template>
-    <main id="gallery" ref="galleryRoot" class="w-full">
-        <section data-reveal class="w-full pt-28 pb-20 sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-32">
-            <div class="mx-auto w-11/12 sm:w-10/12">
-                <div class="mx-auto max-w-3xl text-center">
-                    <p class="text-xs tracking-[0.2em] text-(--color-mutedbrown) uppercase">{{ introContent.eyebrow }}</p>
-                    <h1 class="mt-3 font-display text-5xl leading-tight text-(--color-brown) sm:text-6xl">{{ introContent.heading }}</h1>
-                    <p class="mx-auto mt-4 max-w-2xl text-base text-(--color-brown) sm:text-lg" style="opacity: 0.85;">
-                        {{ introContent.description }}
-                    </p>
-                </div>
-                <div class="mx-auto mt-8 h-px w-24 bg-(--color-noisette)"></div>
-                <div data-reveal class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-                    <div v-for="(columnItems, columnIndex) in galleryColumns" :key="`gallery-col-${columnIndex}`"
-                        class="gallery-column flex flex-col gap-6">
-                        <article v-for="photo in columnItems" :key="`${photo.caption}-${photo.dateLabel}`"
-                            class="gallery-card reveal-card overflow-hidden border bg-white/74"
-                            style="border-color: color-mix(in srgb, var(--color-darkbrown) 14%, transparent);">
-                            <img :src="toWebImage(photo.image, { width: 1100, quality: 78 })" :alt="photo.caption"
-                                width="1100" height="1375" loading="lazy" decoding="async"
-                                class="gallery-image aspect-[4/5] w-full object-cover">
-                            <div class="p-5">
-                                <p class="text-sm tracking-[0.1em] text-(--color-mutedbrown) uppercase">{{ photo.dateLabel }}</p>
-                                <h2 class="mt-2 font-display text-2xl leading-tight text-(--color-brown)">{{ photo.caption }}</h2>
-                                <p class="mt-3 text-base leading-relaxed text-(--color-brown)" style="opacity: 0.86;">
-                                    {{ photo.story }}
-                                </p>
-                            </div>
-                        </article>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <GemstonesOffersCallout :content="offersCalloutContent" />
-        <SocialSection :content="cmsSocialContent" />
-    </main>
+  <div id="gallery">
+    <div class="atelier-wrap">
+      <header class="atelier-intro">
+        <p class="atelier-label">The gallery · Negombo</p>
+        <h1>Rings from the workshop</h1>
+        <p>See how a ring takes shape, from a first sketch to the final polish.</p>
+        <a href="#ring-designs" class="atelier-text-link">Browse 3D ring designs ↓</a>
+      </header>
+      <section aria-label="Photographs of the workshop" class="photo-grid">
+        <button v-for="(shot, n) in bench" :key="shot.image" type="button" :aria-label="'Enlarge ' + shot.caption" @click="openPhoto(n)">
+          <img :src="shot.image" :alt="shot.caption" :loading="n < 4 ? 'eager' : 'lazy'" decoding="async" width="640" height="720">
+          <span>{{ shot.label }}</span>
+        </button>
+      </section>
+      <dialog ref="viewer" aria-label="Workshop photograph" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)"
+        @click.self="viewer.close()">
+        <figure>
+          <img :src="bench[photo].image" :alt="bench[photo].caption" width="1024" height="900">
+          <figcaption>
+            <button type="button" aria-label="Previous photograph" @click="move(-1)">←</button>
+            <span aria-live="polite">{{ bench[photo].caption }}</span>
+            <button type="button" aria-label="Next photograph" @click="move(1)">→</button>
+          </figcaption>
+          <button class="close-photo" type="button" aria-label="Close photograph" autofocus @click="viewer.close()">×</button>
+        </figure>
+      </dialog>
+      <section id="ring-designs" class="gallery-collection">
+        <p class="atelier-label">Design Studio</p>
+        <h2 class="atelier-title mt-2 mb-4">Find a ring to make</h2>
+        <DesignCollection :packages="packages" gallery />
+      </section>
+      <section v-if="photos.length" class="guest-stories">
+        <div>
+          <p class="atelier-label">{{ gallery.intro?.eyebrow }}</p>
+          <h2 class="atelier-title mt-3">{{ gallery.intro?.heading }}</h2>
+          <p class="mt-4 max-w-md text-base text-(--color-mutedbrown)">{{ gallery.intro?.description }}</p>
+        </div>
+        <article v-for="entry in photos" :key="entry.image" class="story">
+          <img :src="toWebImage(entry.image, {width:900})" :alt="entry.caption" loading="lazy" width="720" height="900" decoding="async">
+          <div>
+            <p class="atelier-label">{{ entry.dateLabel }}</p>
+            <h3 class="mt-2 font-display text-2xl">{{ entry.caption }}</h3>
+            <p class="mt-3 text-base text-(--color-mutedbrown)">{{ entry.story }}</p>
+          </div>
+        </article>
+      </section>
+    </div>
+    <SocialSection :content="social" />
+  </div>
 </template>
 
 <script setup>
-import { initialContent } from '../utils/sanity.js';
-import { computed, nextTick, onMounted, ref } from 'vue';
-import GemstonesOffersCallout from '../components/GemstonesOffersCallout.vue';
-import SocialSection from '../components/SocialSection.vue';
-import { useRevealAnimations } from '../composables/useRevealAnimations';
-import { fetchClientGalleryContentFromSanity, fetchSocialContentFromSanity, toWebImage } from '../utils/sanity';
+import { computed, onMounted, ref } from 'vue'
+import DesignCollection from '../components/DesignCollection.vue'
+import SocialSection from '../components/SocialSection.vue'
+import { currentWorkshopPackages } from '../content/workshopPackages.js'
+import { initialContent, fetchClientGalleryContentFromSanity, fetchOffersPageContentFromSanity, fetchSocialContentFromSanity, toWebImage } from '../utils/sanity'
 
-const cmsGalleryContent = ref(initialContent('CLIENT_GALLERY_QUERY') ?? {});
-const cmsSocialContent = ref(initialContent('SOCIAL_QUERY') ?? {});
-
-const introContent = computed(() => ({
-    eyebrow: cmsGalleryContent.value?.intro?.eyebrow ?? '',
-    heading: cmsGalleryContent.value?.intro?.heading ?? '',
-    description: cmsGalleryContent.value?.intro?.description ?? ''
-}));
-const photos = computed(() => (
-    (Array.isArray(cmsGalleryContent.value?.photos) ? cmsGalleryContent.value.photos : []).filter((photo) => photo?.isVisible !== false)
-));
-const galleryColumns = computed(() => {
-    const columns = [[], [], []];
-    photos.value.forEach((photo, index) => columns[index % 3].push(photo));
-    return columns;
-});
-const offersCalloutContent = computed(() => ({
-    eyebrow: 'Our offers',
-    heading: 'Ready for your own ring story?',
-    description: 'Explore all packages and choose your preferred experience format.',
-    buttonLabel: 'Discover our offers',
-    buttonLink: '/ouroffers'
-}));
-
-const galleryRoot = ref(null);
-const { setupRevealAnimations } = useRevealAnimations(galleryRoot, { selectors: ['[data-reveal]', '.reveal-card'], start: 'top 88%' });
+const gallery = ref(initialContent('CLIENT_GALLERY_QUERY') ?? {})
+const social = ref(initialContent('SOCIAL_QUERY') ?? {})
+const offers = ref(initialContent('OFFERS_PAGE_QUERY') ?? {})
+const packages = computed(() => currentWorkshopPackages(offers.value.packages))
+const photos = computed(() => (gallery.value.photos || []).filter(entry => entry?.image && entry.isVisible !== false))
+const bench = [
+  { image:'/ring-guide/polished-band.webp', caption:'A polished band with a hammered texture', label:'The finish' },
+  { image:'/uploads/guest-designing-ring.webp', caption:'Sketching a ring design by hand', label:'Sketching' },
+  { image:'/uploads/guest-hammering-ring.webp', caption:'Shaping silver at the workbench', label:'Shaping' },
+  { image:'/uploads/artisan-crafting-ring.webp', caption:'An artisan working on the details of a ring', label:'Benchwork' },
+  { image:'/uploads/guests-take-rings-home.webp', caption:'Two guests showing their finished rings', label:'The makers' },
+  { image:'/ring-guide/textured-band-at-bench.webp', caption:'Working on the surface of a textured band', label:'Texture' },
+]
+const photo = ref(0)
+const viewer = ref(null)
+function openPhoto(index) {
+  photo.value = index
+  viewer.value.showModal()
+}
+function move(delta) {
+  photo.value = (photo.value + delta + bench.length) % bench.length
+}
 onMounted(async () => {
-    const [sanityGallery, sanitySocial] = await Promise.all([
-        fetchClientGalleryContentFromSanity(),
-        fetchSocialContentFromSanity()
-    ]);
-    cmsGalleryContent.value = sanityGallery ?? cmsGalleryContent.value;
-    cmsSocialContent.value = sanitySocial ?? cmsSocialContent.value;
-    await nextTick();
-    setupRevealAnimations();
-});
+  const [latestGallery, latestSocial, latestOffers] = await Promise.all([
+    fetchClientGalleryContentFromSanity(), fetchSocialContentFromSanity(), fetchOffersPageContentFromSanity(),
+  ])
+  gallery.value = latestGallery ?? gallery.value
+  social.value = latestSocial ?? social.value
+  offers.value = latestOffers ?? offers.value
+})
 </script>
 
 <style scoped>
-.gallery-card {
-    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-}
-
-.gallery-image {
-    transition: transform 0.45s ease;
-}
-
-@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-    .gallery-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 18px 40px color-mix(in srgb, var(--color-darkbrown) 15%, transparent);
-        border-color: color-mix(in srgb, var(--color-noisette) 40%, transparent) !important;
-    }
-
-    .gallery-card:hover .gallery-image {
-        transform: scale(1.025);
-    }
+.photo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(.55rem,1.8vw,1.5rem); }
+.photo-grid button { background:#e9dfd1; position:relative; cursor:zoom-in; overflow:hidden; text-align:left; }
+.photo-grid img { width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; transition:transform .6s; }
+.photo-grid button:hover img { transform:scale(1.04); }
+.photo-grid span { position:absolute; bottom:0; left:0; right:0; color:white; padding:2.5rem 1rem 1rem; font:italic 400 clamp(1rem,2vw,1.5rem)/1.2 var(--atelier-serif); background:linear-gradient(transparent,#160e09bf); }
+.gallery-collection { margin-block:clamp(3rem,7vw,6rem); }
+.guest-stories { border-top:1px solid var(--color-border); padding-block:clamp(3rem,7vw,6rem); display:grid; gap:2rem; grid-template-columns:2fr 3fr; }
+.story { display:flex; gap:1.5rem; align-items:center; }
+.story img { width:42%; object-fit:cover; aspect-ratio:4/5; }
+dialog { position:fixed; margin:auto; color:white; background:#1f1711; max-width:min(92vw,58rem); max-height:94dvh; }
+dialog::backdrop { background:#110d09e6; }
+dialog img { width:100%; object-fit:contain; height:72dvh; background:#13100c; }
+dialog figcaption { display:flex; gap:.6rem; justify-content:space-between; align-items:center; padding:.7rem; font-size:.9rem; }
+dialog button { height:44px; width:44px; flex-shrink:0; color:var(--color-darkbrown); background:var(--color-lightbeige); border-radius:100%; font-size:1.35rem; cursor:pointer; }
+.close-photo { position:absolute; right:.7rem; top:.7rem; }
+@media(max-width:780px) {
+  .photo-grid { grid-template-columns:1fr 1fr; }
+  .guest-stories { grid-template-columns:1fr; }
+  .story { flex-direction:column; align-items:start; }
+  .story img { width:100%; aspect-ratio:5/4; }
+  .photo-grid span { padding:.75rem; background:linear-gradient(transparent,#160e09db); }
 }
 </style>

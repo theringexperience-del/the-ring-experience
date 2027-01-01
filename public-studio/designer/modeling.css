@@ -1,0 +1,97 @@
+/* Shape lab */
+dialog.shapeLab{width:min(932px,96vw);max-height:94dvh;padding:22px 24px 18px;overscroll-behavior:contain;overflow:auto;--trim:#a67c47;--bone:#faf7f1}
+.shapeLab .dialogTitle{margin-bottom:14px}
+.shapeLab button{min-height:40px;font-size:13px;gap:5px;line-height:1.18}
+.shapeLab button:focus-visible,.shapeLab canvas:focus-visible{outline-offset:-2px}
+.shapeLab .slTabs,.shapeLab .slModes,.shapeLab .slLine,.shapeLab .slFooter,.shapeLab .slInfo,.shapeLab .slCaption,.shapeLab .slCopy{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.shapeLab .slTabs{padding:4px;border-radius:11px;background:#f4eee6;gap:4px;margin-bottom:14px}
+.shapeLab .slTabs button{flex:1 1 0;border-radius:8px;color:#6f5235;font-weight:550}
+.shapeLab .slTabs [aria-pressed=true]{background:white;box-shadow:0 1px 4px #31271f17;color:var(--brown)}
+.shapeLab .slBody{display:grid;grid-template-columns:minmax(0,1.21fr) minmax(0,1fr);gap:20px;align-items:start}
+.shapeLab .slControls,.shapeLab .slHero,.shapeLab [data-sl-panel]{min-width:0}
+.shapeLab .slHero{position:sticky;top:0;background:#fff;z-index:2;box-shadow:0 -21px #fff}
+.shapeLab .slStudio{background:radial-gradient(ellipse,#fffdfa 2%,#f7f2eb 81%,#f0e9de);border:1px solid #e5dbcc;border-radius:15px;overflow:hidden}
+.shapeLab .slCaption,.shapeLab .slInfo{padding:0 13px;min-height:39px;line-height:1.3;color:var(--brown);font-size:13px}
+.shapeLab .slCaption span{font:20px/1.16 var(--serif);letter-spacing:-.035em}
+.shapeLab .slCaption button{font-weight:550;flex-shrink:0;color:#7e5838}
+.shapeLab #slStage{position:relative;height:clamp(196px,36svh,315px)}
+.shapeLab canvas{display:block;touch-action:none;user-select:none;-webkit-user-select:none;width:100%;height:100%}
+.shapeLab #slRing{cursor:grab}
+.shapeLab #slRing:active{cursor:grabbing}
+.shapeLab #slCursor{position:absolute;width:21px;height:21px;border:1px solid white;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #865e38aa,inset 0 0 0 1px #865e38aa}
+.shapeLab .slInfo{font-variant-numeric:tabular-nums;font-weight:500}
+.shapeLab .slInfo #slMass{color:#795939;text-align:right}
+.shapeLab p{font-size:13px;line-height:1.45;color:#68594d;margin:10px 0}
+.shapeLab .slModes{margin:0 0 12px;gap:5px}
+.shapeLab .slChoice,.shapeLab .slMetals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:13px 0}
+.shapeLab .slModes button,.shapeLab .slChoice button,.shapeLab .slTrack button,.shapeLab #slSymmetry,.shapeLab .slMetals button{flex:1;font-weight:550;color:#5f422b;border:1px solid #e2d7c9;border-radius:9px;padding:5px}
+.shapeLab .slChoice button{min-height:42px}
+.shapeLab .slChoice button:hover,.shapeLab .slTrack button:hover,.shapeLab .slModes button:hover{background:var(--bone)}
+.shapeLab #slSymmetry{padding:6px 12px;flex:0 0 auto}
+.shapeLab #slSymmetry[aria-pressed=true],.shapeLab .slControls button[aria-pressed=true]{background:var(--brown);color:white;border-color:var(--brown)}
+.shapeLab .slControls .slMetals button[aria-pressed=true]{background:#faf4e8;color:var(--brown);border-color:var(--trim)}
+.shapeLab .slMetals button{flex-direction:column;font-size:12px;min-height:88px;justify-content:flex-start;padding-top:10px}
+.shapeLab .slMetals i{display:block;width:32px;height:32px;border-radius:50%;border:1px solid #604b3526;box-shadow:0 2px 3px #4f310811;background:linear-gradient(135deg,#8c8985,#fcfcfb 37%,#c4c5c5 51%,#959697 73%,#fdfdfd)}
+.shapeLab .slMetals [data-sl-metal=white] i{background:linear-gradient(135deg,#999691,#faf9eb 37%,#d6d0c3 51%,#aeaa9e 73%,#fdfbf3)}
+.shapeLab .slMetals [data-sl-metal=yellow] i{background:linear-gradient(135deg,#916022,#ffe7a8 37%,#f4cd75 51%,#b08031 73%,#f9d687)}
+.shapeLab .slMetals{grid-template-columns:repeat(5,minmax(0,1fr))}
+.shapeLab .slMetals [data-sl-metal=red] i{background:linear-gradient(135deg,#863321,#ffc4aa 37%,#e9896e 51%,#ad4c32 73%,#faaf8d)}
+.shapeLab .slMetals [data-sl-metal=rose] i{background:linear-gradient(135deg,#945333,#ffd4c3 37%,#ecb491 51%,#b46d4a 73%,#fbd0aa)}
+.shapeLab .slTrack,.shapeLab .slPower,.shapeLab #slCarve label{display:grid;grid-template-columns:84px minmax(40px,1fr) 80px;align-items:center;gap:8px;min-height:45px;font-size:13px;color:var(--brown);font-weight:550}
+.shapeLab .slNumber{display:flex;align-items:center;gap:3px;color:#7b654f;font-size:11px}
+.shapeLab .slNumber input{width:100%;min-width:0;height:34px;font:500 14px/1 var(--sans);border:1px solid #e3d8cd;border-radius:8px;padding:0 3px;text-align:center;color:var(--brown)}
+.shapeLab .slNumber input:invalid{border-color:#b2432a;background:#fff6f3}
+.shapeLab .slPower,.shapeLab #slCarve label{border-block:1px solid #eee4d8;margin:7px 0}
+.shapeLab input[type=range]{margin:0;min-width:0;max-width:100%;width:100%;min-height:38px;accent-color:#926437;cursor:pointer}
+.shapeLab output{font-weight:500;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.shapeLab .slCopy{border-top:1px solid var(--stroke);flex-wrap:wrap;gap:0 12px}
+.shapeLab .slCopy small{font-size:12px;color:#80654d}
+.shapeLab #slPad{background:#f8f4ec;border-radius:10px;margin:10px 0 4px;height:clamp(112px,18svh,150px);cursor:crosshair}
+.shapeLab .slPhoto{border-top:1px solid var(--stroke);padding-top:13px}
+.shapeLab #slPhoto{width:100%}
+.shapeLab .slFooter{position:sticky;z-index:3;bottom:-18px;border-top:1px solid var(--stroke);margin-top:14px;padding:12px 0 5px;background:#fff;box-shadow:0 13px white}
+.shapeLab .slFooter .link{min-width:52px}
+.shapeLab .slFooter .primary{margin-left:auto;min-height:44px}
+@media(max-width:760px){
+ dialog.shapeLab:not(.guideDialog){width:min(100vw,510px);max-width:100vw;max-height:100dvh;padding:12px 14px max(10px,env(safe-area-inset-bottom));border-radius:17px}
+ .shapeLab .slBody{display:block}
+ .shapeLab .slHero{position:static;box-shadow:none}
+ .shapeLab .dialogTitle,.shapeLab .slTabs{margin-bottom:8px}
+ .shapeLab .slTabs button{min-height:36px;font-size:12px}
+ .shapeLab #slStage{height:clamp(125px,25svh,228px)}
+ .shapeLab .slCaption,.shapeLab .slInfo{padding:0 10px;min-height:30px;font-size:12px}
+ .shapeLab .slCaption span{font-size:18px}
+ .shapeLab .slCaption button{font-size:12px;min-height:34px}
+ .shapeLab #slHint{min-height:32px;font-size:12px;margin:7px 0;line-height:1.35}
+ .shapeLab .slModes,.shapeLab .slChoice,.shapeLab .slMetals{margin:8px 0}
+ .shapeLab .slChoice button,.shapeLab .slModes button,.shapeLab .slTrack button,.shapeLab #slSymmetry{min-height:37px;font-size:12px}
+ .shapeLab .slTrack,.shapeLab .slPower,.shapeLab #slCarve label{grid-template-columns:78px minmax(40px,1fr) 78px;min-height:42px;gap:7px;font-size:12px}
+ .shapeLab .slFooter{bottom:calc(0px - max(10px,env(safe-area-inset-bottom)));padding:7px 0 max(6px,env(safe-area-inset-bottom));margin-top:8px}
+ .shapeLab .slPhoto{padding-top:8px}
+}
+@media(max-width:369px){
+ dialog.shapeLab:not(.guideDialog){padding-inline:10px}
+ .shapeLab .slInfo{font-size:11px}
+ .shapeLab .slTabs,.shapeLab .slChoice{gap:4px}
+ .shapeLab .slTabs button{font-size:11.5px}
+ .shapeLab .slChoice button{font-size:11px}
+ .shapeLab .slLine b{font-size:14px}
+ .shapeLab .slCopy small{width:100%;padding-top:7px}
+}
+@media(max-height:460px){.shapeLab .slHero{position:static;box-shadow:none}.shapeLab #slStage{height:140px}}
+/* Keep the model visible while adjusting lower controls on phones. */
+@media(max-width:760px) and (min-height:530px){
+ dialog.shapeLab[open]{display:flex;flex-direction:column;overflow:hidden}
+ .shapeLab .dialogTitle,.shapeLab .slTabs,.shapeLab .slHero,.shapeLab .slFooter{flex:none}
+ .shapeLab .slBody{display:flex;flex-direction:column;gap:0;align-items:stretch;min-height:0}
+ .shapeLab .slControls{overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px}
+ .shapeLab .slFooter{position:static}
+}
+@media(max-width:760px) and (max-height:665px){
+ .shapeLab #slStage{height:clamp(104px,20svh,135px)}
+ .shapeLab .slCaption,.shapeLab .slInfo{min-height:23px}
+ .shapeLab .slCaption button{min-height:28px}
+ .shapeLab .slTabs,.shapeLab .dialogTitle{margin-bottom:4px}
+ .shapeLab .slCaption span{font-size:16px}
+ .shapeLab #slHint{margin:5px 0}
+}

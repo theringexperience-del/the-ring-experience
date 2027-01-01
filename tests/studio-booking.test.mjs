@@ -99,14 +99,16 @@ test('only configured staff receive a bounded failure code and the original subm
  });
  for(const bindings of [staffEnv,{...staffEnv,STUDIO_WEBSITE_INTAKE_URL:'',STUDIO_WEBSITE_INTAKE_TOKEN:''},{...staffEnv,RESEND_TO_EMAIL:''}]){
   const response=await submit(bindings,{...lead,recipientEmail:'external@example.invalid',studioDelivery:{status:'synced',id:'spoofed'}});
-  assert.deepEqual(await response.json(),{ok:true});
+  if(bindings.RESEND_TO_EMAIL)assert.deepEqual(await response.json(),{ok:true});
+  else assert.equal(response.status,500);
  }
- assert.equal(mail.length,3);
+ assert.equal(mail.length,2);
+ assert.ok(mail.every(m=>m.to.length===1&&m.to[0]===staffEnv.RESEND_TO_EMAIL));
  assert.match(mail[0].html,/Submission ID/);
  assert.ok(mail[0].html.includes(lead.submissionId));
  assert.match(mail[0].html,/Not synced.*authentication/);
  assert.match(mail[1].html,/Not synced.*disabled/);
- assert.doesNotMatch(mail[2].html,/Ring Studio|Submission ID|authentication|test-booking-one/);
+
  assert.doesNotMatch(JSON.stringify(mail),/upstream private detail|spoofed|fixture-token/);
 });
 

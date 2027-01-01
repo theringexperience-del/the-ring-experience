@@ -2,3 +2,17 @@
   X-Robots-Tag: noindex, nofollow
 /admin/*
   X-Robots-Tag: noindex, nofollow
+
+/studio/*
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+  Cross-Origin-Resource-Policy: same-origin
+  Cache-Control: no-cache, must-revalidate
+/studio/sw.js
+  Service-Worker-Allowed: /studio/
+  Content-Security-Policy: default-src 'none'; connect-src 'self'; script-src 'self'
+/studio/ring-hand/v1/tracker.js
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'

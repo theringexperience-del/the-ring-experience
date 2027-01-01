@@ -14,7 +14,8 @@ for (const location of locations) {
   const file = new URL(pathname === '/' ? 'index.html' : `.${pathname}index.html`, dist);
   const html = await readFile(file, 'utf8');
   for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
-    if (isStudioLink(href) || href.startsWith('https://ring-studio-720.pages.dev/')) {
+    assert.ok(!href.includes('ring-studio-720.pages.dev'), 'Never link to the staff host');
+    if (isStudioLink(href) && !href.startsWith('/studio/?') && !href.startsWith('/studio/#')) {
       assert.equal(href, DESIGN_STUDIO_URL, `${pathname} must open the public Design Studio directly`);
     }
   }
@@ -54,7 +55,7 @@ const hero = home.match(/<section id="hero"[^>]*>([\s\S]*?)<\/section>/)?.[1] ||
 const actions = Array.from(hero.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ([, href, content]) => [href, content.replace(/<[^>]*>/g, '').trim()]);
 assert.deepEqual(actions.slice(0, 2), [
-  ['https://ring-studio-720.pages.dev/studio', 'Design Ring'],
+  [DESIGN_STUDIO_URL, 'Design Ring'],
   ['/ouroffers/', 'Explore Packages'],
 ]);
 assert.ok(home.includes('href="/bookexperience/"'), 'Keep workshop bookings accessible from home');

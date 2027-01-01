@@ -1,0 +1,105 @@
+#gemLayout{width:100%;justify-content:center;font-size:13px;min-height:42px;margin-top:10px}
+#gmStandard{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+#gmStandard select{font:500 15px var(--sans);color:var(--brown);background:white;border:1px solid var(--stroke);padding:6px;border-radius:8px}
+#profiles .gmRope{display:flex;gap:6px;align-items:center;font-size:12px;padding:9px 5px}
+#modal.gemDialog{width:min(590px,96vw);padding:20px 24px;max-height:95dvh}
+.gmTabs,.gmBottom,.gmHead{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.gmTabs{margin:12px 0;flex-wrap:wrap}
+#slotButtons,#reviewMarks{flex-wrap:wrap}
+#slotButtons button,#reviewMarks button{min-height:36px}
+.gmTabs button{flex:1;white-space:nowrap;gap:4px;padding:6px;min-height:38px;font-size:13px;border:1px solid var(--stroke);border-radius:9px}
+.gmTabs button[aria-pressed=true]{background:#f9f3e9;border-color:#92673e;color:var(--brown);font-weight:600}
+.gmTabs i{display:inline-block;border-radius:50%;width:12px;height:12px;box-shadow:inset 1px 2px 3px #fff7, inset -1px -2px 3px #0004}
+#gmStage{position:relative;width:100%;height:clamp(188px,37dvh,300px);background:radial-gradient(ellipse,#fff 8%,#f5f1e9);border:1px solid var(--stroke);overflow:hidden;border-radius:13px}
+#gmRing{display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+#gmRing:active{cursor:grabbing}
+#gmFocus{position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1px #fff9,inset 0 0 0 1px #fff9;pointer-events:none;border:1.5px dashed #85511f}
+#gmHint,.gmFine{font-size:12px;color:var(--muted);margin:7px 0 10px;line-height:1.4;text-align:center}
+.gmFine.gmRisk{color:#904517}
+.gmHead{min-height:43px;border-top:1px solid var(--stroke)}
+.gmHead h3{font-size:14px;overflow-wrap:anywhere}
+.gmHead button{font-size:12px;flex-shrink:0;min-height:38px}
+.gmHead #gmSwap{margin-left:auto}
+.gmLevels label{display:grid;grid-template-columns:84px minmax(0,1fr) 68px;gap:12px;align-items:center;font-size:13px}
+.gmLevels input{width:100%;min-width:0;min-height:38px;touch-action:pan-y;accent-color:var(--brown)}
+.gmLevels output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.gmBottom{padding-top:12px;border-top:1px solid var(--stroke)}
+.gmBottom button{min-height:44px;flex:1;font-size:14px}
+@media(max-width:600px){
+ #modal.gemDialog{padding:14px}
+ #gmStage{height:clamp(155px,27dvh,240px)}
+ .gemDialog .dialogTitle h2{font-size:24px}
+ .gmHead{flex-wrap:wrap;gap:0 8px}
+ .gmHead h3{font-size:13px;flex:1}
+ .gmBottom button{font-size:12px;padding:8px 5px}
+ .gmLevels label{gap:6px;grid-template-columns:77px minmax(0,1fr) 60px;font-size:12px}
+ .gmLevels input{min-height:42px}
+ .gmTabs{gap:5px;margin:8px 0}
+ .gmTabs button{font-size:12px}
+ #gmHint,.gmFine{font-size:11.5px}
+}
+
+#gmTurn{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:38px;height:38px;padding:0;color:white;background:transparent;cursor:grab;touch-action:none;user-select:none}
+#gmTurn::before{content:'';position:absolute;inset:5px;background:#68482b;border:1.5px solid white;border-radius:50%;box-shadow:0 2px 6px #4c331f36}
+#gmTurn svg.ic{position:relative;width:16px;height:16px;stroke-width:1.9;transform:scaleX(-1)}
+#gmTurn:active{cursor:grabbing}
+@media(max-height:650px){
+ #modal.gemDialog{padding:9px 13px}
+ .gemDialog .dialogTitle{margin-bottom:4px}
+ .gmTabs{margin:4px 0}
+ .gmTabs button{min-height:34px}
+ #gmStage{height:clamp(132px,25dvh,155px)}
+ #gmHint,.gmFine{margin:5px 0}
+ .gmHead{min-height:38px}
+ .gmLevels input{min-height:35px}
+ .gmBottom{padding-top:6px}
+}
+#modal.cutSheet[open]{width:min(552px,96vw);height:min(765px,94dvh);max-height:95dvh;display:flex;flex-direction:column;padding:clamp(12px,3vw,22px);overflow:hidden}
+.cutSheet .dialogTitle{margin:0 0 9px}
+.cutSheet .dialogTitle h2{font-size:24px}
+#cpView{position:relative;flex:0 0 clamp(115px,26dvh,217px);background:radial-gradient(ellipse,#fff,#f6f0e6);border-radius:12px}
+#cpRing{width:100%;height:100%;display:block;position:absolute;touch-action:none;cursor:grab}
+#cpLabel{position:absolute;left:7px;bottom:6px;pointer-events:none;background:#ffffffe8;color:var(--brown);padding:4px 8px;border-radius:8px;font-size:12px;font-weight:500}
+#cpSeat{width:100%;margin:8px 0 0;padding:8px;border:1px solid var(--stroke);background:white;border-radius:9px;color:var(--brown);font-size:16px}
+#cpBody{overflow:auto;min-height:0;overscroll-behavior:contain;flex:1;padding:1px}
+#cpGrid:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-bottom:10px}
+#cpGrid button{border:1px solid var(--stroke);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.15;gap:5px;padding:8px 2px;min-height:73px}
+#cpGrid svg{height:34px;width:34px;fill:#d2dfe5;stroke:#445b70;stroke-width:1.3;stroke-linejoin:round}
+#cpGrid path{fill:none}
+#cpGrid polygon+polygon{fill:#f6fcff}
+#cpGrid button[aria-pressed=true]{background:#f9f3e9;box-shadow:inset 0 0 0 1px #92673e;border-color:#92673e;color:var(--brown);font-weight:600}
+#cpGrid button[aria-pressed=true] svg{fill:#edcf97;stroke:#825421}
+#cpFit input{min-height:43px}
+#cpFit label{grid-template-columns:72px minmax(0,1fr) 69px}
+@media(max-width:370px){#cpGrid:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:510px) and (orientation:landscape){
+ #modal.cutSheet[open]{display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:0 10px;width:96vw}
+ .cutSheet .dialogTitle{grid-column:1/-1;margin:0}
+ #cpView{grid-row:2/4}
+ #cpSeat{grid-row:4;grid-column:1}
+ .cutSheet .gmTabs{margin:4px 0;grid-column:2}
+ .cutSheet .gmBottom,#cpBody{grid-column:2}
+}
+#gmCentre{position:absolute;right:7px;bottom:7px;padding:8px 10px;border-radius:8px;min-height:36px;color:var(--brown);background:#ffffffed;border:1px solid var(--stroke);font-size:12px}
+#gmTurn[hidden],#gmFocus[hidden]{display:none}
+.gmCount{display:flex;gap:8px;margin-top:8px}
+.gmCount button{flex:1;min-height:39px;font-size:13px;border:1px solid var(--stroke);border-radius:10px}
+#gmAdd{color:#fff;background:#583820}
+#gmRemove{color:#82432c;background:#fff}
+#gmAdd:disabled{background:#eee6d9;color:#715b47}
+#gmModes{display:flex;padding:3px;gap:4px;background:#f0ebe3;border-radius:12px}
+#gmModes button{flex:1;min-height:37px;font-size:13px;border-radius:9px;background:none;color:#634b39}
+#gmModes button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #4c352820;color:#4b2e18;font-weight:600}
+#gmScale[hidden],#gmPosition[hidden]{display:none}
+#gmType{width:100%;font-size:16px;padding:6px 10px;height:41px;min-height:0;border:1px solid var(--stroke);border-radius:10px;color:#53351d;background:white}
+#gmScale input{accent-color:#845a35}
+#modal.gemDialog .gmBottom{position:sticky;bottom:-2px;background:#fff;padding:9px 0 5px;z-index:2}
+#gmStage{height:clamp(157px,28dvh,280px)}
+@media(max-width:600px){
+ #modal.gemDialog{padding:12px}
+ .gmLevels label{grid-template-columns:81px minmax(0,1fr) 60px}
+ #gmStage{height:clamp(143px,25dvh,236px)}
+ #gmHint,.gmFine{margin-block:6px}
+ #gmModes button{min-height:33px}
+ .gmCount button{min-height:35px}
+}

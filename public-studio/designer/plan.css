@@ -1,0 +1,122 @@
+/* Intake is always above the four concepts, including on a phone. */
+#gallery{padding-top:25px}
+#gallery .mainTitle{margin-bottom:19px}#gallery h1{font-size:35px}
+#sizing{border:1px solid #e3dace;border-radius:17px;background:white;padding:17px 21px 9px;margin:0 0 22px}
+#sizing h2,#comparison h2{font-size:25px}
+#sizing select,#naturalSetting{font-size:13px;min-height:31px;border:1px solid #e1dace;border-radius:8px;background:#fffcf8;color:#5e4730;padding:4px 8px}
+#planInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:11px 0 7px}
+.planField{display:grid;gap:6px;font-size:13px;font-weight:550}
+.sInput{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:0 12px;background:#fdfbf8;color:var(--muted);font-size:12px;border:1px solid #e3dace;border-radius:10px;min-height:43px}
+.sInput:focus-within{outline:2px solid #ae876a}.sInput input{padding:6px 0;font:600 19px var(--sans);color:var(--ink);width:100%;min-width:0;border:none;outline:none;background:none}
+#sizing #usSize{width:100%;border:none;background:none;font:600 16px var(--sans);padding:0;color:var(--ink)}
+.planField,.weightExtras label,.sInput{min-width:0}
+.sizeHelper,#conceptNote,#weightDetails p,#weightDetails a{color:#786857;font-size:12px}
+#quickSilver{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 18px;align-items:center;background:#f4eee5;color:#4c3522;border-radius:12px;padding:14px 18px}
+.weightHero,.silverMix{display:grid;gap:3px}
+#quickSilver small,#quickSilver span,#silverNote,#weightsExtra,#badMeasure{font-size:12px}
+#silverTitle{font-weight:650}
+#silverSub,#silverNote{color:#745337}
+#silverTotal{font:normal 35px/1.05 var(--serif);letter-spacing:-.03em}
+.silverMix{border-left:1px solid #ddcbb7;padding:4px 0 4px 25px}
+.silverMix>small{font-weight:600}
+.silverMix>span{display:flex;align-items:center;gap:19px}
+.silverMix i,.silverMix b small,.silverMix em{display:block;font-weight:400;font-style:normal}
+.silverMix i{font-weight:600;font-size:19px;letter-spacing:-.025em}
+.silverMix em{font-size:20px;color:#876340}
+#silverNote{grid-column:1/-1;border-top:1px solid #e2d4c3;padding-top:6px}
+.weightLinks{align-items:baseline;padding:6px 0 0 1px;flex-wrap:wrap;gap:0 10px}
+#weightDetails summary,#seeDesigns{padding:7px 0;color:#805332;font-size:12px;font-weight:600;cursor:pointer}
+#weightDetails summary{display:list-item}
+#weightDetails[open]{flex:1 1 100%;min-width:0}
+#weightDetails p{margin:5px 0}#weightDetails a{text-decoration:underline}
+#weightDetails #weightMath{font-weight:600;color:var(--ink)}
+.weightExtras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0}
+.weightExtras label{display:flex;flex-direction:column;color:var(--muted);font-size:12px;gap:4px}
+.weightExtras input,#weightDetails select{height:36px;font-size:14px;width:100%;border:1px solid #ddd4ca;border-radius:7px;padding:4px 8px;background:white;color:var(--ink)}
+#badMeasure{padding:10px;background:#fff3e1;color:#853d1d;margin:8px 0}
+#comparison{scroll-margin:16px}
+.refChoices{margin-bottom:10px}
+#familyChoice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#familyChoice .switch button{padding:8px 16px}
+#familyChoice .styleMark{width:32px}
+.ringBare{padding:8px 12px;border:1px solid var(--stroke);font-size:12px;background:white;border-radius:9px;color:var(--accent)}
+.ringBare[aria-pressed=true]{color:#fff;background:var(--brown);border-color:var(--brown)}.ringBare .ic{width:14px}
+.poseChoice{margin:11px 0 6px}
+#styleOptions label{font-size:12px;color:var(--muted)}
+#naturalSetting{margin-left:6px}#conceptNote{margin:5px 0 13px}
+#views{margin:0}#views button{padding:6px 11px;font-size:12px}
+#photoDeck{margin:18px 0 0}
+#mobileSummary{display:none}
+#gallery .card .caption{padding:13px 16px}
+.cardGrams{display:block;color:#77593f;font-size:12px;margin-top:4px;font-weight:500}
+#styleGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#styleGrid [data-fluid]{background:#f9f4eb}
+#styleGrid [data-fluid][aria-pressed=true]{background:#f4e8d6}
+#styleGrid .flowLabel{grid-column:1/-1;text-align:left;padding-top:4px;font-size:13px;font-weight:600}
+#styleGrid+div{font-size:13px}
+.styleDialog details{margin-top:12px}.styleDialog details summary{color:#8a5c39;font-size:13px;font-weight:600;cursor:pointer}
+#stoneHead canvas{flex-shrink:0}
+.stonePalette{flex-wrap:wrap}
+.gemCutOptions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#refSummary{display:flex;align-items:center;gap:12px;font-size:12px;color:#68513e;margin-bottom:12px}
+#refSummary img{width:55px;height:48px;object-fit:contain;border-radius:8px;background:white;border:1px solid var(--stroke)}
+#refSummary span{flex:1}
+.gemThumb{width:33px;height:35px;object-fit:contain;border-radius:7px;margin-bottom:1px}
+@media(min-width:1080px){
+ #familyChoice{padding-right:248px}
+ #comparison{position:relative}
+ #comparison .poseChoice{position:absolute;right:0;top:46px;margin:0}
+ #comparison:has(#naturalSetting) .poseChoice{position:static;margin:9px 0}
+ #comparison:has(#naturalSetting) #familyChoice{padding-right:0}
+ #conceptNote{margin-top:9px}
+}
+@media(max-width:1040px){
+ #gallery .card .caption{flex-direction:column;align-items:start}
+ #quickSilver{gap:8px 10px;padding:12px}.silverMix{padding-left:15px}
+ .silverMix i{font-size:16px}.silverMix>span{gap:10px}
+ #familyChoice .switch button{padding:8px 10px}
+}
+@media(max-width:760px){
+ #gallery{padding-top:16px}.deskRef{display:none}#gallery h1{font-size:31px}
+ #gallery .mainTitle{margin-bottom:12px}#sizing{padding:14px 12px 5px;margin-bottom:18px}
+ #sizing h2,#comparison h2{font-size:22px}
+ .intakeHead{gap:4px}#planInputs{gap:7px}.planField{font-size:12px;gap:4px}
+ .sInput{padding:0 7px;gap:2px;font-size:10px;min-height:40px}.sInput input{font-size:17px}#sizing #usSize{font-size:14px}
+ #sizing select,#naturalSetting{font-size:12px;max-width:144px;padding:3px 5px}
+ #quickSilver{display:block;padding:11px 12px;margin-top:8px}#silverTotal{font-size:30px}
+ #quickSilver small,#quickSilver span,#silverNote,#weightsExtra,.sizeHelper{font-size:11px}
+ .weightHero{display:grid;grid-template-columns:auto auto;align-items:center;gap:1px 4px}
+ #silverTitle{max-width:145px}#silverTotal{text-align:right;font-size:28px}
+ #silverSub{grid-column:1/-1}
+ .silverMix{margin-top:8px;padding:7px 0 0;border:0;border-top:1px solid #dfd0bd;display:flex;align-items:center;justify-content:space-between}
+ .silverMix>small{max-width:100px}.silverMix i{font-size:15px}.silverMix>span{gap:9px}
+ #silverNote{margin-top:7px}.weightLinks{padding-top:3px}
+ #weightDetails summary,#seeDesigns{font-size:11.5px}
+ .weightExtras{gap:6px}.weightExtras input,#weightDetails select{font-size:16px}
+ #familyChoice{gap:5px}#familyChoice .switch button{font-size:11.5px;gap:4px;padding:8px}
+ #familyChoice .styleMark{width:25px}.ringBare{font-size:11.5px;padding:8px 9px;gap:4px}
+ #styleOptions label{font-size:0}#naturalSetting{margin:0;font-size:12px;max-width:117px}
+ #views button{padding:6px 8px;gap:4px}.poseChoice{margin:8px 0 6px;gap:4px}
+ #views button .ic{display:none}
+ #styleGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #gallery .card .caption{padding:11px 12px;gap:8px}
+ .cardGrams{font-size:11px}
+}
+@media(max-width:370px){#familyChoice .styleMark,.ringBare .ic,#stylesQuick .styleMark{display:none}#sizing h2,#comparison h2{font-size:20px}.sInput{padding:0 4px}.sInput input{font-size:16px}.silverMix>small{max-width:91px}.silverMix i{font-size:13px}#views button{font-size:11px;padding:6px}#silverTotal{font-size:24px}.planField{font-size:11px}}
+
+
+.peekMass{margin-top:8px;color:#613f29;font-weight:600}
+#traceOptions{font-size:12px;color:#67452f;margin-top:12px}#traceOptions summary{cursor:pointer;font-weight:600}
+.stonePalette{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;justify-items:center;margin:12px 0}
+.stonePalette .stoneColor{width:32px;height:32px}
+.stonePalette input[type=color]{width:32px;height:32px;min-width:0}
+.stoneColor[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 3px var(--accent)}
+#gemSection .gemItem small{line-height:1.4}
+@media(max-width:385px){.stonePalette .stoneColor,.stonePalette input[type=color]{width:26px;height:26px}.stonePalette{gap:6px}}
+#edBenchCheck{border-block:1px solid var(--line);padding:6px 0}
+#edBenchCheck summary{padding:10px 0;color:var(--brown);font-weight:600}
+#edBenchCheck .vStat,#edBenchCheck label{font-size:14px}
+#edBenchCheck strong{white-space:nowrap}
+#edBenchCheck small{display:block;line-height:1.5}
+#edBenchCheck .edWarn{border-left:3px solid #b77d40;padding-left:10px}
+#edScaleDiff{font-variant-numeric:tabular-nums}

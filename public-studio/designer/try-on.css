@@ -1,0 +1,66 @@
+/* Source image, on-finger model and magnifier share a single viewport. */
+[data-client] #modal.vWear{width:min(93vw,535px);max-height:95dvh;padding:clamp(14px,2.3vw,24px);overflow:auto}
+#modal.vWear .dialogTitle{margin:0 0 12px}
+.vWear .wearGrid,.vWear .wearControls{display:grid;gap:12px;min-width:0;align-content:center}
+.vWear .wearControls,.vWear .wearPreview,.vWear .wearGrid{grid-template-columns:minmax(0,1fr)}
+.vWear .wearPreview{position:relative;min-width:0}
+.vWear #vHand{width:100%;height:clamp(180px,36svh,340px);overflow:hidden;position:relative;border-radius:15px;isolation:isolate;outline-offset:-3px;touch-action:pan-y;background:radial-gradient(ellipse at 48% 42%,#fff 4%,#faf8f4 54%,#ece4d8);box-shadow:inset 0 0 0 1px #98837022}
+.vWear.wearLoaded #vHand{height:clamp(180px,41svh,460px);touch-action:none;cursor:move;background:#ede8e1}
+.vWear #vHand.turning{cursor:grab}
+.vWear #vHand.turning:active{cursor:grabbing}
+#vScene,#vScene>*{display:block;position:absolute;width:100%;height:100%;left:0;top:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+#vScene canvas{object-fit:contain}
+.wearLoaded #vScene canvas{height:auto;max-width:none;aspect-ratio:1;filter:drop-shadow(0 1px 1.5px #2d1d1155);will-change:transform}
+#vFocus{position:absolute;bottom:10px;right:10px;background:#fffffff0;color:#483120;border-radius:30px;padding:7px 13px;gap:6px;min-height:36px;font-size:12px;font-weight:600;box-shadow:0 1px 10px #402a111a;max-width:85%}
+#vFocus svg{width:16px}
+.vWear .wearSources,.vWear .wearDials,.vWear .edTracker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center}
+.vWear button{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+.vWear .wearControls button{font-size:14px;padding:9px 8px;min-height:44px}
+.vWear #vModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.vWear #vModes button{min-height:39px;font-weight:600;font-size:13px;padding:5px}
+.vWear #vModes button[aria-pressed=true]{color:#57391e}
+.vWear #vHint,.vWear p.wearNote,.vWear .edTracker small{color:#675440;margin:0;line-height:1.45;text-align:center;font-size:13px}
+.vWear p.wearNote{display:flex;justify-content:center;align-items:center;gap:5px;font-size:12px;color:#736354}
+.vWear p.wearNote svg{width:14px;height:14px}
+.vWear #vAdjust{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.vWear .wearDials{gap:18px;padding:1px 4px}
+.vWear .wearDials label{font-size:13px;min-width:0;margin:0}
+.vWear .wearDials label span{display:flex;align-items:center;justify-content:space-between;gap:4px;overflow-wrap:anywhere}
+.vWear output{font-size:12px;font-weight:500;color:#7a5430;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vWear .wearDials input{touch-action:pan-y;height:34px;min-height:34px;margin:2px 0 0;--pct:50%}
+.vWear .wearDials input::-webkit-slider-thumb{height:19px;width:19px}
+.vWear .edTracker{gap:5px 10px}
+.vWear .edTracker select{width:100%;margin:0;font-size:14px;line-height:1.2;background:white}
+.vWear .edTracker small{grid-column:1/-1;font-size:11.5px}
+.vWear #vSnap{width:100%;min-height:47px}
+@media(min-width:810px){
+ [data-client] #modal.vWear.wearLoaded{width:min(94vw,985px)}
+ .vWear.wearLoaded .wearGrid{grid-template-columns:minmax(0,1.45fr) minmax(318px,1fr);gap:24px;align-items:stretch}
+ .vWear.wearLoaded .wearPreview{min-height:clamp(340px,66svh,650px)}
+ .vWear.wearLoaded #vHand{position:absolute;inset:0;height:100%}
+ .vWear.wearLoaded .wearControls{gap:15px}
+}
+@media(max-width:809px){
+ [data-client] #modal.vWear.wearLoaded{width:min(96vw,650px);padding:13px;max-height:97dvh}
+ .vWear.wearLoaded #vHand{height:clamp(185px,min(47svh,calc(97svh - 408px)),500px)}
+ .vWear.wearLoaded .wearGrid,.vWear.wearLoaded .wearControls{gap:8px}
+ #modal.vWear.wearLoaded .dialogTitle{margin:0 0 6px}
+ .vWear.wearLoaded #vModes button{min-height:36px}
+ .vWear.wearLoaded .wearControls button{font-size:13px;padding:6px;min-height:40px}
+ .vWear.wearLoaded .edTracker select{min-height:40px;padding:6px}
+ .vWear.wearLoaded #vSnap{min-height:43px}
+ .vWear #vHint{font-size:12.5px}
+ .vWear .wearDials{gap:14px}
+}
+@media(max-width:365px){
+ .vWear #vModes .ic,.vWear .wearSources .ic{display:none}
+ .vWear .wearDials label{font-size:12px}
+ .vWear .wearDials label span{flex-wrap:wrap}
+ .vWear #vHint,.vWear p.wearNote{font-size:11.5px}
+}
+@media(orientation:landscape) and (max-height:530px) and (min-width:580px){
+ [data-client] #modal.vWear.wearLoaded{width:97vw;max-height:97dvh;padding:12px}
+ .vWear.wearLoaded .wearGrid{grid-template-columns:minmax(0,1.3fr) minmax(265px,1fr);gap:12px;align-items:start}
+ .vWear.wearLoaded .wearPreview{position:sticky;top:0;min-height:0}
+ .vWear.wearLoaded #vHand{position:relative;height:calc(96dvh - 82px)}
+}

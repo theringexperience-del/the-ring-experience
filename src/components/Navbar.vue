@@ -1,11 +1,13 @@
 <template>
   <header
+    @keydown.esc="closeMenu"
+    @focusout="onFocusOut"
     class="fixed top-0 right-0 left-0 z-50 border-b transition-all duration-300"
     :class="isSolid
       ? 'border-[#2A1E17]/12 bg-(--color-lightbeige) text-[#2A1E17] backdrop-blur-md'
       : 'border-transparent bg-transparent text-(--color-lightbeige)'"
   >
-    <div class="mx-auto flex h-18 w-11/12 items-center justify-between sm:w-10/12">
+    <div class="atelier-wrap flex h-18 items-center justify-between">
      
       <RouterLink
         to="/"
@@ -35,9 +37,12 @@
         </RouterLink>
       </nav>
 
+      <RouterLink v-if="!isMobileOpen && !route.path.startsWith('/bookexperience')"
+        :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'" class="menu-book xl:hidden" aria-label="Check availability">Book</RouterLink>
       <button
+        ref="toggle"
         type="button"
-        class="inline-flex h-10 w-10 items-center justify-center xl:hidden"
+        class="inline-flex h-11 w-11 shrink-0 items-center justify-center xl:hidden"
         :aria-expanded="isMobileOpen ? 'true' : 'false'"
         aria-label="Toggle menu" aria-controls="mobile-navigation"
         @click="isMobileOpen = !isMobileOpen"
@@ -63,20 +68,20 @@
     <transition name="nav-fade">
       <div
         v-if="isMobileOpen" id="mobile-navigation"
-        class="max-h-[calc(100svh-4.5rem)] overflow-y-auto border-t border-[#2A1E17]/10 bg-(--color-lightbeige)/98 text-[#2A1E17] xl:hidden"
+        class="max-h-[calc(100dvh-4.5rem)] overscroll-contain overflow-y-auto border-t border-[#2A1E17]/10 bg-(--color-lightbeige)/98 text-[#2A1E17] xl:hidden"
       >
-        <nav class="mx-auto flex w-11/12 flex-col py-5 text-sm tracking-[0.12em] uppercase sm:w-10/12">
+        <nav class="atelier-wrap flex flex-col py-5">
           <WorkshopLink
             v-for="link in primaryLinks"
             :key="`mobile-${link.to}`"
             :to="pageLink(link.to)"
-            class="border-b border-[#2A1E17]/10 py-3 transition-all duration-200 hover:italic"
+            class="border-b border-[#2A1E17]/10 py-2.5 font-display text-2xl transition-colors hover:text-(--color-action)"
             @click="isMobileOpen = false"
           >
             {{ link.label }}
           </WorkshopLink>
-          <div class="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-xs text-[#6F5644]">
-            <WorkshopLink v-for="link in studioLinks" :key="link.to" :to="pageLink(link.to)" @click="isMobileOpen = false">{{ link.label }}</WorkshopLink>
+          <div class="mt-3 flex flex-wrap gap-x-5 text-sm text-[#6F5644]">
+            <WorkshopLink class="inline-flex min-h-11 items-center" v-for="link in studioLinks" :key="link.to" :to="pageLink(link.to)" @click="isMobileOpen = false">{{ link.label }}</WorkshopLink>
           </div>
           <RouterLink
             :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'"
@@ -91,6 +96,10 @@
               {{ cmsNavbar.bookingLabel }}
             </Button>
           </RouterLink>
+          <div class="mt-2 flex justify-center gap-6 text-sm">
+            <a class="atelier-text-link" :href="publicLinks.whatsappUrl" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a class="atelier-text-link" :href="publicLinks.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram</a>
+          </div>
         </nav>
       </div>
     </transition>
@@ -105,13 +114,25 @@ import WorkshopLink from './WorkshopLink.vue'
 import Button from './Button.vue'
 import { fetchNavbarContentFromSanity, initialContent } from '../utils/sanity'
 
+import { useBusinessLinks } from '../composables/useBusinessLinks.js'
+const publicLinks = useBusinessLinks()
+const toggle = ref(null)
+function closeMenu() {
+  if (!isMobileOpen.value) return
+  isMobileOpen.value = false
+  toggle.value?.focus()
+}
+function onFocusOut(event) {
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) isMobileOpen.value = false
+}
 const route = useRoute()
 const cmsNavbar = ref(initialContent('NAVBAR_QUERY') ?? {})
 const isMobileOpen = ref(false)
 const hasScrolled = ref(false)
 const logoSrc = ref('/the-ring-experience-logo.svg')
 
-const primaryLinks = computed(() => cmsNavbar.value.primaryLinks ?? [])
+const primaryLinks = computed(() => (cmsNavbar.value.primaryLinks ?? []).map(link =>
+  pageLink(link.to) === '/ouroffers/' ? { ...link, label:'Packages' } : link))
 const studioLinks = computed(() => {
   const links = cmsNavbar.value.studioLinks ?? []
   return primaryLinks.value.some(link => isStudioLink(link.to))
@@ -164,6 +185,10 @@ onBeforeUnmount(() => {
 header :is(a, button):focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; }
 header a:focus-visible :deep(.ui-button) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; }
 header button:focus-visible { border-bottom: 2px solid currentColor; }
-.brand-link { flex-shrink: 0; }
+.brand-link { flex-shrink:0; letter-spacing:-.02em; }
+.menu-book { margin-left:auto; margin-right:.3rem; padding:.35rem .6rem; font-size:.8rem; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:.35rem; }
+#mobile-navigation { padding-bottom:env(safe-area-inset-bottom); box-shadow:0 2rem 3rem #21191228; }
+@media(min-width:1280px) { .menu-book { display:none; } }
+@media(max-width:375px) { .brand-link img { width:2rem; } .menu-book { margin-right:0; padding:.25rem; } }
 @media (max-width: 359px) { .brand-link { font-size: 1rem; gap: .25rem; } }
 </style>

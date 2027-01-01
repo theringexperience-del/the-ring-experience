@@ -171,7 +171,7 @@ function buildLeadSubject(leadData) {
 async function sendLeadEmail(env, leadData) {
   const resendApiKey = env.RESEND_API_KEY;
   const staffRecipient = env.RESEND_TO_EMAIL || env.LEAD_NOTIFICATION_EMAIL;
-  const recipientEmail = staffRecipient || leadData.recipientEmail || '';
+  const recipientEmail = staffRecipient;
   const fromEmail = env.RESEND_FROM_EMAIL;
   const replyToEmail = leadData.email || undefined;
   const subject = buildLeadSubject(leadData);
@@ -204,9 +204,41 @@ async function sendLeadEmail(env, leadData) {
 
 export async function onRequestPost(context) {
   try {
-    const leadData = await context.request.json();
+    const {request} = context;
+    const origin = request.headers.get('origin');
+    if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site') {
+      return textResponse({ ok: false, error: 'invalid_origin' }, 403);
+    }
+    if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type') || '')) {
+      return textResponse({ ok: false, error: 'invalid_type' }, 415);
+    }
+    const tooBig = () => textResponse({ ok: false, error: 'form_too_large' }, 413);
+    const limit = 32768;
+    if (Number(request.headers.get('content-length')) > limit) return tooBig();
+    let leadData;
+    try {
+      const reader = request.body.getReader();
+      const decoder = new TextDecoder();
+      let bytes = 0, json = '';
+      while (true) {
+        const {done,value} = await reader.read();
+        if (done) break;
+        bytes += value.length;
+        if (bytes > limit) {
+          reader.cancel().catch(() => {});
+          return tooBig();
+        }
+        json += decoder.decode(value,{stream:true});
+      }
+      leadData = JSON.parse(json+decoder.decode());
+    } catch {
+      return textResponse({ ok: false, error: 'invalid_request' }, 400);
+    }
 
-    if (!leadData?.name || !leadData?.email) {
+    if (typeof leadData?.name !== 'string' || !leadData.name.trim() || /[\r\n]/.test(leadData.name)
+        || typeof leadData.email !== 'string' || !/^[^\s@<>,;]+@[^\s@<>,;]+$/.test(leadData.email)
+        || leadData.email.length > 254 || (leadData.packageName != null &&
+          (typeof leadData.packageName !== 'string' || /[\r\n]/.test(leadData.packageName)))) {
       return textResponse({ ok: false, error: 'missing_required_fields' }, 400);
     }
 
