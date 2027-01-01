@@ -157,7 +157,7 @@ function editionChanged(){
  }
  if(!guided||!$('edContent'))return;
  if($('sevenMove'))$('sevenMove').hidden=!!c.bare;
- const signature=JSON.stringify([edPage,edPage===2&&c.bare?[currentSlot().pkg,expiredRates()?null:rates?.packages]:null,c.style,edPage===0&&c.nestCurve?[c.nestCurve,c.outline,c.width,c.thickness]:null,c.metal,c.karat,c.finish,c.bare,currentHead(),c.setting,c.engraving,c.gems,edPage===4?[c.diameter,c.width,c.thickness]:null]);
+ const signature=JSON.stringify([edPage,edPage===2&&c.bare?[currentSlot().pkg,expiredRates()?null:rates?.packages]:null,c.style,edPage===0&&c.nestCurve?[c.nestCurve,c.widthCurve,c.outline,c.width,c.thickness]:null,c.metal,c.karat,c.finish,c.bare,currentHead(),c.setting,c.engraving,c.gems,edPage===4?[c.diameter,c.width,c.thickness]:null]);
  if(signature!==edSignature){
   edSignature=signature;
   $('edContent').innerHTML=edContent();sixSamples();

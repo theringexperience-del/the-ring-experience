@@ -70,7 +70,7 @@ function open({model,head=model.match??0,commit}){
  const source=window.bandSweep({...model,zones:null,sculpt:null},head);
  const initial={
   curve:row(65,i=>round(clamp(source.at(Math.asin(i/32-1)).sweep,-6,6))),
-  taper:row(9,i=>round(clamp(model.outline?.[i]??source.at((i-4)*Math.PI/8).breadth/model.width,.55,2.2))),
+  taper:row(9,i=>round(clamp(source.at((i-4)*Math.PI/8).breadth/model.width,.55,2.2))),
   width:model.width,bare:!!model.bare
  };
  let state=initial,stroke,tool='curve',point=null,spin,timer=0;
@@ -79,9 +79,22 @@ function open({model,head=model.match??0,commit}){
  function design(){
   if(state===initial)return {cfg:model,v:head};
   const shaping=state.curve!==initial.curve||state.taper!==initial.taper;
-  const cfg=window.ShapeLab.scaleBand(shaping?base:model,'width',state.width);
+  const keep=shaping&&model.widthCurve?.length===32&&!state.reset;
+  const cfg=window.ShapeLab.scaleBand(shaping&&!keep?base:model,'width',state.width);
   cfg.bare=state.bare;
-  if(shaping){
+  if(keep){
+   // Apply only the stroke delta. Preserve the measured width and path
+   // on the far side, even for a small correction on one shoulder.
+   const delta=wrap(state.curve.map((v,i)=>v-initial.curve[i]));
+   cfg.nestCurve=delta.map((v,i)=>round(clamp((model.nestCurve?.[i]||0)+v,-6,6)));
+   cfg.widthCurve=model.widthCurve.map((v,i)=>{
+    const a=(i<16?i:i-32)/16;
+    const fade=blend(clamp(1-(Math.abs(a)-.5)/.18,0,1));
+    const k=sample(state.taper,.5+a)/sample(initial.taper,.5+a);
+    return round(clamp(v*(1+(k-1)*fade),.5,1.9))
+   })
+  }else if(shaping){
+   delete cfg.widthCurve;
    delete cfg.sweep;delete cfg.flare;delete cfg.nestGap;
    cfg.outline=state.taper.slice();
    cfg.nestCurve=state.curve===initial.curve&&model.style==='classic'&&!model.sweep&&model.nestCurve?
@@ -181,7 +194,7 @@ function open({model,head=model.match??0,commit}){
  el('Undo').onclick=()=>{if(!stroke&&undo.length){state=undo.pop();refresh()}};
  el('Reset').onclick=()=>{
   if(stroke)return;
-  checkpoint();state={...initial,curve:Array(65).fill(0),taper:Array(9).fill(1)};
+  checkpoint();state={...initial,reset:true,curve:Array(65).fill(0),taper:Array(9).fill(1)};
   select('curve');refresh()
  };
  dialog.onkeydown=e=>{

@@ -193,7 +193,7 @@ const planCache=new Map();
 function silverFor(cfg,head){
  const model=cfg.metal==='silver'?cfg:{...cfg,metal:'silver',mounting:0};
  const {width,thickness,diameter,profile,style,bare,turn,outline,flare,sweep,mounting,allowance,assay,gems}=model;
- const key=JSON.stringify([head,model.setting,model.shoulderSpan,model.twist,model.liquid,model.nestCurve,width,thickness,diameter,profile,style,bare,turn,outline,flare,sweep,model.zones,model.sculpt,mounting,allowance,assay,gems.map(g=>[g.width,g.length,g.angle,g.shape,g.edge,g.traceCut,g.turn,g.side,g.mount,g.shift,g.offset,g.depth,g.dome,g.mountScale,g.rise,g.incline,g.clawTurn,g.ridge,g.photoSeat,g.seatAngle,g.seatWidth,g.nest,!!g.texture])]);
+ const key=JSON.stringify([head,model.setting,model.shoulderSpan,model.twist,model.liquid,model.nestCurve,model.widthCurve,width,thickness,diameter,profile,style,bare,turn,outline,flare,sweep,model.zones,model.sculpt,mounting,allowance,assay,gems.map(g=>[g.width,g.length,g.angle,g.shape,g.edge,g.traceCut,g.turn,g.side,g.mount,g.shift,g.offset,g.depth,g.dome,g.mountScale,g.rise,g.incline,g.clawTurn,g.ridge,g.photoSeat,g.seatAngle,g.seatWidth,g.nest,!!g.texture])]);
  if(!planCache.has(key)){
   if(planCache.size>=48)planCache.delete(planCache.keys().next().value);
   planCache.set(key,window.silverPlan(model,head))

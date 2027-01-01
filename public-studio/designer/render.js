@@ -568,6 +568,13 @@ function bandModel(c,v){
   }
   if(samples)ratio=measured(a);
   else if(flare!==null)ratio=1+(flare-1)*near;
+  // Periodic correction to the natural width, including the palm side.
+  // Interpolate through the join with the same tangent on both sides.
+  if(c.widthCurve?.length===32){
+   const t=(a/TAU%1+1)%1*32,i=floor(t),u=t-i;
+   const [p,r,s,z]=[-1,0,1,2].map(k=>c.widthCurve[(i+k)&31]);
+   ratio=clip(ratio*clip(r+.5*u*((s-p)+u*(2*p-5*r+4*s-z+u*(3*(r-s)+z-p))),.5,1.9),.36,2.75)
+  }
   let breadth=W*ratio,offset=0,rise=0;
   if(claw)lift+=.95*smooth(clip((1-j)/.87));
   if(!samples&&flare===null){
@@ -1916,7 +1923,7 @@ window.ringMotion=function(maximum=560,minimum=min(384,maximum)){
 // brush strokes and final renders always build from the current model.
 const orbits=new WeakMap(),stackOrbits=new WeakMap();
 window.ringLayoutKey=(c,v)=>JSON.stringify([v,c.setting,c.bare,c.turn,c.shoulderSpan,c.width,c.diameter,c.thickness,c.style,c.profile,c.finish,c.metal,c.karat,
- c.nestCurve,c.inlay,c.engraving,c.gems?.map(g=>[g.mount,g.mountScale,g.nest,g.side,g.angle,g.turn,g.offset,g.shift,
+ c.nestCurve,c.widthCurve,c.inlay,c.engraving,c.gems?.map(g=>[g.mount,g.mountScale,g.nest,g.side,g.angle,g.turn,g.offset,g.shift,
  g.width,g.length,g.depth,g.shape,g.dome,g.color,g.name,cropId(g),g.traceCut,g.edge,g.incline,g.rise,g.clawTurn,g.ridge,g.photoSeat,g.seatAngle,g.seatWidth])]);
 function ringMeshes(c,variant,opts,quick,changes){
  const gesture=quick&&opts.orbit,explode=!!opts.explode,pick=!!opts.pick;
@@ -2115,7 +2122,7 @@ window.drawRing=function(canvas,c,variant,opts={}){
  const result={dx,dy,scale,clipped,camera:{x:dx/w,y:dy/h,scale:scale/w}};
  if(hits&&opts.transferHits)result.hits=hits;
  else if(hits)result.pick=picker(hits,w,h,model,scale,c.style,c.profile);
- if(wear)return result;
+ if(wear||opts.noShadow)return result;
  if(contacts)contacts.forEach(({lo,hi,foot,at})=>{
   const width=(hi-lo)*scale;
   window.ringShadow(ctx,profile,(hi+lo)*.5*scale+dx,foot*scale+dy,width,min(scale,width*.1),at*scale+dx)

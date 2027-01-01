@@ -23,6 +23,10 @@ export function collectionModel(input){
      !enumKey(x.pattern,'stripe twin edge wave')||!within(x.width,.1,.65))return null;
   c.inlay={metal:x.metal,pattern:x.pattern,width:x.width}
  }
+ if(m.widthCurve!=null){
+  if(!values(m.widthCurve,32,n=>within(n,.5,1.9)))return null;
+  c.widthCurve=m.widthCurve.slice()
+ }
  if(m.nestCurve!=null){
   if(!values(m.nestCurve,128,n=>within(n,-40,40)))return null;
   c.nestCurve=m.nestCurve.slice()

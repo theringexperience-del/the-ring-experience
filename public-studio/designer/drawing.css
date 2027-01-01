@@ -65,3 +65,16 @@ dialog.ringDraw[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #edClient #edContent .edSub button[data-ed=draw] .ic{display:block;width:15px;height:15px}
 #pmOptions .pmAngles:has(#pmCurve:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px}
 #pmOptions .pmAngles:has(#pmCurve:not([hidden])) button{background:#faf7f1;border-radius:10px;font-size:13px}
+/* Silhouette overlap compares one camera angle in the reference overlay. */
+#pmOverlap,#pmLegend{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#pmOverlap{color:#574535}
+#pmScore{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;margin-left:3px}
+#pmDiff{font-size:13px;border-radius:10px;min-height:40px;padding:5px 12px;background:#f6f1e9;color:#573313}
+#pmDiff[aria-pressed=true]{background:#49311f;color:white}
+#pmLegend{font-size:12px;min-height:43px;color:#584735}
+#pmLegend span{display:inline-flex;gap:5px;align-items:center}
+#pmLegend span:before{content:"";width:11px;height:11px;border-radius:3px;background:#88837c}
+#pmLegend span:nth-child(2):before{background:#006573}
+#pmLegend span:nth-child(3):before{background:#cc4c0f}
+#pmStarter{display:flex;align-items:center;justify-content:space-between;gap:9px;background:#f1ede3;border-radius:12px;padding:8px 10px;color:#524431;font-size:13px;line-height:1.45;text-wrap:balance}
+#pmUseStarter{flex:none;border-radius:9px;background:#334c44;color:white;min-height:42px;padding:7px 12px;font-size:13px}

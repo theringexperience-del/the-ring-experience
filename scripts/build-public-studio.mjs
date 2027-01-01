@@ -67,7 +67,7 @@ save(out+'editor.css',await style(studioCSS));
 const samples=clean(S('samples.js'))+'\n;samples.push(...'+JSON.stringify(catalog)+');';
 const shared=js('collection-model').replace('export function collectionModel(','window.collectionModel=function(');
 const scripts=[
- js('setting-picker'),join('reference-rim reference-pair outline-mesh outline-band outline-segment outline-accents outline-model outline-editor band-contour photo-match drawing resize accents'),
+ js('setting-picker'),join('reference-rim reference-pair outline-mesh outline-band outline-segment outline-accents outline-model outline-editor band-contour catalogue-fit photo-match drawing resize accents'),
  clean(js('pass').replace(/^import .*;$/m,'const collectionModel=window.collectionModel;')),
  join('consult-plan consult-tools consult locales assistant certificate try-labels try-track try-on six duet creation'),
  js('offline').replace('/* sample-source */',()=>samples),join('seven edition')

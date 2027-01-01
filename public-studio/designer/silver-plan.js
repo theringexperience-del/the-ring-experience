@@ -114,6 +114,7 @@ window.silverPlan=function(c,v=0,options={}){
  if(c.sculpt!=null&&!window.Sculpt?.valid(c.sculpt))return invalid('sculpt');
  if(c.zones!=null&&!window.validZones?.(c.zones))return invalid('zones');
  if(!Number.isInteger(v)||v<0||v>3||!profiles.includes(c.profile)||!styles.includes(c.style??'classic'))return invalid('design');
+ if(c.widthCurve!=null&&(!Array.isArray(c.widthCurve)||c.widthCurve.length!==32||!c.widthCurve.every(n=>inRange(n,.5,1.9))))return invalid('outline');
  if(c.outline!=null&&(!Array.isArray(c.outline)||c.outline.length!==9||!c.outline.every(n=>inRange(n,.45,2.6))))return invalid('outline');
  if(c.flare!=null&&!inRange(c.flare,.55,2.2)||c.sweep!=null&&!inRange(c.sweep,-4,4))return invalid('outline');
  const hasStones=!c.bare&&!!c.gems?.length;
@@ -126,7 +127,7 @@ window.silverPlan=function(c,v=0,options={}){
  if(![999,999.9,1000].includes(assay))return invalid('assay');
  if(typeof window.bandSweep!=='function')return invalid('geometry');
  const style=c.style??'classic',variant=hasStones?v:0;
- const patterned=!!(variant||style!=='classic'||c.outline||c.sweep||(c.flare!=null&&c.flare!==1)||window.hasZones(c));
+ const patterned=!!(variant||style!=='classic'||c.outline||c.widthCurve||c.nestCurve||c.sweep||(c.flare!=null&&c.flare!==1)||window.hasZones(c));
  const painted=window.hasSculpt?.(c),shaped=patterned||!!painted;
  const volume=volumes(window.bandSweep(c,variant),patterned,painted?c:null,!!options?.quick);
  // Nominal neutral-line length only. Check wide bands on a matching sizer.

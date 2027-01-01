@@ -65,8 +65,9 @@ function photoDesign(a,current){
  // finger diameter, thickness and purity. Never infer the type of a stone.
  const cfg={...current,metal:a.metal,width:round(clamp(a.width,1.2,30)),finish:a.finish,profile:a.profile,
   turn,style:info.style,bare:!info.count};
- for(const k of ['sweep','flare','outline','contours','zones','sculpt','twist','liquid','inlay','mounting','setting','match','ref','trace','engraving','shoulderSpan','nestCurve','nestGap'])delete cfg[k];
+ for(const k of ['sweep','flare','outline','contours','zones','sculpt','twist','liquid','inlay','mounting','setting','match','ref','trace','engraving','shoulderSpan','nestCurve','widthCurve','nestGap'])delete cfg[k];
  if(info.outline)cfg.outline=info.outline;
+ if(a.widthCurve)cfg.widthCurve=a.widthCurve.slice();
  if(a.curve)cfg.nestCurve=a.curve.slice();
  // Keep one neutral, unplaced editor slot for a bare reference. Adding
  // a stone later must not restore an old set of invisible accents.
@@ -115,7 +116,7 @@ function photoDesign(a,current){
 function contour(model){
  if(model.outline)return model.outline.slice();
  if(['twist','rope','double'].includes(model.style))return Array(9).fill(1);
- const base=window.bandSweep({...model,bare:true,zones:null,sculpt:null},0);
+ const base=window.bandSweep({...model,bare:true,zones:null,sculpt:null,widthCurve:null},0);
  return Array.from({length:9},(_,i)=>round(clamp(base.at((i-4)*Math.PI/8).breadth/model.width,.55,2.2)))
 }
 function open({model,head,show,title,close,commit,tool='form'}){
@@ -444,7 +445,7 @@ function open({model,head,show,title,close,commit,tool='form'}){
   else mark(point,contour(draft)[point]+(e.key==='ArrowUp'?.05:-.05));
   update(true)
  };
- $('slStraight').onclick=()=>{delete draft.outline;delete draft.flare;update(true)};
+ $('slStraight').onclick=()=>{delete draft.outline;delete draft.widthCurve;delete draft.flare;update(true)};
  $('slPhoto').onclick=()=>{
   window.RingPhoto.pick({model:draft,commit:(cfg,head,cutout,angle)=>{
    if(stopped)return;

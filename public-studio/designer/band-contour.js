@@ -10,11 +10,31 @@ const tau=2*PI, columns=55, steps=96, knots=24;
 const row=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 const circle=row(steps+1,i=>[i*tau/steps,sin(i*tau/steps),cos(i*tau/steps)]);
 const sample=(p,t)=>{
- const k=Math.floor(t),u=t-k,f=i=>p[(k+i+knots)%knots];
+ const k=Math.floor(t),u=t-k,f=i=>p[(k+i+p.length)%p.length];
  const a=f(-1),b=f(0),c=f(1),d=f(2);
  return b+.5*u*((c-a)+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))
 };
-function surface(src,soft=false){
+// Silver on warm paper often loses a whole edge where a reflection turns
+// white. A consistent colour cast can distinguish it from the background
+// even when the two sides have the same brightness. Exclude tinted metal.
+function neutralMetal(src){
+ const {w,h,fg,n,luma,data,chroma,diff,noise}=src;
+ if(!diff||noise>8)return;
+ let background=0,warm=0,neutral=0,foreground=0;
+ for(let i=0;i<n;i+=3){
+  const x=i%w,y=Math.floor(i/w);
+  if(x<w*.04||x>w*.96||y<h*.04||y>h*.96){
+   background++;
+   if(luma[i]>175&&data[4*i+3]>245&&data[4*i]-data[4*i+2]>10)warm++
+  }else if(fg[i]&&diff[i]>32){
+   foreground++;
+   if(chroma[i]<20)neutral++
+  }
+ }
+ if(warm<background*.86||foreground<n*.013||neutral<foreground*.84)return;
+ return fg.map((_,i)=>+(data[4*i+3]>110&&chroma[i]<23&&data[4*i]-data[4*i+2]<8))
+}
+function surface(src,soft=false,alloy,fine=false){
  const {w,h,n,fg,diff,chroma,luma,data,noise}=src;
  const {close,components,principalAxis}=window.PhotoRegions;
  if(noise>13||!diff||Math.min(w,h)<38)return;
@@ -25,16 +45,23 @@ function surface(src,soft=false){
   if(!fg[i]&&luma[i]<108&&data[4*i+3]>120){dark++;if(chroma[i]>17)saturated++}
  }
  const tinted=dark>n*.065&&saturated>dark*.66;
- const mask=close(fg.map((p,i)=>+(data[i*4+3]>110&&
-   (tinted?chroma[i]<16||luma[i]>122||diff[i]>43:(soft?diff[i]>max(16,noise*2.45):p&&(diff[i]>max(25,noise*3)||data[i*4+3]<225))))),w,h,2);
+ // Suppress shadow when choosing a style, then include subtler edges
+ // of silver when fine-tuning an already detected band.
+ const neutral=fine&&(alloy==='silver'||alloy==='white');
+ const cast=!soft&&neutralMetal(src);
+ const mask=close(cast||fg.map((p,i)=>+(data[i*4+3]>110&&
+   (tinted?chroma[i]<16||luma[i]>122||diff[i]>43:(soft?diff[i]>max(16,noise*2.45):p&&(diff[i]>max(neutral?16:25,noise*3)||data[i*4+3]<225))))),w,h,2);
  const [body,other]=components(mask,w,h,n*.009);
  if(!body||body.edge||body.size>n*.72||other?.size>body.size*.23||
     max(body.width,body.height)<max(w,h)*.31)return;
  const filled=new Uint8Array(n);
  for(const p of body.pixels)filled[p]=1;
- const holes=components(filled.map(p=>1-p),w,h,max(23,n*.001)).filter(g=>!g.edge).sort((a,b)=>b.size-a.size);
+ const holes=components(filled.map(p=>1-p),w,h,1).filter(g=>!g.edge).sort((a,b)=>b.size-a.size);
  const hole=holes[0];
  if(holes[1]&&holes[1].size>max(.28*hole.size,n*.012))return;
+ // A rectangular opening with four square corners is inconsistent
+ // with a round finger bore, even when the outer edges look ring-like.
+ if(hole?.density>.953&&hole.size>n*.035)return {rectangular:true};
  const axis=principalAxis(body,w),cs=cos(axis),sn=sin(axis);
  let lo=Infinity,hi=-lo,top=lo,bottom=hi;
  const u=i=>(i%w+.5-body.x)*cs+(Math.floor(i/w)+.5-body.y)*sn;
@@ -43,7 +70,7 @@ function surface(src,soft=false){
  for(const i of body.pixels){
   const x=u(i),y=v(i);
   lo=min(lo,x);hi=max(hi,x);top=min(top,y);bottom=max(bottom,y);
-  if(chroma[i]>38){if(src.hue[i]>15&&src.hue[i]<61)gold++;else colour++}
+  if(chroma[i]>38){if(src.hue[i]>15&&src.hue[i]<61)gold++;else if(!(['rose','red'].includes(alloy)&&(src.hue[i]<31||src.hue[i]>339)))colour++}
  }
  const span=hi-lo+1,mid=(hi+lo)/2;
  if(span<58||bottom-top>span*.94||colour>body.size*.075)return;
@@ -66,7 +93,7 @@ function surface(src,soft=false){
  // shaped and narrow. Do not wrap an arbitrary block into a ring.
  if(!bore){
   const widths=centre.map(([t,b])=>b-t+1),line=centre.map(([t,b])=>(t+b)*.5);
-  if(hole?.size>n*.01||base>span*.32||min(...widths)<.035*span||
+  if(max(...widths)>min(...widths)*3.9||hole?.size>n*.01||base>span*.32||min(...widths)<.035*span||
    max(...widths)>.48*span||max(...line)-min(...line)<.054*span&&
    max(...widths)-min(...widths)<span*.07)return
  }
@@ -74,7 +101,8 @@ function surface(src,soft=false){
  const x=body.x+mid*cs,y=body.y+mid*sn;
  const mm=bore?median(open.map(([t,b,l,r])=>(l-t+b-r)/2)):base;
  const height=bore?median(open.map(([t,b,l,r])=>(b-t+r-l)/2)):0;
- return {targets,bore,span,x,y,axis,cs,sn,mm,height,metal:gold>body.size*.14?'yellow':'silver',w,h}
+ for(const g of holes)if(g!==hole)for(const i of g.pixels)filled[i]=1;
+ return {mask:filled,targets,bore,span,x,y,axis,cs,sn,mm,height,metal:gold>body.size*.14?'yellow':'silver',w,h}
 }
 // Sweep the same cross sections as the mesh renderer. For each chord
 // retain the front and rear envelopes separately. Only score the opening
@@ -186,8 +214,9 @@ function adjust(base,obs,custom,passes){
 }
 function fit(src,diameter,a){
  if(a.multiple||a.stones?.length||a.busy||a.rimAlpha||!Number.isFinite(diameter)||diameter<10||diameter>35)return;
- const obs=surface(src)||surface(src,true);
+ const obs=surface(src,false,a.metal)||surface(src,true,a.metal);
  if(!obs)return;
+ if(obs.rectangular)return {detected:false,stones:[]};
  const {axis,x,y,w,h,span,cs,sn,bore,mm,height}=obs;
  const thickness=diameter*.092,scale=span/(diameter+2*thickness);
  const tilt=bore?asin(clamp(height/span*1.22,.11,.92)):0;
@@ -266,5 +295,195 @@ function fit(src,diameter,a){
   curve:m.nestCurve?.map(clean),outline:m.outline?.map(clean),fittedContour:true,
   checkBand:!bore||best.score>.011,checkHead:!!a.checkHead}
 }
-window.BandContour={fit};
+// Compare a second, finer projection with the photo itself. Treat the bore
+// as background and fill tiny reflection holes in the metal. The distance
+// map is signed so a curve can move either inwards or outwards.
+function distanceField(mask,w,h){
+ const d=new Float32Array(mask.length).fill(1e3);
+ for(let i=0;i<d.length;i++)if((i%w&&mask[i]!==mask[i-1])||(i>=w&&mask[i]!==mask[i-w])){
+  if(i%w&&mask[i]!==mask[i-1])d[i]=d[i-1]=.5;
+  if(i>=w&&mask[i]!==mask[i-w])d[i]=d[i-w]=.5
+ }
+ for(const s of [1,-1]){
+  for(let i=s>0?w+1:d.length-w-2;i>=w+1&&i<d.length-w-1;i+=s){
+   d[i]=min(d[i],d[i-s]+1,d[i-s*w]+1,d[i-s*w-1]+1.414,d[i-s*w+1]+1.414)
+  }
+ }
+ for(let i=0;i<d.length;i++)if(mask[i])d[i]*=-1;
+ return d
+}
+const controls=32,stations=192,sides=24;
+function geometry(m){
+ const ring=window.bandSweep(m,0);
+ const ce=cos(m.tilt),se=sin(m.tilt),cr=cos(m.roll),sr=sin(m.roll);
+ const cross=row(sides,i=>ring.point(i*tau/sides));
+ return row(stations,i=>{
+  const angle=i*tau/stations,section=ring.at(angle);
+  const u=sin(angle-m.az),d=cos(angle-m.az);
+  return cross.map(([p,q])=>{
+   const r=ring.radius(angle,section,p,q,1),x=u*r,z=d*r;
+   const y=ring.lateral(section,p,1),up=z*se+y*ce,depth=z*ce-y*se;
+   const lens=1/(90-depth),k=m.scale*90*lens;
+   const X=k*(x*cr+up*sr),Y=k*(x*sr-up*cr);
+   // Analytic derivatives of this projected point with respect to axial
+   // displacement, tilt, and radial thickness. Account for perspective.
+   const radial=(r-m.diameter/2)/m.thickness;
+   return {x:X+m.dx,y:Y+m.dy,i,
+    bx:k*sr*ce-X*lens*se,by:-k*cr*ce-Y*lens*se,
+    half:(y-section.sweep)/m.widthCurve[i*controls/stations|0]/m.width,
+    tx:k*sr*depth-X*lens*up,ty:-k*cr*depth-Y*lens*up,
+    rx:radial*(k*(u*cr+d*se*sr)+X*lens*d*ce),
+    ry:radial*(k*(u*sr-d*se*cr)+Y*lens*d*ce)}
+  })
+ })
+}
+// Each adjacent pair of convex cross sections spans a short solid strip.
+// Union the strips at pixel centres. Only exposed edges contribute to the
+// solve, even where two lobes overlap or hide part of the opening.
+function silhouette(mesh,w,h,transpose,edge,mask){
+ const [width,height]=transpose?[h,w]:[w,h];
+ const buckets=row(width,()=>[]);
+ const low=new Float64Array(width),high=new Float64Array(width);
+ const first=[],last=[];
+ let start,end;
+ function chord(a,b){
+  const x=transpose?a.y:a.x,y=transpose?a.x:a.y;
+  const u=transpose?b.y:b.x,v=transpose?b.x:b.y;
+  const lo=max(0,Math.ceil(min(x,u)-.5)),hi=min(width,Math.ceil(max(x,u)-.5));
+  for(let j=lo;j<hi;j++){
+   const f=(j+.5-x)/(u-x),z=y+f*(v-y);
+   if(z<low[j]){low[j]=z;first[j]=f<.5?a:b}
+   if(z>high[j]){high[j]=z;last[j]=f<.5?a:b}
+  }
+ }
+ for(let i=0;i<stations;i++){
+  const A=mesh[i],B=mesh[(i+1)%stations];
+  start=width;end=0;
+  for(const section of [A,B])for(const point of section){
+   const x=transpose?point.y:point.x;
+   start=min(start,Math.ceil(x-.5));end=max(end,Math.ceil(x-.5))
+  }
+  start=max(0,start);end=min(width,end);
+  if(start>=end)continue;
+  low.fill(Infinity,start,end);high.fill(-Infinity,start,end);
+  for(let j=0;j<sides;j++){
+   chord(A[j],A[(j+1)%sides]);chord(B[j],B[(j+1)%sides]);chord(A[j],B[j])
+  }
+  for(let j=start;j<end;j++)if(low[j]<high[j]){
+   buckets[j].push({a:low[j],b:high[j],first:first[j],last:last[j]})
+  }
+ }
+ let count=0,both=0;
+ for(let j=0;j<width;j++){
+  const spans=buckets[j].sort((a,b)=>a.a-b.a);
+  for(let i=0;i<spans.length;i++){
+   let {a,b,first,last}=spans[i];
+   while(i+1<spans.length&&spans[i+1].a<=b+.01){
+    const s=spans[++i];
+    if(s.b>b){b=s.b;last=s.last}
+   }
+   if(transpose){edge(a,j+.5,first);edge(b,j+.5,last)}
+   else{
+    edge(j+.5,a,first);edge(j+.5,b,last);
+    count+=Math.ceil(b-.5)-Math.ceil(a-.5);
+    for(let y=max(0,Math.ceil(a-.5));y<min(height,b-.5);y++)both+=mask[y*width+j]
+   }
+  }
+ }
+ return [both,count]
+}
+function polish(src,diameter,a){
+ if(!a?.detected||a.stones?.length||a.multiple||a.busy||!a.camera||a.rimAlpha||
+    ['rope','twist','double'].includes(a.style)||!Number.isFinite(a.tilt))return a;
+ const obs=surface(src,false,a.metal,true)||surface(src,true,a.metal);
+ if(!obs||!obs.bore)return a;
+ const {mask,w,h}=obs,distance=distanceField(mask,w,h);
+ const area=mask.reduce((s,v)=>s+v,0);
+ const {width,thickness,tilt,bandAngle,az=0,camera}=a;
+ const scale=camera.scale*w,size=6+controls*2;
+ if(![diameter,width,thickness,tilt,bandAngle,az,scale,camera.x,camera.y].every(Number.isFinite)||
+    width<1.2||scale<1||thickness<.9||diameter<10||diameter>35)return a;
+ const parameters=new Float64Array(size);
+ const limits=[1,1,1,1,1,min(.65,.42*thickness)];
+ function model(){
+  const p=parameters,curve=p.subarray(6,6+controls);
+  return {style:a.style,profile:a.profile,bare:true,gems:[],diameter,width,outline:a.outline,
+   dx:camera.x*w+scale*p[0],dy:camera.y*h+scale*p[1],scale:scale*(1+.08*p[2]),
+   roll:bandAngle+.1*p[3],tilt:clamp(tilt+.1*p[4],0,1.4),az,
+   thickness:clamp(thickness+p[5],.9,min(8,.21*diameter)),
+   nestCurve:row(128,i=>clamp((a.curve?.[i]||0)+sample(curve,i*controls/128),-6,6)),
+   widthCurve:row(controls,i=>clamp(1+p[6+controls+i]/width,.5,1.9))}
+ }
+ let best,initial=0,score=0;
+ for(let pass=0;pass<=8;pass++){
+  const m=model(),mesh=geometry(m);
+  const gram=new Float64Array(size*size),rhs=new Float64Array(size);
+  const idx=[0,1,2,3,4,5,0,0,0,0],vec=new Float64Array(10);
+  function edge(x,y,v){
+   if(x<2||y<2||x>=w-2||y>=h-2)return;
+   const i=(x-.5|0)+(y-.5|0)*w;
+   const s=(x-.5)%1,t=(y-.5)%1;
+   const D=distance[i],E=distance[i+1],F=distance[i+w],G=distance[i+w+1];
+   const err=((1-t)*(D+(E-D)*s)+t*(F+(G-F)*s))/scale;
+   const nx=(distance[i+1]-distance[i-1]+distance[i+w+1]-distance[i+w-1])*.25;
+   const ny=(distance[i+w]-distance[i-w]+distance[i+w+1]-distance[i-w+1])*.25;
+   const len=Math.hypot(nx,ny);
+   if(len<.25)return;
+   const gx=nx/len,gy=ny/len;
+   const shift=(gx*v.bx+gy*v.by)/scale;
+   vec[0]=gx;vec[1]=gy;vec[2]=.08*(gx*(x-m.dx)+gy*(y-m.dy))/m.scale;
+   vec[3]=.1*(gy*(x-m.dx)-gx*(y-m.dy))/scale;
+   vec[4]=.1*(gx*v.tx+gy*v.ty)/scale;vec[5]=(gx*v.rx+gy*v.ry)/scale;
+   const u=v.i*controls/stations,k=Math.floor(u),q=u-k;
+   idx[6]=6+k;idx[7]=6+(k+1)%controls;idx[8]=idx[6]+controls;idx[9]=idx[7]+controls;
+   vec[6]=shift*(1-q);vec[7]=shift*q;vec[8]=vec[6]*v.half;vec[9]=vec[7]*v.half;
+   const weight=min(1,(pass<3?1.25:.52)/(abs(err)||1));
+   for(let j=0;j<10;j++){
+    const n=idx[j],f=weight*vec[j];
+    rhs[n]-=f*err;
+    for(let l=0;l<10;l++)gram[n*size+idx[l]]+=f*vec[l]
+   }
+  }
+  const [both,count]=silhouette(mesh,w,h,false,edge,mask);
+  const iou=both/(area+count-both);
+  if(!pass){
+   initial=iou;
+   if(initial<.5||initial>.992)return a
+  }
+  if(iou>score){score=iou;best=m}
+  if(pass===8||iou<score-.05)break;
+  silhouette(mesh,w,h,true,edge,mask);
+  // Smooth periodic controls around the circumference. Penalize changes
+  // in unsupported regions rather than copying the face to the back.
+  const delta=new Float64Array(size);
+  const custom=pass>=2&&score<.972;
+  const n=custom?size:6;
+  for(let sweep=0;sweep<18;sweep++)for(let j=0;j<n;j++){
+   const local=j>=6,position=j<6+controls;
+   const reg=local?.15:j===5?3:.65;
+   let total=rhs[j]-parameters[j]*reg,diag=gram[j*size+j]+reg+.45;
+   for(let k=0;k<n;k++)if(k!==j)total-=gram[j*size+k]*delta[k];
+   if(local){
+    const start=position?6:6+controls;
+    const lam=pass<4?1.45:.42;
+    for(const dir of [-1,1]){
+     const k=start+(j-start+dir+controls)%controls;
+     total+=lam*(parameters[k]+delta[k]-parameters[j]);diag+=lam
+    }
+   }
+   const limit=limits[j]??(position?2.6:width*.9);
+   delta[j]=clamp(parameters[j]+total/diag,-limit,limit)-parameters[j]
+  }
+  for(let j=0;j<n;j++)parameters[j]+=.86*delta[j]
+ }
+ if(!best||score<initial+.001||score<.70)return a;
+ const clean=v=>+v.toFixed(3)||0;
+ const changed=best.widthCurve.some(v=>abs(v-1)>.006)||best.nestCurve.some((v,i)=>abs(v-(a.curve?.[i]||0))>.012);
+ return {...a,thickness:+best.thickness.toFixed(2),tilt:best.tilt,bandAngle:best.roll,
+  camera:{scale:best.scale/w,x:best.dx/w,y:best.dy/h},
+  curve:changed?best.nestCurve.map(clean):a.curve,widthCurve:changed?best.widthCurve.map(clean):undefined,
+  checkBand:a.checkBand||score<.91}
+}
+
+window.BandContour={fit,polish,neutralMetal};
 })();

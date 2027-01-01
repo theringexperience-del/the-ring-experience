@@ -28,7 +28,7 @@ async function sixSamples(){
  for(const t of $('edContent').querySelectorAll('canvas[data-band], [data-jewel] canvas')){
   const shape=t.dataset.band,index=t.parentElement.dataset.jewel;
   const custom=shape===c.style&&c.nestCurve&&!c.nestGap;
-  const cache=shape?sixSwatches:sixGems,key=custom?JSON.stringify([shape,metal,c.width,c.thickness,c.profile,c.nestCurve,c.outline]):shape?shape+metal:index;
+  const cache=shape?sixSwatches:sixGems,key=custom?JSON.stringify([shape,metal,c.width,c.thickness,c.profile,c.nestCurve,c.widthCurve,c.outline]):shape?shape+metal:index;
   try{
    if(!cache.has(key)){
     await frame();

@@ -8,7 +8,7 @@ const {createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas');
 globalThis.window=globalThis;
 window.collectionModel=collectionModel;
 globalThis.document={createElement:()=>createCanvas(10,10)};
-for(const part of ['facets','render','reference','photo','modeling','reference-rim','reference-pair','band-contour','photo-match'])
+for(const part of ['facets','render','reference','photo','modeling','reference-rim','reference-pair','band-contour','catalogue-fit','silver-plan','photo-match'])
  await import('../public-studio/designer/'+part+'.js');
 window.ringShadow=()=>{};
 const {sin,cos,exp,PI,round}=Math;
@@ -56,6 +56,7 @@ for(const [name,shape] of Object.entries(shapes))for(const view of views){
  const saved=await decodePass(await encodePass({rings:[{c:d.cfg,variant:0}]}));
  assert.deepEqual(saved.rings[0].c.nestCurve,d.cfg.nestCurve);
  assert.deepEqual(saved.rings[0].c.outline,d.cfg.outline);
+ assert.deepEqual(saved.rings[0].c.widthCurve,d.cfg.widthCurve);
  assert.ok(!/camera|bandMask|rimAlpha/.test(JSON.stringify(saved)));
  drawRing(dst,saved.rings[0].c,0,{...RingPhoto.photoPose(d,a,{x:0,y:0,w:1,h:1},1),quick:true});
  const A=src.getImageData(0,0,size,size).data,B=dst.getContext('2d').getImageData(0,0,size,size).data;
@@ -68,6 +69,38 @@ for(const [name,shape] of Object.entries(shapes))for(const view of views){
 }
 const mean=a=>a.reduce((x,y)=>x+y)/a.length;
 console.log('Mean silhouette intersection over union',organic.length,mean(organic),plain.length,mean(plain));
-assert.ok(mean(organic)>.85&&mean(plain)>.92);
+assert.ok(mean(organic)>.94&&mean(plain)>.94);
+for(const invalid of [Array(31).fill(1),Array(32).fill(2),Array(32).fill(NaN)])
+ assert.equal(collectionModel({c:{...base,widthCurve:invalid},variant:0}),null);
+const widthCurve=Array(32).fill(1);widthCurve[16]=1.5;
+const mould=bandSweep({...base,widthCurve},0);
+assert.equal(mould.at(0).breadth,base.width);
+assert.equal(mould.at(Math.PI).breadth,base.width*1.5);
+assert.equal(mould.at(-Math.PI).breadth,base.width*1.5);
 const set={...base,bare:false,nestCurve:Array(128).fill(2),gems:[{shape:'round',color:'#336699',length:3,width:3}]};
 assert.equal(gemMounts(set,0)[0].centre,2);
+
+// A back-of-band correction must reach the metal planner as well as the
+// preview, and leave finger diameter and the face of the ring unchanged.
+const plainMass=silverPlan(base),wideMass=silverPlan({...base,widthCurve});
+assert.ok(plainMass.ok&&wideMass.ok&&wideMass.band>plainMass.band);
+assert.equal(silverPlan({...base,widthCurve:[1]}).ok,false);
+
+// Do not treat a rectangular opening as a finger bore.
+const frame=createCanvas(420,320),ctx=frame.getContext('2d');
+ctx.fillStyle='#fbf9f6';ctx.fillRect(0,0,420,320);
+ctx.lineWidth=18;ctx.strokeStyle='#85878c';ctx.strokeRect(95,82,230,156);
+assert.ok(!RingPhoto.detect(frame,undefined,17.3).detected);
+
+// Matching a saved design is an optional, independent path. The returned
+// clone must never mutate the actual catalogue or apply over a marked gem.
+const original={id:'sample-1',title:'Test wave',model:{variant:0,c:{...base,style:'wave',width:3.2}}};
+window.starterDesign=id=>id===original.id?original:null;
+const studio=createCanvas(512,324);
+drawRing(studio,original.model.c,0,{az:.32,elev:.457,roll:-.19,quick:true});
+const match=CatalogueFit.find(studio,undefined,{stones:[]});
+assert.deepEqual(match?.model,original.model);
+match.model.c.width=6;
+assert.equal(original.model.c.width,3.2);
+assert.equal(CatalogueFit.find(studio,undefined,{stones:[{}]}),null);
+assert.equal(CatalogueFit.find(frame,undefined,{stones:[]}),null);

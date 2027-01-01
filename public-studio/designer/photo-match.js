@@ -679,7 +679,11 @@ function detect(img,box=full,diameter=17.3,details='auto'){
  const result=initialMatch(img,box,diameter,details,src);
  if(result.stones?.length||result.busy||result.rimAlpha||!window.BandContour)return result;
  const fitted=window.BandContour.fit(src,diameter,result);
- return fitted||result
+ const match=fitted||result;
+ if(!match.detected||!match.camera||!window.BandContour.polish)return match;
+ const [iw,ih]=size(img);
+ const resolution=clamp(Math.round(Math.max(iw*box.w,ih*box.h)),256,576);
+ return window.BandContour.polish(resolution===256?src:pixelsFrom(img,box,resolution),diameter,match)
 }
 function initialMatch(img,box,diameter,details,src){
  const {w,h,n,data,hue,chroma,luma}=src;
@@ -1050,7 +1054,20 @@ function projectedMarks(a,stones,aspect){
 // visual. Replacing a background cannot change any measured landmarks.
 function isolate(src,busy,trace){
  const {w,h,fg,hue,chroma,luma,data,n}=src;
- const raw=busy?fg.slice():silhouette(src);
+ const silver=trace&&!busy&&!trace.stones.length&&window.BandContour?.neutralMetal?.(src);
+ const raw=silver||(busy?fg.slice():silhouette(src));
+ // Neutral reflections in polished silver can be as dark as the backdrop.
+ // Recover them only on a consistently coloured background, where the
+ // darker contact shadow still carries the background hue.
+ if(trace&&!busy&&src.diff&&src.noise<=8){
+  let dark=0,tinted=0;
+  for(let i=0;i<n;i+=3)if(!fg[i]&&data[i*4+3]>120&&luma[i]<108){
+   dark++;if(chroma[i]>17)tinted++
+  }
+  if(dark>n*.065&&tinted>dark*.8)for(let i=0;i<n;i++){
+   if(chroma[i]<15&&src.diff[i]>13&&data[i*4+3]>120)raw[i]=1
+  }
+ }
  if(busy)for(let i=0;i<n;i++){
   const t=hue[i],c=chroma[i],l=luma[i];
   if(c>18&&(t<24||t>346&&data[4*i+2]<=data[4*i+1]+3)&&l>35&&l<216)raw[i]=0;
@@ -1346,15 +1363,39 @@ function refineViews(a,b,changed=new Set()){
  }
  return proposal
 }
+// Compare the edited cutout and the actual camera projection in the same
+// crop. Use intersection over union so missing and extra metal both count.
+function silhouetteOverlap(photo,render){
+ const {width:w,height:h}=render,n=w*h;
+ if(!photo||photo.width!==w||photo.height!==h||Math.min(w,h)<64)return;
+ const source=photo.getContext('2d').getImageData(0,0,w,h).data;
+ const map=render.getContext('2d').getImageData(0,0,w,h),pixels=map.data;
+ let both=0,photoOnly=0,modelOnly=0;
+ // Ignore translucent fringes and the renderer's soft contact shadow.
+ for(let i=0;i<n;i++){
+  const j=i*4,inPhoto=source[j+3]>=160,inModel=pixels[j+3]>=160;
+  if(!inPhoto&&!inModel){pixels[j+3]=0;continue}
+  if(i<w||i>=n-w||i%w===0||i%w===w-1)return; // cut off by the crop
+  if(inPhoto&&inModel){both++;pixels[j]=136;pixels[j+1]=131;pixels[j+2]=124}
+  else if(inPhoto){photoOnly++;pixels[j]=0;pixels[j+1]=101;pixels[j+2]=115}
+  else{modelOnly++;pixels[j]=204;pixels[j+1]=76;pixels[j+2]=15}
+  pixels[j+3]=255
+ }
+ const minArea=Math.max(256,n*.01);
+ if(both+photoOnly<minArea||both+modelOnly<minArea||both+photoOnly>n*.8)return;
+ const union=both+photoOnly+modelOnly;
+ // Only identical binary masks may read 100%, even for a one-pixel miss.
+ return {map,score:Math.floor(1000*both/union)/10}
+}
 function review(img,modal,$,model,commit){
  model={...model};
  let lines=[],other,alternate=false;
  const second=()=>step===2&&alternate&&other;
  const [iw,ih]=size(img),t=$('Canvas'),p=t.getContext('2d'),options=$('Options');
  const caption=$('Hint'),status=$('Status'),next=$('Next'),back=$('Back');
- let lastFit,step=0,crop,view=full,a,selected=0,orbit,design,measured='',busy=false;
+ let starter,lastFit,step=0,crop,view=full,a,selected=0,orbit,design,measured='',busy=false;
  let original,isolated,layer,strokes=[],tool='move',useCutout=false,drag,unitLength;
- let mode,rendered,revision=0,photoFacets=false,removed;
+ let mode,rendered,overlap,differences=false,revision=0,photoFacets=false,removed;
  const changed=new Set();
  // The independent outline editor uses the same in-memory original and
  // crop. Keep this dialog beneath it so the browser retains the image.
@@ -1395,6 +1436,7 @@ function review(img,modal,$,model,commit){
  }
  function paint(box){
   const {width:w,height:h}=t;
+  if(step===2&&mode==='overlay'&&differences&&overlap){p.putImageData(overlap.map,0,0);return}
   p.clearRect(0,0,w,h);p.drawImage(step===2?(second()?other.canvas:mode==='photo'?layer:original):step?source():original,0,0);
   if(step===2){
    if(mode==='overlay'&&rendered){
@@ -1446,7 +1488,7 @@ function review(img,modal,$,model,commit){
   }
  }
  function resetUI(){
-  revision++;rendered=null;drag=null;options.oninput=null;next.disabled=false;
+  revision++;rendered=null;overlap=null;differences=false;drag=null;options.oninput=null;next.disabled=false;
   if(step!==2)alternate=false;
   const base=second()?other.canvas:original;
   if(base&&(t.width!==base.width||t.height!==base.height)){t.width=base.width;t.height=base.height}
@@ -1514,7 +1556,7 @@ function review(img,modal,$,model,commit){
  function traceDone(){
   const result=traceBand(lines,t.width,t.height,model.diameter,a.thickness||model.thickness);
   if(!result){say('Trace both edges over the same span without crossing.');return}
-  Object.assign(a,result,{manual:false,checkBand:false});delete a.scaleBase;delete a.frame;delete a.az;
+  Object.assign(a,result,{manual:false,checkBand:false});delete a.scaleBase;delete a.frame;delete a.az;delete a.widthCurve;
   for(const key of ['style','bandAngle','width','tilt'])changed.add(key);
   unitLength=result.camera.scale*(model.diameter+2*(a.thickness||model.thickness))*iw*view.w;
   for(const s of a.stones){delete s.face;delete s.lift}
@@ -1660,7 +1702,11 @@ function review(img,modal,$,model,commit){
   $('Stage').prepend(sourceButton);
   a.stones.forEach((s,i)=>s.sourceIndex=i);
   options.innerHTML=group(button('Orbit','3D ring')+button('Overlay','Overlay')+button('Photo','Cutout')+button('Original','Original'))+
-   '<div id="pmMix" hidden>'+slider('Blend','3D opacity',0,100,56)+'</div>'+
+   '<div id="pmMix" hidden>'+
+    '<div id="pmOverlap" hidden><span>2D overlap <output id="pmScore"></output></span>'+button('Diff','Differences')+'</div>'+
+    '<div id="pmLegend" hidden><span>Both</span><span>Photo only</span><span>Model only</span></div>'+
+    slider('Blend','3D opacity',0,100,56)+'</div>'+
+   '<div id="pmStarter" hidden><span></span><button id="pmUseStarter" type="button">Use original</button></div>'+
    '<button id="pmTouch" class="link" hidden>Clean up background</button>'+
    '<div class="pmFix"><span>'+(main?a.stones.length+' stone'+(a.stones.length===1?'':'s')+' · '+(names[cut]||'Custom')+' centre':a.curve?'Custom curve':(window.RingReference.styles[a.style]||'Plain')+' band')+'</span><button id="pmStones" class="link">Adjust on photo</button></div>'+
    pair(menu('Metal','Metal',metals),menu('Style','Band shape',a.curve?{custom:'Custom curve',...window.RingReference.styles}:window.RingReference.styles))+
@@ -1678,13 +1724,26 @@ function review(img,modal,$,model,commit){
       '<label class="pmTick"><input type="checkbox" id="pmFacets">Preview original facets</label>':'')+
     '<div class="line"><button id="pmDetail" class="link">'+(main?'Band only':removed?'Restore stones':'Match from photo')+'</button></div></details>'+
    '<p class="pmNote">Confirm the inside diameter for scale. Check hidden details with your jeweller. Photos stay on this device.</p>';
+  // The workshop may have the editable original. Offer it separately
+  // from the estimate. A similar photo is not evidence of finger size.
+  if(starter&&!main&&!other&&!removed&&!changed.size){
+   const {model:originalModel,pose,title}=starter;
+   const c=originalModel.c;
+   $('Starter').hidden=false;
+   $('Starter').querySelector('span').textContent='Similar to '+title+' · Ø '+c.diameter+' mm · '+c.width+' × '+c.thickness+' mm';
+   $('UseStarter').setAttribute('aria-label','Use original '+title+' with its saved dimensions');
+   $('UseStarter').onclick=()=>{
+    const cfg={...c,gems:[{name:'Diamond',shape:'round',width:3,length:3,color:'#e8eef4'}]};
+    modal.close();commit(cfg,originalModel.variant,comparison(),pose)
+   }
+  }
   editOutline($('Trace').parentElement);
   $('Trace').onclick=trace;
   if($('Curve'))$('Curve').onclick=()=>{
    if(next.disabled||!design||second())return;
    window.RingDrawing.open({model:design.cfg,head:design.variant,commit:cfg=>{
     a.style=cfg.style;a.width=cfg.width;a.curve=cfg.nestCurve;a.outline=cfg.outline;
-    delete a.scaleBase;
+    delete a.scaleBase;a.widthCurve=cfg.widthCurve;
     changed.add('style');changed.add('width');
     other=null;preview('3d')
    }})
@@ -1758,7 +1817,7 @@ function review(img,modal,$,model,commit){
     const saved=a;
     a=result;
     for(const key of changed)a[key]=saved[key];
-    if(changed.has('style')){a.outline=saved.outline;a.curve=saved.curve}
+    if(changed.has('style')){a.outline=saved.outline;a.curve=saved.curve;a.widthCurve=saved.widthCurve}
     if(changed.has('setting'))a.variant=saved.variant;
     if(!strokes.length){isolated=cutout(img,view,original,a);rebuild()}
     unitLength=result.relativeSize?2*a.stones[0].ry*ih*(a.stones[0].lift||1)/result.relativeSize:Math.max(iw*view.w,ih*view.h)
@@ -1777,9 +1836,20 @@ function review(img,modal,$,model,commit){
    if($('StoneWidth'))$('StoneWidth').value=main.knownWidth??'';
    $('Facets').checked=photoFacets
   }
+  function showOverlap(result){
+   overlap=result;
+   $('Overlap').hidden=!result;
+   $('Score').textContent=result?result.score+'%':'';
+   $('Diff').setAttribute('aria-pressed',String(differences));
+   $('Legend').hidden=!result||!differences;
+   $('Blend').parentElement.hidden=!$('Legend').hidden;
+   if(mode!=='3d')paint()
+  }
+  $('Diff').onclick=()=>{differences=!differences;showOverlap(overlap)};
   const change=e=>{
    if(e?.target===$('Blend')){paint();return}
    if(e?.target){
+    $('Starter').hidden=true;
     const k=e.target.id.slice(2).toLowerCase();
     changed.add(k==='axis'?'bandAngle':k)
    }
@@ -1788,7 +1858,7 @@ function review(img,modal,$,model,commit){
    // a field is empty or the user is halfway through a decimal.
    const ticket=++revision;
    const current=()=>ticket===revision&&modal.open;
-   if(mode!=='3d'){rendered=null;paint()}
+   rendered=null;showOverlap(null);
    next.disabled=true;
    let width=window.RingDecimal.read($('Width')),l=main?window.RingDecimal.read($('Length')):0;
    let thickness=window.RingDecimal.read($('Thickness'));
@@ -1825,7 +1895,7 @@ function review(img,modal,$,model,commit){
    a.width=width;a.thickness=thickness;a.metal=$('Metal').value;
    a.profile=$('Profile').value;a.finish=$('Finish').value;
    if($('Style').value!=='custom'&&(a.style!==$('Style').value||a.curve)){
-    a.outline=null;delete a.curve;delete a.fittedContour;delete a.scaleBase;
+    a.outline=null;delete a.curve;delete a.widthCurve;delete a.fittedContour;delete a.scaleBase;
     a.style=$('Style').value;
     $('Style').querySelector('option[value=custom]')?.remove()
    }
@@ -1876,8 +1946,14 @@ function review(img,modal,$,model,commit){
      else if(!second()&&a.camera&&a.frame)pose.camera=a.camera;
      const w=t.width,h=t.height;
      const outline=blank(w,h);
-     window.StudioDisplay.exportView(outline,show,pose,{w,h,current}).then(()=>{
-      if(current()){rendered=outline;paint()}
+     window.StudioDisplay.exportView(outline,show,{...pose,noShadow:true},{w,h,current}).then(view=>{
+      if(!current())return;
+      rendered=outline;
+      let result;
+      if(view&&!view.clipped&&!second()&&!a.busy&&!a.multiple&&!a.unclear){
+       try{result=silhouetteOverlap(layer,outline)}catch{/* Keep the opacity control if pixels are unavailable. */}
+      }
+      showOverlap(result)
      }).catch(()=>{if(current())say('Could not draw the overlay. Check the design in 3D.')})
     })
    }
@@ -1895,7 +1971,7 @@ function review(img,modal,$,model,commit){
     if($(id))$(id).setAttribute('aria-pressed',String(mode===key));
    $('Mix').hidden=mode!=='overlay';$('Touch').hidden=mode!=='photo';
    caption.textContent=second()?'Angle 2 · Check the same model against your second photo.':mode==='3d'?'Compare your original with the editable model. Drag the model to rotate.':
-    mode==='overlay'?'Slide to compare the model with the original photo.':
+    mode==='overlay'?'Compare the visible shape at this angle. Check the cutout for missing edges.':
     mode==='original'?'Your original photo stays on this device.':
     'Your ring with the background removed.';
    change()
@@ -2048,7 +2124,10 @@ function review(img,modal,$,model,commit){
      if(!candidate.detected){
       say('No clear outline. Drag a box around one ring.');return
      }
-     a=candidate;
+     a=candidate;starter=null;
+     if(!a.busy&&!a.checkHead&&!a.stones.length&&window.CatalogueFit){
+      try{starter=window.CatalogueFit.find(img,crop||full,a)}catch{/* A catalogue miss never blocks fitting. */}
+     }
      // A busy background gives no evidence for a particular setting or width.
      changed.clear();other=null;alternate=false;tool='move';
      selected=0;measured='';preparePhoto();
