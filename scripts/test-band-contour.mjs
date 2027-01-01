@@ -28,7 +28,7 @@ function fixture(shape,tilt,roll,gold){
  const ctx=createCanvas(size,size).getContext('2d');
  ctx.fillStyle='#faf9f7';ctx.fillRect(0,0,size,size);
  function point(a,b){
-  const [bend,width]=shape(a),r=9.45+.8*cos(b),x=r*sin(a),z=r*cos(a),y=bend+.5*width*sin(b);
+  const [bend,width,wall=1.6]=shape(a),r=8.65+.5*wall*(1+cos(b)),x=r*sin(a),z=r*cos(a),y=bend+.5*width*sin(b);
   const s=17/(1-(z*cos(tilt)-y*sin(tilt))/90),up=z*sin(tilt)+y*cos(tilt);
   return [size*.51+s*(x*cos(roll)+up*sin(roll)),size*.49+s*(x*sin(roll)-up*cos(roll))]
  }
@@ -104,3 +104,47 @@ match.model.c.width=6;
 assert.equal(original.model.c.width,3.2);
 assert.equal(CatalogueFit.find(studio,undefined,{stones:[{}]}),null);
 assert.equal(CatalogueFit.find(frame,undefined,{stones:[]}),null);
+
+
+// A common band observed from two elevations and one lateral direction.
+// Input profiles are independent of the editor and include a varying wall.
+{
+ const shape=t=>[1.15*sin(2*t+.28)+.48*sin(3*t),2.9+.72*sin(3*t+.4),1.5+.22*cos(t-.4)];
+ const frame=(elev,roll,az=0)=>{
+  const canvas=fixture(t=>shape(t+az),elev,roll,false).canvas;
+  const src=PhotoRegions.pixelsFrom(canvas,{x:0,y:0,w:1,h:1},420);
+  const a=RingPhoto.detect(canvas,undefined,base.diameter);
+  return {src,a}
+ };
+ const one=frame(.42,-.16),two=frame(.82,.28),three=frame(.62,.18,PI/2);
+ const prior=JSON.stringify([one.a,two.a,three.a]);
+ const run=(views,flags)=>BandContour.combine(views,base.diameter,flags);
+ assert.equal(run([one,one]).reason,'separation');
+ const result=run([one,two]);
+ assert.ok(result.ok,result.reason);
+ assert.equal(JSON.stringify([one.a,two.a,three.a]),prior);
+ assert.ok(result.after.every(v=>v>.90));
+ const [first,second]=result.views;
+ const triple=run([{...one,a:first},{...two,a:second},three],{thirdTurn:90});
+ assert.ok(triple.ok,triple.reason);
+ assert.ok(triple.after.length===3&&triple.after.every(v=>v>.9));
+ const plans=triple.views.map(estimate=>RingPhoto.plan(base,estimate,1,0));
+ for(const {cfg} of plans){
+  assert.deepEqual(cfg.nestCurve,plans[0].cfg.nestCurve);
+  assert.deepEqual(cfg.widthCurve,plans[0].cfg.widthCurve);
+  assert.deepEqual(cfg.zones,plans[0].cfg.zones);
+  assert.ok(silverPlan(cfg).ok);
+  assert.ok(!/camera|mask|frame|texture|wall/.test(JSON.stringify(cfg)));
+  const pass=await decodePass(await encodePass({rings:[{c:cfg,variant:0}]}));
+  assert.deepEqual(pass.rings[0].c.zones,cfg.zones)
+ }
+ const locked=run([one,two],{lockWidth:true,lockThickness:true});
+ assert.ok(locked.ok,locked.reason);
+ assert.equal(locked.views[0].thickness,one.a.thickness);
+ assert.equal(locked.views[0].width,one.a.width);
+ assert.equal(locked.views[0].wall,undefined);
+ assert.ok(!run([one,{...two,a:{...two.a,stones:[{}]}}]).ok);
+ const cancelled=await BandContour.combineAsync([one,two],base.diameter,{},()=>false);
+ assert.equal(cancelled.reason,'cancelled');
+ console.log('Multi-angle band, three poses, manual dimensions, cancellation and transfer passed',triple.after);
+}

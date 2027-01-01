@@ -68,6 +68,7 @@ function photoDesign(a,current){
  for(const k of ['sweep','flare','outline','contours','zones','sculpt','twist','liquid','inlay','mounting','setting','match','ref','trace','engraving','shoulderSpan','nestCurve','widthCurve','nestGap'])delete cfg[k];
  if(info.outline)cfg.outline=info.outline;
  if(a.widthCurve)cfg.widthCurve=a.widthCurve.slice();
+ if(a.wall?.length===8)cfg.zones={width:Array(8).fill(null),thickness:a.wall.map(f=>round(clamp(cfg.thickness*f,.9,8)))};
  if(a.curve)cfg.nestCurve=a.curve.slice();
  // Keep one neutral, unplaced editor slot for a bare reference. Adding
  // a stone later must not restore an old set of invisible accents.

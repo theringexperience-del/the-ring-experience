@@ -97,3 +97,25 @@ dialog.photoMatch{padding:16px 18px 0;max-height:94dvh;width:min(96%,550px);min-
 }
 
 #pmStage.pmTogether #pmPreview{object-fit:contain}
+
+/* Keep capture, review and reversible fitting together above the measurements. */
+#pmViews{display:grid;gap:7px;padding:10px 12px;border:1px solid #dcded5;border-radius:14px;background:#f4f6f1;color:#29483f}
+#pmViewTabs,#pmPairSetup{display:flex;align-items:center;gap:6px}
+#pmViews button,#pmViews select{min-height:41px;padding:6px 8px;border-radius:9px;font-size:13px;line-height:1.3}
+#pmViewTabs button{flex:1;color:#28473f}
+#pmViewTabs [aria-pressed=true],#pmViews #pmApplyView{background:#29493f;color:#fff}
+#pmViewTabs #pmRemoveView{flex:none;color:#755137;text-decoration:underline;text-underline-offset:3px}
+#pmViews #pmAnglePhoto{flex:1;background:white;color:#28473f;box-shadow:0 1px 3px #2332291a;font-weight:600}
+#pmViews #pmTurn{width:41%;margin:0;color:#27473c;background:#fff;border-color:#d8dfd8;opacity:1}
+#pmViews #pmAngleTip{font-size:12.5px;line-height:1.45;margin:0;color:#486157}
+#pmViews #pmAngleTip.pmCaution{color:#834313;font-weight:600}
+#pmViews #pmUndoFit{color:#27473c;border:1px solid #bfcfc6}
+#pmViews button:disabled{opacity:.72}
+#pmViews + #pmStarter{margin-top:1px}
+@media(max-width:370px){#pmViews{padding:7px}#pmViews button,#pmViews select{font-size:12px;padding-inline:5px}}
+@media(min-width:590px){#pmViews #pmAngleTip{font-size:14px}#pmViews button,#pmViews select{font-size:14px}}
+#pmFoot #pmApplyView{flex:1;background:#29493f;color:#fff}
+#pmFoot [hidden]{display:none!important}
+#pmViewTabs button{white-space:nowrap;padding-inline:4px;min-width:0}
+#pmViewTabs{gap:3px}
+@media(max-width:380px){#pmViewTabs button{font-size:12px}}

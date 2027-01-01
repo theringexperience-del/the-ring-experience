@@ -327,7 +327,7 @@ function geometry(m){
    const X=k*(x*cr+up*sr),Y=k*(x*sr-up*cr);
    // Analytic derivatives of this projected point with respect to axial
    // displacement, tilt, and radial thickness. Account for perspective.
-   const radial=(r-m.diameter/2)/m.thickness;
+   const radial=(r-m.diameter/2)/section.thickness;
    return {x:X+m.dx,y:Y+m.dy,i,
     bx:k*sr*ce-X*lens*se,by:-k*cr*ce-Y*lens*se,
     half:(y-section.sweep)/m.widthCurve[i*controls/stations|0]/m.width,
@@ -392,6 +392,41 @@ function silhouette(mesh,w,h,transpose,edge,mask){
  }
  return [both,count]
 }
+function edgeFunction(w,h,distance,m,scale,pass,gram,rhs,view=-1,balance=1){
+  const pair=view>=0,size=rhs.length,start=pair?size-2*controls-8:6,cols=pair?12:10;
+  const cam=pair?5*view:0;
+  const idx=[cam,cam+1,cam+2,cam+3,cam+4,start-1,0,0,0,0,0,0],vec=new Float64Array(cols);
+  return function edge(x,y,v){
+   if(x<2||y<2||x>=w-2||y>=h-2)return;
+   const i=(x-.5|0)+(y-.5|0)*w;
+   const s=(x-.5)%1,t=(y-.5)%1;
+   const D=distance[i],E=distance[i+1],F=distance[i+w],G=distance[i+w+1];
+   const err=((1-t)*(D+(E-D)*s)+t*(F+(G-F)*s))/scale;
+   const nx=(distance[i+1]-distance[i-1]+distance[i+w+1]-distance[i+w-1])*.25;
+   const ny=(distance[i+w]-distance[i-w]+distance[i+w+1]-distance[i-w+1])*.25;
+   const len=Math.hypot(nx,ny);
+   if(len<.25)return;
+   const gx=nx/len,gy=ny/len;
+   const shift=(gx*v.bx+gy*v.by)/scale;
+   vec[0]=gx;vec[1]=gy;vec[2]=.08*(gx*(x-m.dx)+gy*(y-m.dy))/m.scale;
+   vec[3]=.1*(gy*(x-m.dx)-gx*(y-m.dy))/scale;
+   vec[4]=.1*(gx*v.tx+gy*v.ty)/scale;vec[5]=(gx*v.rx+gy*v.ry)/scale;
+   const u=v.i*controls/stations,k=Math.floor(u),q=u-k;
+   idx[6]=start+k;idx[7]=start+(k+1)%controls;idx[8]=idx[6]+controls;idx[9]=idx[7]+controls;
+   vec[6]=shift*(1-q);vec[7]=shift*q;vec[8]=vec[6]*v.half;vec[9]=vec[7]*v.half;
+   if(pair){
+    const t=v.i*8/stations,h=Math.floor(t),r=(t-h)**2*(3-2*(t-h));
+    idx[10]=start+2*controls+h;idx[11]=start+2*controls+(h+1)%8;
+    vec[10]=vec[5]*(1-r);vec[11]=vec[5]*r
+   }
+   const weight=balance*min(1,(pass<3?1.25:.52)/(abs(err)||1));
+   for(let j=0;j<cols;j++){
+    const n=idx[j],f=weight*vec[j];
+    rhs[n]-=f*err;
+    for(let l=0;l<cols;l++)gram[n*size+idx[l]]+=f*vec[l]
+   }
+  }
+}
 function polish(src,diameter,a){
  if(!a?.detected||a.stones?.length||a.multiple||a.busy||!a.camera||a.rimAlpha||
     ['rope','twist','double'].includes(a.style)||!Number.isFinite(a.tilt))return a;
@@ -418,32 +453,7 @@ function polish(src,diameter,a){
  for(let pass=0;pass<=8;pass++){
   const m=model(),mesh=geometry(m);
   const gram=new Float64Array(size*size),rhs=new Float64Array(size);
-  const idx=[0,1,2,3,4,5,0,0,0,0],vec=new Float64Array(10);
-  function edge(x,y,v){
-   if(x<2||y<2||x>=w-2||y>=h-2)return;
-   const i=(x-.5|0)+(y-.5|0)*w;
-   const s=(x-.5)%1,t=(y-.5)%1;
-   const D=distance[i],E=distance[i+1],F=distance[i+w],G=distance[i+w+1];
-   const err=((1-t)*(D+(E-D)*s)+t*(F+(G-F)*s))/scale;
-   const nx=(distance[i+1]-distance[i-1]+distance[i+w+1]-distance[i+w-1])*.25;
-   const ny=(distance[i+w]-distance[i-w]+distance[i+w+1]-distance[i-w+1])*.25;
-   const len=Math.hypot(nx,ny);
-   if(len<.25)return;
-   const gx=nx/len,gy=ny/len;
-   const shift=(gx*v.bx+gy*v.by)/scale;
-   vec[0]=gx;vec[1]=gy;vec[2]=.08*(gx*(x-m.dx)+gy*(y-m.dy))/m.scale;
-   vec[3]=.1*(gy*(x-m.dx)-gx*(y-m.dy))/scale;
-   vec[4]=.1*(gx*v.tx+gy*v.ty)/scale;vec[5]=(gx*v.rx+gy*v.ry)/scale;
-   const u=v.i*controls/stations,k=Math.floor(u),q=u-k;
-   idx[6]=6+k;idx[7]=6+(k+1)%controls;idx[8]=idx[6]+controls;idx[9]=idx[7]+controls;
-   vec[6]=shift*(1-q);vec[7]=shift*q;vec[8]=vec[6]*v.half;vec[9]=vec[7]*v.half;
-   const weight=min(1,(pass<3?1.25:.52)/(abs(err)||1));
-   for(let j=0;j<10;j++){
-    const n=idx[j],f=weight*vec[j];
-    rhs[n]-=f*err;
-    for(let l=0;l<10;l++)gram[n*size+idx[l]]+=f*vec[l]
-   }
-  }
+  const edge=edgeFunction(w,h,distance,m,scale,pass,gram,rhs);
   const [both,count]=silhouette(mesh,w,h,false,edge,mask);
   const iou=both/(area+count-both);
   if(!pass){
@@ -485,5 +495,160 @@ function polish(src,diameter,a){
   checkBand:a.checkBand||score<.91}
 }
 
-window.BandContour={fit,polish,neutralMetal};
+// Two or three photographs constrain one swept ring. Each camera gets its own
+// translation, magnification, roll and elevation. The known turn is around
+// the bore; changing roll in an image editor does not reveal another side.
+const rounded=v=>+v.toFixed(3)||0;
+const hundredths=v=>+v.toFixed(2)||0;
+const reject=reason=>({ok:false,reason});
+function* fitViews(input,diameter,options={}){
+ const {turn=0,lockThickness=false,lockWidth=false}=options;
+ if(!Number.isFinite(diameter)||diameter<10||diameter>35||!Number.isFinite(turn)||abs(turn)>180||
+    !Array.isArray(input)||![2,3].includes(input.length))return reject('input');
+ const data=input.map(frame=>frame.a),a=data[0];
+ const turns=[0,turn,options.thirdTurn];
+ if(data.length===3&&(!Number.isFinite(turns[2])||abs(turns[2])>180))return reject('input');
+ for(const v of data){
+  if(!v?.detected||v.stones?.length||v.busy||v.rimAlpha||v.checkHead&&!v.fittedContour||v.multiple||v.unclear||
+     !v.camera||!['classic','taper','wave','flow','melt','tide','pebble','chevron'].includes(v.style)||
+     ![v.camera.x,v.camera.y,v.camera.scale,v.width,v.thickness,v.tilt,v.bandAngle,v.az??0].every(Number.isFinite)||
+     v.camera.scale<=0||v.width<1.2||v.width>30||v.thickness<.9||v.thickness>8||
+     v.tilt<.08||v.tilt>1.43)return reject('unsupported')
+ }
+ for(let i=1;i<data.length;i++)for(let j=0;j<i;j++){
+  if(abs(sin((turns[i]-turns[j])*PI/360))<.13&&abs(data[i].tilt-data[j].tilt)<.135)return reject('separation')
+ }
+ const obs=[];
+ for(const {src,a:v} of input){
+  if(!src||src.w<80||src.h<80||src.w*src.h>1024*1024)return reject('input');
+  const o=surface(src,false,v.metal,true)||surface(src,true,v.metal);
+  if(!o?.bore||o.span<105||o.span/(v.camera.scale*o.w)<diameter*.80||
+    o.span/(v.camera.scale*o.w)>diameter*1.8)return reject('opening');
+  o.area=o.mask.reduce((p,q)=>p+q,0);
+  o.distance=distanceField(o.mask,o.w,o.h);
+  obs.push(o)
+ }
+ for(let i=1;i<obs.length;i++)for(let j=0;j<i;j++){
+  if(obs[i].metal!==obs[j].metal&&data[i].metal!==data[j].metal)return reject('mismatch');
+  if(obs[i].w!==obs[j].w||obs[i].h!==obs[j].h)continue;
+  let different=0;
+  for(let k=0;k<obs[i].mask.length;k++)different+=obs[i].mask[k]^obs[j].mask[k];
+  if(different<min(obs[i].area,obs[j].area)*.015)return reject('separation')
+ }
+ yield;
+ // Keep measured gauge and breadth independent of pose. Eight bounded
+ // wall stations use the existing editor and stock volume integration.
+ const gauge=data.length*5,shapeStart=gauge+1,wallStart=shapeStart+controls*2,size=wallStart+8;
+ const p=new Float64Array(size),{width,thickness}=a;
+ const pose=data.map((v,i)=>({
+  dx:v.camera.x*obs[i].w,dy:v.camera.y*obs[i].h,scale:v.camera.scale*obs[i].w,
+  roll:v.bandAngle,tilt:v.tilt,az:(a.az||0)+turns[i]*PI/180
+ }));
+ const currentWidth=a.widthCurve||row(controls,()=>1);
+ const initialWall=a.wall||row(8,()=>1);
+ function build(){
+  const curve=p.subarray(shapeStart,shapeStart+controls);
+  const T=hundredths(clamp(thickness+p[gauge],.9,min(8,diameter*.25)));
+  const walls=initialWall.map((x,i)=>hundredths(clamp(T*x+p[wallStart+i],.9,8)));
+  const model={diameter,width,thickness:T,bare:true,gems:[],profile:a.profile,style:a.style,outline:a.outline,
+   zones:{thickness:walls,width:Array(8).fill(null)},
+   nestCurve:row(128,i=>rounded(clamp((a.curve?.[i]||0)+sample(curve,i*controls/128),-6,6))),
+   widthCurve:currentWidth.map((x,i)=>rounded(clamp(x+p[shapeStart+controls+i]/width,.5,1.9)))};
+  return pose.map((v,i)=>{
+   const k=i*5;
+   return {...model,az:v.az,dx:v.dx+v.scale*p[k],dy:v.dy+v.scale*p[k+1],
+    scale:v.scale*(1+.08*p[k+2]),roll:v.roll+.1*p[k+3],tilt:clamp(v.tilt+.1*p[k+4],.065,1.48)}
+  })
+ }
+ function measure(m,i,system,pass){
+  const {mask,w,h,distance,area,span}=obs[i],mesh=geometry(m);
+  const edge=system?edgeFunction(w,h,distance,m,pose[i].scale,pass,system.gram,system.rhs,i,320/span):()=>{};
+  const [both,count]=silhouette(mesh,w,h,false,edge,mask);
+  if(system)silhouette(mesh,w,h,true,edge,mask);
+  return both/(area+count-both)
+ }
+ // The principal axis is only defined modulo 180 degrees. Test both
+ // orientations before solving, without reflecting the ring itself.
+ const start=build(),before=[measure(start[0],0)];
+ for(let i=1;i<data.length;i++){
+  const normal=measure(start[i],i);
+  const inverted=measure({...start[i],roll:start[i].roll+PI},i);
+  if(inverted>normal+.025)pose[i].roll+=PI;
+  before.push(max(normal,inverted))
+ }
+ if(before[0]<.67||min(...before)<.34)return reject('mismatch');
+ let best,score=-1;
+ const merit=pair=>.72*pair.reduce((a,b)=>a+b,0)/pair.length+.28*min(...pair);
+ // First register the two views rigidly. Only then allow measured edges
+ // to change the model. High elevation exposes more radial thickness.
+ const system={gram:new Float64Array(size*size),rhs:new Float64Array(size)};
+ const {gram,rhs}=system;
+ for(let pass=0;pass<=12;pass++){
+  yield;
+  gram.fill(0);rhs.fill(0);
+  const models=build();
+  const pair=models.map((m,i)=>measure(m,i,system,pass));
+  if(pass===3&&min(...pair)<.59)return reject('mismatch');
+  if(merit(pair)>score&&pair[0]>=before[0]-.032){
+   best={models,pair};score=merit(pair)
+  }
+  if(pass===12||min(...pair)>.992)break;
+  const active=pass<3?gauge:pass<7?wallStart:size;
+  const delta=new Float64Array(active);
+  for(let iteration=0;iteration<19;iteration++)for(let j=0;j<active;j++){
+   const wall=j>=wallStart,local=j>=shapeStart,spread=local&&!wall&&j>=shapeStart+controls;
+   if((j===gauge||wall)&&lockThickness||spread&&lockWidth)continue;
+   const limit=j<gauge?[1.75,1.75,1.65,2.7,2.1][j%5]:
+    j===gauge?min(.85,.48*thickness):wall?min(.55,thickness*.32):spread?width*.60:2.4;
+   const reg=j<gauge?(j%5===4?2:1):j===gauge?2:wall?2.9:.31;
+   let g=rhs[j]-reg*p[j],diag=gram[j*size+j]+reg+.6;
+   for(let k=0;k<active;k++)if(k!==j)g-=gram[j*size+k]*delta[k];
+   if(local){
+    const start=wall?wallStart:shapeStart+(spread?controls:0),n=wall?8:controls;
+    const lambda=wall?1.9:pass<7?2.5:.96;
+    for(const sign of [-1,1]){
+     const k=start+(j-start+n+sign)%n;
+     g+=lambda*(p[k]+delta[k]-p[j]);diag+=lambda
+    }
+   }
+   delta[j]=clamp(p[j]+g/diag,-limit,limit)-p[j]
+  }
+  for(let j=0;j<active;j++)p[j]+=.84*delta[j]
+ }
+ if(!best||min(...best.pair)<.865||best.pair.slice(1).some((r,i)=>r<before[i+1]-.024)||
+    best.pair[0]<before[0]-.032||score<merit(before)-.001)return reject('mismatch');
+ const {models,pair:after}=best;
+ if(abs(turn)<15&&abs(models[0].tilt-models[1].tilt)<.13)return reject('separation');
+ const ring=models[0];
+ const wall=ring.zones.thickness.map(t=>rounded(t/ring.thickness));
+ const views=data.map((v,i)=>{
+  const m=models[i],o=obs[i];
+  const out={...v,style:a.style,profile:a.profile,outline:a.outline?.slice(),width,
+   curve:m.nestCurve.slice(),widthCurve:m.widthCurve.slice(),thickness:m.thickness,
+   wall:wall.some(v=>v!==1)?wall.slice():undefined,
+   tilt:m.tilt,az:m.az,bandAngle:atan2(sin(m.roll),cos(m.roll)),
+   camera:{scale:m.scale/o.w,x:m.dx/o.w,y:m.dy/o.h},fittedContour:true,checkBand:after[i]<.93};
+  delete out.scaleBase;
+  return out
+ });
+ return {ok:true,views,before,after}
+}
+function combine(...args){
+ const job=fitViews(...args);
+ let step;
+ do{step=job.next()}while(!step.done);
+ return step.value
+}
+// Give mobile browsers a paint and cancellation opportunity between passes.
+async function combineAsync(input,diameter,options,current){
+ const job=fitViews(input,diameter,options);
+ while(current()){
+  const step=job.next();
+  if(step.done)return step.value;
+  await new Promise(resolve=>setTimeout(resolve,0))
+ }
+ return reject('cancelled')
+}
+
+window.BandContour={fit,polish,neutralMetal,combine,combineAsync};
 })();
