@@ -199,6 +199,20 @@ async function workshopImage(items,target){
  target.hidden=false;
  return new Promise(resolve=>target.toBlob(resolve,'image/png'))
 }
+// A customer can request a made-for-them ring without changing a draft or
+// booking a workshop. Only the chosen geometry goes into the WhatsApp draft.
+async function commissionIdea(model){
+ const selected=structuredClone(model);
+ delete selected.c.engraving;
+ const token=await encodePass({rings:[selected],active:0});
+ const url=new URL('/studio/client',location.origin);
+ url.hash='ring='+token;
+ const {c:cfg,variant}=selected;
+ const summary=[metalName(cfg),styleName(cfg),finishes[cfg.finish],cfg.width+' mm band',
+  cfg.bare?'No stones':cfg.gems[0].name+' · '+cutLabel(cfg.gems[0].shape)+' · '+RS.label(cfg,variant)].join(' · ');
+ const message='Hello The Ring Experience, could your jeweller make this ring for me? Please confirm the size, price and lead time.\n\n'+summary+'\n'+url.href;
+ return 'https://wa.me/94769012344?text='+encodeURIComponent(message)
+}
 function workshopDraft(items,summary,token){
  const intro='Hello The Ring Experience, I would like to book an appointment and get a quote for '+(items.length===2?'these two rings.':'this ring.')+' Please confirm available times and pricing.';
  const base='https://wa.me/94769012344?text=';

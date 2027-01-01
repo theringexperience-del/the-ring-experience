@@ -50,3 +50,62 @@ test('published studio has pinned script hashes and no private routes or identit
   }
  }
 });
+
+import {collectionModel} from '../public-studio/designer/collection-model.js';
+import {RingSettings} from '../public-studio/designer/setting-catalog.js';
+import {alloyPlan} from '../public-studio/lib/gold-alloys.js';
+
+// The editor bundles these browser scripts in one scope. Load the model code
+// without starting the UI and run the same stock calculation as the worker.
+function loadSuggestions(){
+ const source=name=>readFileSync(new URL('../public-studio/designer/'+name+'.js',import.meta.url),'utf8');
+ const code=[
+  ...['facets','render','silver-plan','setting-volume','ring-metal'].map(source),
+  ...source('app').match(/^const (?:finishes|shapes|stones|newRing|ranges|usSizes|num)=.*$/gm),
+  source('consult-plan').match(/^function stockTask\b.*?^}/ms)[0],
+  'const stockRequest=stockTask;',
+  source('assistant'),
+  'return {parseBrief,suggestedDesigns,newRing};'
+ ].join('\n;\n');
+ return new Function('window','RS',code)({alloyPlan,collectionModel},RingSettings);
+}
+const {parseBrief,suggestedDesigns,newRing}=loadSuggestions();
+async function fiveIdeas(text){
+ const base=newRing(),items=await suggestedDesigns(parseBrief(text,base),base,()=>true);
+ assert.equal(items.length,5,text);
+ const models=items.map(({model})=>collectionModel(model));
+ assert.ok(models.every(Boolean),text);
+ assert.equal(new Set(models.map(m=>JSON.stringify(m))).size,5,text);
+ return items;
+}
+
+test('ring ideas preserve the chosen metal, cut, dimensions and accents',async()=>{
+ for(const {model:{c}} of await fiveIdeas('Thin 18K rose gold with a 5 × 3 mm pear ruby and two diamond accents')){
+  assert.equal(c.metal,'rose');assert.equal(c.karat,18);assert.ok(c.width<2.5);
+  assert.deepEqual(c.gems.map(g=>g.name),['Ruby','Diamond','Diamond']);
+  const gem=c.gems[0];
+  assert.deepEqual([gem.shape,gem.length,gem.width],['pear',5,3]);
+ }
+});
+test('ring briefs distinguish total stone counts, side stones and exclusions',()=>{
+ for(const [text,stone,count] of [
+  ['two sapphires','Blue sapphire',2],['three diamonds','Diamond',3],
+  ['plain band with a sapphire, no diamonds','Blue sapphire',1],
+  ['round brilliant solitaire','Diamond',1],['hammered band without stones',undefined,0]
+ ]){
+  const brief=parseBrief(text,newRing());
+  assert.equal(brief.stone,stone,text);
+  assert.equal(brief.plain?0:1+brief.accentCount,count,text);
+ }
+});
+test('stone-free suggestions respect strict silver limits and stop when superseded',async()=>{
+ const text='Under 3 g silver, hammered twist without stones';
+ for(const {model:{c},plan} of await fiveIdeas(text)){
+  assert.ok(c.bare);assert.equal(c.style,'twist');assert.equal(c.finish,'hammered');
+  assert.equal(c.metal,'silver');assert.ok(plan.ok&&plan.total<3);
+ }
+ const base=newRing();let current=true;
+ const pending=suggestedDesigns(parseBrief(text,base),base,()=>current);
+ current=false;
+ assert.deepEqual(await pending,[]);
+});

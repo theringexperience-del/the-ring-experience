@@ -140,3 +140,106 @@ body.guided{background:#faf8f4;overflow:auto}
  #edWizard[data-page="5"] #edContent :is(h2,.edOptions){grid-column:1/-1}
  #edWizard[data-page="5"] #edContent .edLink{font-size:12px;line-height:1.18}
 }
+
+/* Describe your ring. Keep the five comparisons available while turning a design. */
+#modal.edIdeas{width:min(840px,96vw);max-width:100vw;max-height:96dvh;--gap:clamp(12px,2.5dvh,24px);padding:var(--gap);background:#fffdf9;color:#30291f;overscroll-behavior:contain}
+.edIdeas .dialogTitle{margin:0;min-height:38px}
+.edIdeas .dialogTitle h2{font:normal clamp(25px,3vw,34px)/1.08 var(--serif)}
+.edIdeas .edPrompt{margin:3px 0 14px;font-size:14px}
+.edCompose{display:flex;gap:10px;align-items:stretch}
+#edBrief{flex:1;resize:none;line-height:1.3;margin:0;border-radius:12px;padding:10px 14px}
+#edBrief:focus{outline:2px solid #a88158;outline-offset:1px}
+#edGenerate,.edDecision :is(a,button){border-radius:12px;line-height:1.2;min-height:44px}
+#edRefine summary{font-size:13px;color:#79532b;cursor:pointer;min-height:38px;width:fit-content;padding:10px 4px}
+#edRefine .vRow{margin:0 0 var(--gap);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.edExamples,.edStrip,.edFocus{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.edExamples button,.edStrip button{border:1px solid #e9e1d4;background:linear-gradient(145deg,#faf7f1,#f1eae0);border-radius:14px;flex-direction:column;padding:0 0 14px;position:relative;gap:0;font:normal clamp(16px,2.1vw,21px)/1.2 var(--serif)}
+.edExamples strong{font-weight:400}
+.edExamples button[aria-busy=true]:before,.edStrip button[aria-busy=true]:before{content:'';width:24px;height:24px;border:2px solid #ccaa70;border-radius:50%;position:absolute;top:32%;opacity:.55}
+.edExamples button:hover,.edStrip button:hover{border-color:#aa8456}
+.edIdeas canvas{display:block;width:100%;min-width:0;height:auto}
+.edExamples canvas{max-height:23dvh;object-fit:contain}
+.edStrip{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.edStrip button{padding:0;min-width:0;font:600 12px var(--sans)}
+.edStrip canvas{height:clamp(66px,13dvh,122px);object-fit:contain}
+.edStrip span{position:absolute;left:5px;bottom:5px;border-radius:50%;width:21px;line-height:21px;text-align:center;color:#654e37;background:#fffdf9eb}
+.edStrip button[aria-pressed=true]{border-color:#775533;box-shadow:inset 0 0 0 1px #775533;background:#fff9f0}
+.edStrip button[aria-pressed=true] span{background:#644526;color:white}
+.edFocus{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);margin-top:12px;gap:var(--gap)}
+.edOrbit{position:relative;background:radial-gradient(ellipse at center,#fff 0,#f6f1e9 84%);border-radius:16px;min-height:clamp(222px,35dvh,346px)}
+#edIdeaLook{position:absolute;inset:0 0 auto;height:calc(100% - 22px);object-fit:contain;cursor:grab;touch-action:none}
+#edIdeaLook:active{cursor:grabbing}
+.edOrbit span{position:absolute;bottom:5px;color:#745e48;text-align:center;left:0;right:0;font-size:12px;pointer-events:none}
+.edCaption{align-self:center;font-size:14px;line-height:1.42;overflow-wrap:anywhere}
+#edSpecs>span{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#876039;font-weight:600}
+#edSpecs h3{font:normal clamp(23px,3vw,32px)/1.1 var(--serif);margin:5px 0 8px;letter-spacing:-.025em}
+.edCaption small{display:block;margin-top:7px;color:#725e49;font-size:12px}
+.edDecision{display:flex;gap:8px;margin-top:16px}
+.edDecision>*{flex:auto;text-align:center;padding:9px 10px}
+#edAsk{color:white;text-decoration:none;background:#194b40}
+#edAsk:not([href]){opacity:.5}
+#edAsk:hover{background:#103c32}
+#edResults:empty{min-height:var(--previous,0)}
+#edResults:not(:has(.edStrip)):not(:empty){background:#f5efe6;color:#664420;padding:14px;border-radius:10px}
+#edResults[aria-busy=true]{min-height:var(--previous,0);display:grid;place-items:center}
+@media(max-width:650px){
+ #modal.edIdeas{--gap:12px}
+ .edCompose{gap:6px}
+ #edGenerate{width:26%;max-width:112px;padding:6px 8px}
+ #edGenerate svg{display:none}
+ #edBrief{padding:8px 10px;line-height:1.25}
+ #edRefine .vRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .edExamples,.edStrip{gap:5px}
+ .edExamples button{font-size:16px;padding-bottom:10px}
+ .edStrip button{border-radius:10px}
+ .edStrip canvas{height:clamp(56px,14vw,82px);margin-bottom:10px}
+ .edStrip span{left:calc(50% - 8px);bottom:2px;width:16px;line-height:16px;font-size:11px}
+ .edFocus{grid-template-columns:100%;gap:10px;margin-top:8px}
+ .edOrbit{min-height:clamp(120px,calc(96dvh - 507px),295px)}
+ .edCaption{text-align:center;font-size:13px}
+ #edSpecs h3{font-size:24px;margin:2px 0}
+ #edSpecs div{display:inline}
+ #edSpecs div+div:before{content:' · '}
+ .edDecision{margin-top:10px}
+ .edCaption small{margin-top:4px}
+}
+@media(max-height:670px){
+ #modal.edIdeas{--gap:10px}
+ .edIdeas .edPrompt{margin-bottom:7px}
+ .edIdeas:has(.edStrip) .edPrompt{display:none}
+ .edIdeas .dialogTitle h2{font-size:24px}
+ .edIdeas .dialogTitle{margin-bottom:4px}
+ .edDecision{margin-top:8px}
+ .edFocus{margin-top:7px}
+ #edSpecs h3{font-size:23px;margin:2px 0}
+ .edCaption small{margin-top:4px}
+ .edCaption{font-size:13px}
+ .edOrbit{min-height:clamp(150px,calc(100dvh - 298px),226px)}
+ .edStrip canvas{height:clamp(46px,11dvh,70px)}
+}
+@media(max-height:670px) and (max-width:650px){
+ .edOrbit{min-height:clamp(105px,calc(96dvh - 446px),215px)}
+ .edStrip canvas{height:clamp(44px,9dvh,62px)}
+ .edCaption{line-height:1.28}
+ #edRefine summary{padding:7px 3px;min-height:33px}
+}
+@media(max-height:545px) and (min-width:550px){
+ #modal.edIdeas{width:min(98vw,950px);max-height:99dvh;--gap:8px}
+ #modal.edIdeas:has(.edStrip)[open]{display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);grid-template-rows:auto auto auto 1fr;column-gap:12px}
+ .edIdeas:has(.edStrip) :is(.dialogTitle,.edCompose,#edRefine,.edExamples){grid-column:1}
+ .edIdeas:has(.edStrip) .edCompose{flex-direction:column}
+ .edIdeas:has(.edStrip) #edBrief{flex:auto;height:84px}
+ .edIdeas:has(.edStrip) .dialogTitle h2{font-size:clamp(19px,2.8vw,24px)}
+ .edIdeas:has(.edStrip) .dialogTitle{gap:4px}
+ .edIdeas:has(.edStrip) #edGenerate{width:auto;max-width:none}
+ .edIdeas:has(.edStrip) #edRefine .vRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #edResults:has(.edStrip){grid-area:1/2/5/3}
+ .edFocus{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}
+ .edCaption{font-size:12px}
+ .edCaption small{line-height:1.23}
+ .edDecision{flex-wrap:wrap;gap:4px}
+ .edDecision :is(a,button){min-height:36px;padding:6px}
+ .edOrbit{min-height:180px}
+ .edStrip canvas{margin:0}
+ .edStrip span{left:3px;width:17px;line-height:17px;font-size:10px;bottom:3px}
+}

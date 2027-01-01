@@ -90,9 +90,26 @@
  .intro #alloys button{width:44px;height:44px}
  .intro #alloys button:before{width:26px;height:26px}
  .intro #alloys button[aria-pressed=true]:before{outline-color:#7c4c22;outline-offset:4px}
- .intro .actions{order:3;display:block;margin:0 auto;width:min(100%,570px);padding:0 var(--side)}
- .intro .cta{width:100%;max-width:none;position:relative;display:flex;align-items:center;justify-content:center;gap:12px;min-height:clamp(46px,6.3dvh,56px);border-radius:14px;background:#39261d;font-size:16px;letter-spacing:.005em}
- .intro .cta svg{width:20px;position:absolute;right:20px}
+ .intro .actions{order:3;container-type:inline-size;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 auto;width:min(100%,570px);padding:0 var(--side)}
+ .intro .cta{width:100%;max-width:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:2px;min-height:clamp(46px,6.3dvh,56px);border-radius:14px;background:#39261d;font-size:13px;font-weight:600;line-height:1.2}
+ .intro #describeRing{background:#f5e8d6;color:#66401e;border:1px solid #debf98}
+ .intro #describeRing:is(:hover,:active){background:#efdbbe;border-color:#c79558}
+ .intro #describeRing small{display:block;margin-top:2px;font-size:11px;font-weight:400}
+ .intro .actions svg{width:18px;flex:none}
+ .intro #describeRing svg{display:none}
+ @container (max-width:270px){
+  .intro .actions a{font-size:12px;letter-spacing:-.025em}
+ }
+ @container (min-width:342px){
+  .intro .actions a{font-size:14px}
+  .intro #describeRing svg{display:block}
+  .intro #describeRing small{font-size:12px}
+ }
+ @container (min-width:390px){
+  .intro .actions a{font-size:clamp(15px,3.9cqw,19px);gap:10px}
+  .intro .actions svg{width:22px}
+  .intro #describeRing small{font-size:clamp(12px,2.8cqw,14px)}
+ }
  .homePage .entrances{flex:none;display:grid;width:min(100%,570px);margin:0 auto;padding:clamp(8px,1.4dvh,14px) var(--side) clamp(10px,1.7dvh,16px);gap:10px}
  .entrances a{min-height:54px;border-radius:13px;background:none;justify-content:center;padding:6px 4px;gap:10px}
  .entrances a svg{width:23px;height:23px}
@@ -134,8 +151,8 @@
   .intro .turntable{grid-column:1;grid-row:2/7;min-height:120px}
   .intro .switcher{grid-column:2;grid-row:2;margin:auto;padding:4px 7px}
   .intro #alloys{grid-column:2;grid-row:3;gap:3px;padding:0}
-  .intro .actions{grid-column:2;grid-row:4;padding:2px 10px}
-  .intro .cta{min-height:44px}
+  .intro .actions{grid-column:2;grid-row:4;padding:2px 10px;gap:6px}
+  .intro .actions a{min-height:44px}
   .homePage .entrances{grid-column:2;grid-row:5;padding:4px 10px 7px;gap:6px}
   .homePage .entrances a{font-size:12px;gap:5px}
   .entrances a svg{width:18px;height:18px}
@@ -361,7 +378,8 @@
  .homePage #alloys{gap:clamp(6px,1.25vw,24px);padding-block:clamp(12px,3.6dvh,44px)}
  .homePage #alloys button:before{width:clamp(26px,2.35vw,36px);height:auto;aspect-ratio:1}
  .homePage .actions,.homePage .entrances{width:min(100%,610px)}
- .homePage .cta{font-size:clamp(16px,1.3vw,20px);min-height:clamp(48px,7dvh,68px)}
+ .homePage .actions{gap:12px}
+ .homePage .actions a{min-height:clamp(48px,7dvh,68px)}
  .homePage .cta:hover{background:#613f2d}
  .homePage .entrances{gap:12px}
  .homePage .entrances a{min-height:clamp(60px,8.4dvh,80px)}
@@ -421,7 +439,7 @@
  .homePage .actions{grid-area:6/2}
  .homePage .entrances{grid-area:7/2;padding-bottom:0}
  .homePage .heroCopy>.inspire{display:flex;grid-area:8/2;align-self:start;justify-content:center;gap:14px;margin:clamp(6px,1.6dvh,22px) 0 0}
- .inspire a,.inspire button{min-height:44px}
+ .inspire button{min-height:44px}
  .inspire svg{width:20px;height:20px}
  @media(max-width:960px),(max-height:685px){
   .homePage #alloys{padding-block:12px}

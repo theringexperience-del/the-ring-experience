@@ -285,7 +285,10 @@ function startEdition(){
   $('gemSection').insertAdjacentHTML('beforeend',edButton('resize','sliders',tr('resize'),'edLink')+edButton('inventory','gem','Stones in stock','edLink'));
   $('vPair').onclick=makeMatch;
   installMobilePanels();
-  referenceStart();return
+  if(!referenceStart()&&new URLSearchParams(location.search).has('ideas')){
+   history.replaceState(history.state,'',modeURL(guided));designBrief()
+  }
+  return
  }
  window.edTranslate=tr;
  document.body.classList.add('guided');
