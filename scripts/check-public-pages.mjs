@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { pricePerPerson, formatLkr } from '../src/content/workshopPackages.js';
-import { pageLink } from '../src/utils/pageLinks.js';
+import { DESIGN_STUDIO_URL, isStudioLink, pageLink } from '../src/utils/pageLinks.js';
 import { readFile } from 'node:fs/promises';
 
 const dist = new URL('../dist/', import.meta.url);
@@ -13,6 +13,11 @@ for (const location of locations) {
   const { pathname } = new URL(location);
   const file = new URL(pathname === '/' ? 'index.html' : `.${pathname}index.html`, dist);
   const html = await readFile(file, 'utf8');
+  for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+    if (isStudioLink(href) || href.startsWith('https://ring-studio-720.pages.dev/')) {
+      assert.equal(href, DESIGN_STUDIO_URL, `${pathname} must open the public Design Studio directly`);
+    }
+  }
   const pageTitle = html.match(/<title[^>]*>([^<]+)<\/title>/)?.[1] ?? '';
   assert.ok(!seenTitles.has(pageTitle), `${pathname} repeats the SEO title of ${seenTitles.get(pageTitle)}`);
   seenTitles.set(pageTitle, pathname);
@@ -42,8 +47,22 @@ assert.ok(missing.includes('Explore ring-making workshops'), '404 must help visi
 const home = await readFile(new URL('index.html', dist), 'utf8');
 assert.ok(home.includes('Make Your Own Ring in Negombo, Sri Lanka'), 'Homepage must expose its descriptive H1 in static HTML');
 // Google must be able to discover important workshop pages through real HTML links, not only the sitemap.
-for (const path of ['/ring-making-guide/', '/gemstones/', '/design-your-ring/', '/custom-jewellery-sri-lanka/', '/faq/', '/gallery/']) {
+for (const path of ['/ring-making-guide/', '/gemstones/', DESIGN_STUDIO_URL, '/custom-jewellery-sri-lanka/', '/faq/', '/gallery/']) {
   assert.ok(home.includes(`href="${path}"`), `Homepage must link to ${path} in its static HTML`);
+}
+const hero = home.match(/<section id="hero"[^>]*>([\s\S]*?)<\/section>/)?.[1] || '';
+const actions = Array.from(hero.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
+  ([, href, content]) => [href, content.replace(/<[^>]*>/g, '').trim()]);
+assert.deepEqual(actions.slice(0, 2), [
+  ['https://ring-studio-720.pages.dev/studio', 'Design Ring'],
+  ['/ouroffers/', 'Explore Packages'],
+]);
+assert.ok(home.includes('href="/bookexperience/"'), 'Keep workshop bookings accessible from home');
+const redirects = (await readFile(new URL('_redirects', dist), 'utf8')).split(/\r?\n/);
+for (const path of ['/design-your-ring', '/ring-sketch-prompt']) {
+  assert.ok(!locations.some(url => new URL(url).pathname === path + '/'));
+  for (const suffix of ['', '/']) assert.ok(redirects.includes(`${path}${suffix} ${DESIGN_STUDIO_URL} 302`));
+  assert.ok(isStudioLink(path + '/?from=old#idea'));
 }
 const offersPage = await readFile(new URL('ouroffers/index.html', dist), 'utf8');
 assert.ok(offersPage.includes('Make your own ring in Negombo, Sri Lanka'), 'Offers page must expose location-specific workshop text');
@@ -61,7 +80,8 @@ for (const [sectionId, expectedEntries] of [['silver-ring-steps', 8], ['ring-mak
   assert.equal((section.match(/<h3[\s>]/g) || []).length, expectedEntries, `Unexpected entry count in ${sectionId}`);
   assert.ok(ringGuide.includes(`href="#${sectionId}"`), `Ring guide needs a jump link to ${sectionId}`);
 }
-for (const path of ['/ouroffers', '/design-your-ring', '/journal/buying-ceylon-sapphire-sri-lanka', '/custom-jewellery-sri-lanka']) {
+assert.ok(ringGuide.includes(`href="${DESIGN_STUDIO_URL}"`), 'Ring guide must link to Design Studio');
+for (const path of ['/ouroffers', '/journal/buying-ceylon-sapphire-sri-lanka', '/custom-jewellery-sri-lanka']) {
   assert.ok(ringGuide.includes(`href="${path}/"`), `Ring guide must link to ${path}`);
 }
 assert.match(ringGuide, /finish your ring and take it home at the end of your workshop/, 'Guide introduction must state same-visit take-home');

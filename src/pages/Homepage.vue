@@ -19,11 +19,16 @@
                     </p>
 
                     <div class="mt-5 flex w-full flex-col gap-2 sm:mt-8 sm:w-auto sm:flex-row sm:gap-3">
-                        <router-link :to="pageLink(heroContent.buttonLink)">
-                            <Button as="span" class="w-full min-w-[11rem]">{{ heroContent.buttonLabel }}</Button>
-                        </router-link>
-                        <router-link :to="pageLink(heroContent.secondaryButtonLink)">
-                            <Button as="span" class="hero-secondary w-full min-w-[11rem]" variant="navLight">{{ heroContent.secondaryButtonLabel }}</Button>
+                        <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer"
+                            class="ui-button hero-design min-h-12 min-w-[11rem] gap-2 px-6 py-3">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.55" stroke-linejoin="round">
+                                <path d="m7.5 5 2-2.5h5L16.5 5 12 9.5zM7.5 5h9"/>
+                                <circle cx="12" cy="14.5" r="7"/>
+                            </svg>
+                            Design Ring
+                        </a>
+                        <router-link to="/ouroffers/" class="ui-button ui-button-light hero-secondary min-h-12 min-w-[11rem] px-6 py-3">
+                            Explore Packages
                         </router-link>
                     </div>
                     <div class="hero-google mt-4 inline-flex max-w-full items-center overflow-hidden divide-x divide-white/25 rounded-full border border-white/50 bg-[#271D17]/80 text-xs text-white backdrop-blur-sm sm:mt-7 sm:bg-black/15 sm:text-sm">
@@ -42,7 +47,7 @@
         <section id="aMoment" data-reveal class="w-full bg-(--color-lightbeige) py-14 sm:py-20">
             <div class="mx-auto grid w-11/12 items-center gap-8 sm:w-10/12 lg:grid-cols-2 lg:gap-16">
                 <figure class="relative overflow-hidden"><img @error="useClientImage($event, fallbackHomepage.aMoment.image)" :src="toWebImage(cmsHomepageContent.aMoment?.image)" :alt="cmsHomepageContent.aMoment?.imageAlt" width="934" height="1685" loading="lazy" decoding="async" class="moment-photo w-full object-cover"><figcaption class="absolute bottom-4 left-4 bg-(--color-lightbeige)/95 px-4 py-3 font-display text-lg italic text-(--color-mutedbrown) sm:bottom-7 sm:left-7">{{ cmsHomepageContent.aMoment?.caption }}</figcaption></figure>
-                <div class="max-w-lg"><p class="text-xs uppercase tracking-[.2em] text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.eyebrow }}</p><h2 class="mt-4 font-display whitespace-pre-line text-4xl leading-tight text-(--color-darkbrown) sm:text-6xl">{{ cmsHomepageContent.aMoment?.title }}</h2><p class="mt-5 max-w-sm text-base leading-relaxed text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.paragraphOne }}</p><div class="mt-7 flex flex-wrap gap-x-7 gap-y-2"><router-link v-for="link in cmsHomepageContent.aMoment?.links" :key="link.href" :to="pageLink(link.href)" class="craft-link inline-flex min-h-11 items-center gap-6 border-b border-[#9D7A4B] text-sm text-(--color-action)">{{ link.label }} <span aria-hidden="true">→</span></router-link></div></div>
+                <div class="max-w-lg"><p class="text-xs uppercase tracking-[.2em] text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.eyebrow }}</p><h2 class="mt-4 font-display whitespace-pre-line text-4xl leading-tight text-(--color-darkbrown) sm:text-6xl">{{ cmsHomepageContent.aMoment?.title }}</h2><p class="mt-5 max-w-sm text-base leading-relaxed text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.paragraphOne }}</p><div class="mt-7 flex flex-wrap gap-x-7 gap-y-2"><WorkshopLink v-for="link in cmsHomepageContent.aMoment?.links" :key="link.href" :to="pageLink(link.href)" class="craft-link inline-flex min-h-11 items-center gap-6 border-b border-[#9D7A4B] text-sm text-(--color-action)">{{ link.label }} <span aria-hidden="true">→</span></WorkshopLink></div></div>
             </div>
         </section>
 
@@ -173,7 +178,7 @@
                     <RouterLink to="/journal/make-your-own-wedding-rings-sri-lanka/" class="underline underline-offset-4">Make your own wedding bands</RouterLink>
                     <RouterLink to="/ring-making-guide/" class="underline underline-offset-4">How ring making works</RouterLink>
                     <RouterLink to="/gemstones/" class="underline underline-offset-4">Gemstones for your ring</RouterLink>
-                    <RouterLink to="/design-your-ring/" class="underline underline-offset-4">Design your ring</RouterLink>
+                    <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Design your ring in 3D</a>
                     <RouterLink to="/custom-jewellery-sri-lanka/" class="underline underline-offset-4">Custom jewellery in Sri Lanka</RouterLink>
                     <RouterLink to="/faq/" class="underline underline-offset-4">Workshop questions and answers</RouterLink>
                     <RouterLink to="/gallery/" class="underline underline-offset-4">Workshop gallery</RouterLink>
@@ -204,7 +209,8 @@ import PageCtaSection from '../components/PageCtaSection.vue';
 import PreferredResourcesSection from '../components/PreferredResourcesSection.vue';
 import { useBusinessLinks } from '../composables/useBusinessLinks.js';
 const publicLinks = useBusinessLinks();
-import { pageLink } from '../utils/pageLinks.js';
+import { DESIGN_STUDIO_URL, pageLink } from '../utils/pageLinks.js';
+import WorkshopLink from '../components/WorkshopLink.vue';
 import { currentWorkshopPackages } from '../content/workshopPackages.js';
 import { mergeWorkshopFaqs } from '../content/workshopFaqs.js';
 import FaqPreviewSection from '../components/FaqPreviewSection.vue';
@@ -454,6 +460,8 @@ onBeforeUnmount(() => {
 .hero-photo { object-position: center 46%; }
 .hero-shade { background: linear-gradient(90deg, rgba(24,21,17,.88), rgba(24,21,17,.52) 58%, rgba(24,21,17,.18)); }
 .hero-heading { max-width: 18ch; font-size: clamp(2.3rem, 5.3vw, 5.3rem); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+.hero-design { color: var(--color-darkbrown); background: var(--color-lightbeige); font-weight: 600; }
+.hero-design:hover { background: var(--color-accent-light); }
 .hero-secondary { backdrop-filter: blur(8px); }
 .craft-link { position: relative; }
 .craft-link::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }

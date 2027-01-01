@@ -8,7 +8,7 @@
         <aside class="border border-(--color-border) bg-(--color-panel) p-7 sm:p-9">
           <p class="text-xs uppercase tracking-[.18em] text-(--color-mutedbrown)">{{ section('planning').eyebrow }}</p><h2 class="mt-4 font-display text-3xl leading-tight">{{ section('planning').heading }}</h2>
           <ol class="mt-7 space-y-6 text-(--color-mutedbrown)"><li v-for="step in planningSteps" :key="step.key"><strong class="block text-(--color-darkbrown)">{{ step.heading }}</strong><CmsRichText :blocks="step.body" class="mt-2 leading-relaxed"/></li></ol>
-          <RouterLink v-for="link in section('planning').links" :key="link.href" :to="link.href" class="mt-7 inline-block text-sm text-(--color-action) underline underline-offset-4">{{ link.label }}</RouterLink>
+          <WorkshopLink v-for="link in section('planning').links" :key="link.href" :to="link.href" class="mt-7 inline-block text-sm text-(--color-action) underline underline-offset-4"><template #studio>Design your ring in 3D ↗</template>{{ link.label }}</WorkshopLink>
           <div class="mt-8 border-t border-(--color-border) pt-6 text-sm leading-relaxed text-(--color-mutedbrown)"><CmsRichText :blocks="section('location').body"/><a :href="publicLinks.googleMapsUrl" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-(--color-action) underline underline-offset-4">{{ cmsBooking.locationLinkLabel }}</a></div>
         </aside>
         <section v-if="calendlyEmbedUrl" class="overflow-hidden border border-(--color-border) bg-white" aria-labelledby="calendar-heading">
@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import WorkshopLink from '../components/WorkshopLink.vue'
 import CmsRichText from '../components/CmsRichText.vue';
 import { useEditorialPage } from '../composables/useEditorialPage.js';
 const { page: editorialPage, section } = useEditorialPage('/bookexperience');

@@ -15,7 +15,7 @@
       </RouterLink>
 
       <nav class="hidden items-center gap-6 text-xs tracking-[0.1em] uppercase xl:flex">
-        <RouterLink
+        <WorkshopLink
           v-for="link in primaryLinks"
           :key="link.to"
           :to="pageLink(link.to)"
@@ -23,7 +23,7 @@
           :aria-current="pageLink(route.path) === pageLink(link.to) ? 'page' : undefined"
         >
           {{ link.label }}
-        </RouterLink>
+        </WorkshopLink>
         <RouterLink :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'" class="booking-link">
           <Button
             as="span" size="sm"
@@ -66,7 +66,7 @@
         class="max-h-[calc(100svh-4.5rem)] overflow-y-auto border-t border-[#2A1E17]/10 bg-(--color-lightbeige)/98 text-[#2A1E17] xl:hidden"
       >
         <nav class="mx-auto flex w-11/12 flex-col py-5 text-sm tracking-[0.12em] uppercase sm:w-10/12">
-          <RouterLink
+          <WorkshopLink
             v-for="link in primaryLinks"
             :key="`mobile-${link.to}`"
             :to="pageLink(link.to)"
@@ -74,9 +74,9 @@
             @click="isMobileOpen = false"
           >
             {{ link.label }}
-          </RouterLink>
+          </WorkshopLink>
           <div class="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-xs text-[#6F5644]">
-            <RouterLink v-for="link in studioLinks" :key="link.to" :to="pageLink(link.to)" @click="isMobileOpen = false">{{ link.label }}</RouterLink>
+            <WorkshopLink v-for="link in studioLinks" :key="link.to" :to="pageLink(link.to)" @click="isMobileOpen = false">{{ link.label }}</WorkshopLink>
           </div>
           <RouterLink
             :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'"
@@ -100,7 +100,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { pageLink } from '../utils/pageLinks.js'
+import { isStudioLink, pageLink } from '../utils/pageLinks.js'
+import WorkshopLink from './WorkshopLink.vue'
 import Button from './Button.vue'
 import { fetchNavbarContentFromSanity, initialContent } from '../utils/sanity'
 
@@ -111,7 +112,12 @@ const hasScrolled = ref(false)
 const logoSrc = ref('/the-ring-experience-logo.svg')
 
 const primaryLinks = computed(() => cmsNavbar.value.primaryLinks ?? [])
-const studioLinks = computed(() => cmsNavbar.value.studioLinks ?? [])
+const studioLinks = computed(() => {
+  const links = cmsNavbar.value.studioLinks ?? []
+  return primaryLinks.value.some(link => isStudioLink(link.to))
+    ? links.filter(link => !isStudioLink(link.to))
+    : links
+})
 
 const isSolid = computed(() => route.path !== '/' || hasScrolled.value || isMobileOpen.value)
 

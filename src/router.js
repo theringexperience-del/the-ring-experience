@@ -1,11 +1,10 @@
-import { createRouter, createWebHistory, createMemoryHistory } from 'vue-router'
+import { createRouter, createWebHistory, createMemoryHistory, START_LOCATION } from 'vue-router'
+import { DESIGN_STUDIO_URL, isStudioLink } from './utils/pageLinks.js'
 
 const Homepage = () => import('./pages/Homepage.vue')
 const AboutUs = () => import('./pages/AboutUs.vue')
 const OurOffers = () => import('./pages/OurOffers.vue')
-const DesignYourRing = () => import('./pages/DesignYourRing.vue')
 const CustomJewellery = () => import('./pages/CustomJewellery.vue')
-const RingSketchPrompt = () => import('./pages/RingSketchPrompt.vue')
 const Gemstones = () => import('./pages/Gemstones.vue')
 const Gallery = () => import('./pages/Gallery.vue')
 const Furnace = () => import('./pages/Furnace.vue')
@@ -93,17 +92,7 @@ const routes = [
     name: 'journalArticle',
     component: JournalArticle,
   },
-  {
-    path: '/design-your-ring',
-    component: DesignYourRing,
-    meta: {
-      seo: {
-        title: 'Design Your Ring | The Ring Experience Sri Lanka',
-        description:
-          'Plan a custom ring with our Negombo workshop. Choose metal, finish, gemstone ideas and personal details, then send your design notes to an artisan.',
-      },
-    },
-  },
+
   {
     path: '/custom-jewellery-sri-lanka',
     component: CustomJewellery,
@@ -112,11 +101,7 @@ const routes = [
       description: 'Explore custom wedding and engagement rings in Negombo, Sri Lanka. Ask about gold, silver, Ceylon sapphires, design options and making timelines.'
     } },
   },
-  {
-    path: '/ring-sketch-prompt',
-    component: RingSketchPrompt,
-    meta: { seo: { title: 'AI Ring Sketch Prompt Tool | The Ring Experience', description: 'Create an optional AI image prompt to explore ring concepts before discussing a design with an artisan.' } },
-  },
+
   {
     path: '/aboutus',
     component: AboutUs,
@@ -216,6 +201,15 @@ const router = createRouter({
     if (to.hash) return { el: to.hash, top: 96 }
     return { top: 0 }
   },
+})
+
+// Cloudflare handles saved URLs. Cover client navigation from older CMS
+// links and local previews without forwarding a guest's query or fragment.
+router.beforeEach((to, from) => {
+  if (typeof window === 'undefined' || !isStudioLink(to.path)) return
+  if (from === START_LOCATION) window.location.replace(DESIGN_STUDIO_URL)
+  else window.location.assign(DESIGN_STUDIO_URL)
+  return false
 })
 
 export default router

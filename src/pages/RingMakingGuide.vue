@@ -31,7 +31,7 @@
             </div>
           </div>
           <div class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-(--color-action)">
-            <RouterLink to="/design-your-ring/" class="underline underline-offset-4">Sketch your ring before your visit</RouterLink>
+            <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">Design your ring in 3D before your visit</a>
             <RouterLink to="/gallery/" class="underline underline-offset-4">See rings made in the studio</RouterLink>
             <RouterLink to="/faq/" class="underline underline-offset-4">More workshop FAQs</RouterLink>
           </div>
@@ -45,7 +45,7 @@
 <script setup>
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
-import { pageLink } from '../utils/pageLinks.js';
+import { DESIGN_STUDIO_URL, pageLink } from '../utils/pageLinks.js';
 import CmsRichText from '../components/CmsRichText.vue';
 import { useEditorialPage } from '../composables/useEditorialPage.js';
 const { page, section } = useEditorialPage('/ring-making-guide');

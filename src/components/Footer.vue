@@ -22,7 +22,7 @@
         </div>
 
         <nav aria-label="Explore the studio" class="flex flex-wrap gap-x-7 gap-y-4 border-t border-white/15 pt-6 text-sm text-(--color-accent-light)">
-          <RouterLink v-for="link in studioLinks" :key="link.to" :to="link.to">{{ link.label }}</RouterLink>
+          <WorkshopLink v-for="link in studioLinks" :key="link.to" :to="link.to">{{ link.label }}</WorkshopLink>
         </nav>
         <nav aria-label="Negombo travel guides" class="flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-sm text-[#E6DDD1]">
           <RouterLink to="/things-to-do-in-negombo/">Things to do in Negombo</RouterLink>
@@ -37,6 +37,7 @@
 </template>
 
 <script setup>
+import WorkshopLink from './WorkshopLink.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { pageLink } from '../utils/pageLinks.js'
