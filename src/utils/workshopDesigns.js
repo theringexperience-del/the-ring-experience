@@ -3,7 +3,7 @@
 export function workshopSelection(query, packages, catalog) {
   const design = catalog.find(item => item.id === query.design)
   const pkg = packages.find(item => design && item.key === design.package)
-    || packages.find(item => item.name === query.package || item.key === query.tier)
+    || packages.find(item => item.name === query.package || workshopName(item) === query.package || item.key === query.tier)
   return {
     pkg,
     design: design && pkg?.key === design.package ? design : null,

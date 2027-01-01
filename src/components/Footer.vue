@@ -1,42 +1,34 @@
 <template>
-  <footer class="relative mt-0 overflow-hidden bg-[#171210] text-(--color-lightbeige)">
-    <div class="pointer-events-none absolute inset-0 opacity-40">
-      <div
-        class="absolute -top-20 -left-12 h-52 w-52 rounded-full"
-        style="background: color-mix(in srgb, var(--color-noisette) 35%, transparent); filter: blur(36px);"
-      ></div>
-      <div
-        class="absolute -right-14 bottom-0 h-56 w-56 rounded-full"
-        style="background: color-mix(in srgb, var(--color-lightbeige) 24%, transparent); filter: blur(36px);"
-      ></div>
-    </div>
-
-    <div class="relative mx-auto w-11/12 py-16 sm:w-10/12 sm:py-16">
-      <div class="flex flex-col gap-10 sm:gap-10">
-        <div class="max-w-2xl">
-          <p class="text-xs tracking-[0.2em] uppercase text-[#CFC7BB]">{{ footerData.subtitle }}</p>
-          <h2 class="mt-4 font-display text-4xl leading-tight sm:text-5xl">{{ footerData.title }}</h2>
-          <p class="mt-5 max-w-xl text-sm text-[#E6DDD1]/85 sm:text-base">
-            {{ footerData.text }}
-          </p>
+  <footer>
+    <div class="atelier-wrap">
+      <div class="footer-main">
+        <div class="footer-about">
+          <p class="studio-label">{{ footerData.subtitle }}</p>
+          <h2>{{ footerData.title }}</h2>
+          <p class="studio-text">{{ footerData.text }}</p>
+          <MobileContactCta />
         </div>
-
-        <nav aria-label="Explore the studio" class="flex flex-wrap gap-x-7 gap-y-4 border-t border-white/15 pt-6 text-sm text-(--color-accent-light)">
+        <nav aria-label="Explore the studio">
+          <p class="studio-label">The studio</p>
           <WorkshopLink v-for="link in studioLinks" :key="link.to" :to="link.to">{{ link.label }}</WorkshopLink>
         </nav>
-        <nav aria-label="Negombo travel guides" class="flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-sm text-[#E6DDD1]">
+        <nav aria-label="Negombo travel guides">
+          <p class="studio-label">Plan a visit</p>
+          <RouterLink to="/bookexperience/">Check workshop times</RouterLink>
+          <RouterLink to="/bookexperience/?mode=enquiry">Send an enquiry</RouterLink>
           <RouterLink to="/things-to-do-in-negombo/">Things to do in Negombo</RouterLink>
           <RouterLink to="/things-to-do-near-colombo-airport/">Near Colombo Airport</RouterLink>
           <RouterLink to="/things-to-do-in-negombo-for-couples/">Negombo for couples</RouterLink>
           <RouterLink to="/ring-making-guide/">How to make a ring</RouterLink>
         </nav>
-        <Credits :footer-data="footerData" />
       </div>
+      <Credits :footer-data="footerData" />
     </div>
   </footer>
 </template>
 
 <script setup>
+import MobileContactCta from './MobileContactCta.vue'
 import WorkshopLink from './WorkshopLink.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -71,3 +63,19 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+footer { background:#2f231d; color:#f8f3e9; padding:clamp(2.4rem,5vw,5rem) 0 max(2rem,env(safe-area-inset-bottom)); }
+.footer-main { display:grid; grid-template-columns:minmax(0,1.8fr) 1fr 1fr; gap:clamp(2rem,6vw,6rem); margin-bottom:2rem; }
+.studio-label { text-transform:uppercase; letter-spacing:.2em; font:600 11px/1.5 var(--atelier-sans); color:#e5c8a7; margin-bottom:1.15rem; }
+h2 { font:400 clamp(1.95rem,3vw,2.8rem)/1.1 var(--atelier-serif); letter-spacing:-.035em; }
+.studio-text { color:#e6dbcf; font-size:.93rem; line-height:1.65; margin-top:1rem; max-width:41ch; }
+nav a { display:flex; width:fit-content; align-items:center; font-size:.9rem; min-height:36px; line-height:1.3; padding-block:5px; }
+@media(max-width:850px) {
+  .footer-main { grid-template-columns:1fr 1fr; gap:1.2rem; }
+  .footer-about { grid-column:1/-1; }
+  .studio-text { max-width:56ch; }
+  .studio-label { margin-bottom:.7rem; font-size:10px; }
+  nav a { font-size:.84rem; min-height:44px; }
+}
+</style>

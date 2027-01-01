@@ -1,33 +1,54 @@
 <template>
     <div ref="homepageRoot" class="relative isolate w-full overflow-hidden">
         <section id="hero" class="home-hero">
-            <img :key="heroPhoto.image" :src="toWebImage(heroPhoto.image)" :alt="heroPhoto.alt" @error="useClientImage($event, heroPhoto.fallback)"
-                width="934" height="1685" fetchpriority="high" decoding="async" class="hero-photo" :style="{objectPosition: heroPhoto.position}">
-            <div class="hero-shade"></div>
-            <div class="hero-copy atelier-wrap">
-                <p class="hero-label">{{ heroContent.eyebrow }}</p>
+            <div class="hero-copy">
+                <p class="hero-label atelier-label">{{ heroLabel }}</p>
                 <h1 class="hero-heading">Make Your Own Ring in Negombo, Sri Lanka</h1>
-                <p class="hero-description">{{ heroContent.subheadline }}</p>
+                <p class="hero-description">{{ heroDescription }}</p>
                 <div class="hero-actions">
-                    <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer" class="ui-button hero-design">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+                    <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer" class="ui-button ui-button-solid">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round">
                             <path d="m7.5 5 2-2.5h5L16.5 5 12 9.5zM7.5 5h9"/>
                             <circle cx="12" cy="14.5" r="7"/>
                         </svg>
                         Design Ring
                     </a>
-                    <RouterLink to="/ouroffers/" class="ui-button ui-button-light hero-secondary">Explore Packages</RouterLink>
+                    <RouterLink to="/ouroffers/" class="ui-button ui-button-outline">Explore Packages</RouterLink>
+                </div>
+                <div class="session-link">
+                    <p v-if="fromPrice">From <strong>{{ fromPrice }}</strong> per person</p>
+                    <RouterLink to="/bookexperience/" aria-label="See times for a workshop">
+                        See times
+                        <svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+                    </RouterLink>
                 </div>
             </div>
-            <div class="hero-base atelier-wrap">
-                <a href="#theExperience">{{ heroContent.scrollLabel }} <span aria-hidden="true">↓</span></a>
-                <div class="hero-selector" role="group" aria-label="Workshop photography">
-                    <span aria-hidden="true">0{{ photo + 1 }} / 0{{ heroPhotos.length }}</span>
-                    <button v-for="(shot, idx) in heroPhotos" :key="idx" type="button" :aria-pressed="photo === idx"
-                        :aria-label="'Show ' + shot.alt" @click="photo = idx"></button>
+            <div class="hero-gallery" role="group" aria-label="Workshop photography"
+                @touchstart.passive="beginPhotoSwipe" @touchend.passive="endPhotoSwipe" @touchcancel="swipe = null"
+                @keydown.left.prevent="changePhoto(-1)" @keydown.right.prevent="changePhoto(1)">
+                <img :key="heroPhoto.image" :src="toWebImage(heroPhoto.image)" :alt="heroPhoto.alt"
+                    @error="useClientImage($event, heroPhoto.fallback)" width="934" height="1685"
+                    fetchpriority="high" decoding="async" class="hero-photo" :style="{objectPosition: heroPhoto.position}">
+                <div class="hero-selector">
+                    <span aria-live="polite" aria-atomic="true">
+                        <span class="sr-only">{{ photo + 1 }} of {{ heroPhotos.length }}. {{ heroPhoto.alt }}</span>
+                        <span class="photo-index" aria-hidden="true">0{{ photo + 1 }}</span>
+                        <span class="photo-track" aria-hidden="true">
+                            <i v-for="(_,idx) in heroPhotos" :key="idx" :class="{ active:idx === photo }"></i>
+                        </span>
+                        <span class="photo-index" aria-hidden="true">0{{ heroPhotos.length }}</span>
+                    </span>
+                    <button v-for="step in [-1,1]" :key="step" type="button"
+                        :aria-label="step === 1 ? 'Next workshop photo' : 'Previous workshop photo'"
+                        @click="changePhoto(step)">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+                            <path :d="step === 1 ? 'M3 10h14m-6-6 6 6-6 6' : 'M17 10H3m6-6-6 6 6 6'"/>
+                        </svg>
+                    </button>
                 </div>
             </div>
         </section>
+
         <section v-if="packagesPreviewContent.enabled !== false" id="packages" class="atelier-wrap workshop-preview">
             <div class="preview-head">
                 <div>
@@ -37,41 +58,51 @@
                 <RouterLink to="/ouroffers/#compare" class="atelier-text-link">Compare packages →</RouterLink>
             </div>
             <div class="preview-grid">
-                <RouterLink v-for="pkg in homepagePackages" :key="pkg.key || pkg.name"
-                    :to="{ path:'/ouroffers/', query:{tier:pkg.key} }" class="workshop-card">
-                    <img v-if="pkg.designs.length" :src="pkg.designs[0].image" :alt="pkg.designs[0].name + ' ring, 3D preview'" width="600" height="450" loading="lazy" decoding="async">
-                    <div>
+                <article v-for="pkg in homepagePackages" :key="pkg.key || pkg.name" class="workshop-card">
+                    <RouterLink v-if="pkg.designs.length" class="preview-image" :to="{path:'/ouroffers/',query:{tier:pkg.key}}"
+                        :aria-label="'Explore ' + pkg.name + ' designs'">
+                        <img :src="pkg.designs[0].image" :alt="pkg.designs[0].name + ' ring, 3D preview'" width="600" height="450" loading="lazy" decoding="async">
+                    </RouterLink>
+                    <div class="preview-detail">
                         <h3>{{ pkg.name }}</h3>
-                        <p>{{ pricePerPerson(pkg) ? formatLkr(pricePerPerson(pkg)) + ' per person' : pkg.tag }}</p>
-                        <p class="workshop-duration">{{ duration(pkg) }}</p>
+                        <p class="preview-price">{{ pricePerPerson(pkg) ? formatLkr(pricePerPerson(pkg)) + ' per person' : pkg.tag }}</p>
+                        <p>{{ duration(pkg) }}</p>
                         <p class="preview-description">{{ pkg.summary || pkg.fullDescription }}</p>
-                        <span class="preview-link">{{ pkg.designs.length ? 'Explore ' + pkg.designs.length + ' designs' : 'Explore package' }} →</span>
+                        <div class="preview-links">
+                            <RouterLink :to="bookingLink(pkg)" class="preview-book" :aria-label="'Check times for ' + pkg.name">Check times</RouterLink>
+                            <RouterLink :to="{path:'/ouroffers/', query:{tier:pkg.key}}" :aria-label="'View ' + pkg.name + ' details'">
+                                {{ pkg.designs.length ? pkg.designs.length + ' designs' : 'Details' }} →
+                            </RouterLink>
+                        </div>
                     </div>
-                </RouterLink>
+                </article>
             </div>
             <div class="preview-foot">
                 <p>{{ packagesPreviewContent.description }}</p>
-                <RouterLink :to="pageLink(packagesPreviewContent.ctaLink)" class="ui-button ui-button-solid min-h-12 px-6">{{ packagesPreviewContent.ctaLabel }}</RouterLink>
+                <div>
+                    <RouterLink :to="pageLink(packagesPreviewContent.ctaLink)" class="ui-button ui-button-solid px-5">{{ packagesPreviewContent.ctaLabel }}</RouterLink>
+                    <RouterLink to="/bookexperience/?mode=enquiry" class="atelier-text-link">Send an enquiry →</RouterLink>
+                </div>
             </div>
         </section>
 
         <section id="aMoment" class="w-full bg-(--color-panel) py-12 sm:py-20">
             <div class="mx-auto grid w-11/12 items-center gap-8 sm:w-10/12 lg:grid-cols-2 lg:gap-16">
-                <figure class="relative overflow-hidden"><img @error="useClientImage($event, fallbackHomepage.hero.image)" :src="toWebImage(heroContent.image)" :alt="heroContent.imageAlt" width="934" height="1685" loading="lazy" decoding="async" class="moment-photo w-full object-cover"><figcaption class="absolute bottom-4 left-4 bg-(--color-lightbeige)/95 px-4 py-3 font-display text-lg italic text-(--color-mutedbrown) sm:bottom-7 sm:left-7">{{ cmsHomepageContent.aMoment?.caption }}</figcaption></figure>
+                <figure class="relative overflow-hidden rounded-2xl"><img @error="useClientImage($event, fallbackHomepage.hero.image)" :src="toWebImage(heroContent.image)" :alt="heroContent.imageAlt" width="934" height="1685" loading="lazy" decoding="async" class="moment-photo w-full object-cover"><figcaption class="absolute bottom-4 left-4 bg-(--color-lightbeige)/95 px-4 py-3 font-display text-lg italic text-(--color-mutedbrown) sm:bottom-7 sm:left-7">{{ cmsHomepageContent.aMoment?.caption }}</figcaption></figure>
                 <div class="max-w-lg"><p class="text-xs uppercase tracking-[.2em] text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.eyebrow }}</p><h2 class="mt-4 font-display whitespace-pre-line text-4xl leading-tight text-(--color-darkbrown) sm:text-6xl">{{ cmsHomepageContent.aMoment?.title }}</h2><p class="mt-5 max-w-sm text-base leading-relaxed text-(--color-mutedbrown)">{{ cmsHomepageContent.aMoment?.paragraphOne }}</p><div class="mt-7 flex flex-wrap gap-x-7 gap-y-2"><WorkshopLink v-for="link in cmsHomepageContent.aMoment?.links" :key="link.href" :to="pageLink(link.href)" class="craft-link inline-flex min-h-11 items-center gap-6 border-b border-[#9D7A4B] text-sm text-(--color-action)">{{ link.label }} <span aria-hidden="true">→</span></WorkshopLink></div></div>
             </div>
         </section>
 
         <section id="theExperience" data-reveal class="w-full py-14 sm:py-20">
             <div class="atelier-wrap">
-                <div class="mx-auto mb-10 max-w-3xl text-center sm:mb-12">
+                <div class="mx-auto mb-7 max-w-3xl text-center sm:mb-12">
                     <p class="text-xs tracking-[0.2em] text-(--color-mutedbrown) uppercase">{{ theExperienceContent.eyebrow }}</p>
                     <h2 class="mt-3 font-display text-4xl leading-tight text-(--color-brown) sm:text-5xl">
                         {{ theExperienceContent.title }}
                     </h2>
                     <p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-(--color-mutedbrown)">{{ cmsHomepageContent.theExperience?.description }}</p>
                 </div>
-                <div ref="experienceGrid" class="grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-3 xl:gap-9">
+                <div ref="experienceGrid" class="experience-sequence grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-3 xl:gap-9">
                     <Card v-for="(card,index) in experienceCards" :fallback-image="fallbackCardImage(card,index)" :key="card.key"
                         class="experience-card mx-auto w-full max-w-md md:max-w-none" :title="card.title" :line-one="card.lineOne || ''"
                         :line-two="card.lineTwo || ''" :image="card.image" :image-alt="card.imageAlt" />
@@ -184,7 +215,7 @@ const visitSteps = computed(() => editorialPage.value?.sections?.filter(item => 
 import { initialContent } from '../utils/sanity.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import catalog from '../content/studio-catalog.json';
-import { duration } from '../utils/workshopDesigns.js';
+import { duration, bookingLink } from '../utils/workshopDesigns.js';
 import Card from '../components/Card.vue';
 import PageCtaSection from '../components/PageCtaSection.vue';
 import PreferredResourcesSection from '../components/PreferredResourcesSection.vue';
@@ -210,7 +241,7 @@ const cmsPageCtaContent = ref(initialContent('PAGE_CTA_QUERY') ?? {});
 const closingInvitation = computed(() => ({
     eyebrow: 'Your time at the workbench',
     heading: 'What will you make yours?',
-    description: 'Send us your preferred date and ring ideas. We’ll help you choose a suitable workshop and confirm availability.',
+    description: 'Choose a date and an available time. Our team will confirm your session and help you plan your ring.',
     buttonLabel: 'Plan Your Visit',
     buttonLink: '/bookexperience',
     ...cmsPageCtaContent.value?.home,
@@ -223,9 +254,30 @@ const googleReviews = ref([]);
 const reviewSlideIndex = ref(0);
 
 const heroContent = computed(() => cmsHomepageContent.value?.hero ?? {});
+// Keep fresh editorial text from Sanity. Shorten the original copy where
+// the place name is already in the headline.
+const heroLabel = computed(() => heroContent.value.eyebrow === fallbackHomepage.hero.eyebrow
+    ? 'Private jewellery workshops' : heroContent.value.eyebrow);
+const heroDescription = computed(() => heroContent.value.subheadline === fallbackHomepage.hero.subheadline
+    ? 'Shape, solder and polish your ring with a local jeweller. No experience needed. Wear it home the same day.'
+    : heroContent.value.subheadline);
 const photo = ref(0);
+function changePhoto(delta) {
+    photo.value = (photo.value + delta + heroPhotos.value.length) % heroPhotos.value.length;
+}
+let swipe = null;
+function beginPhotoSwipe(event) {
+    swipe = event.touches.length === 1 ? event.touches[0] : null;
+}
+function endPhotoSwipe(event) {
+    if (!swipe) return;
+    const dx = event.changedTouches[0].clientX - swipe.clientX;
+    const dy = event.changedTouches[0].clientY - swipe.clientY;
+    swipe = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy)) changePhoto(dx < 0 ? 1 : -1);
+}
 const heroPhotos = computed(() => [
-    { image:cmsHomepageContent.value.aMoment?.image, alt:cmsHomepageContent.value.aMoment?.imageAlt, fallback:fallbackHomepage.aMoment.image, position:'50% 54%' },
+    { image:cmsHomepageContent.value.aMoment?.image, alt:cmsHomepageContent.value.aMoment?.imageAlt, fallback:fallbackHomepage.aMoment.image, position:'50% 43%' },
     { image:heroContent.value.image, alt:heroContent.value.imageAlt, fallback:fallbackHomepage.hero.image, position:'50% 49%' },
     { image:'/uploads/guests-take-rings-home.webp', alt:'Two workshop guests showing their handmade rings', fallback:fallbackHomepage.hero.image, position:'50% 42%' },
 ]);
@@ -237,15 +289,22 @@ const theExperienceContent = computed(() => ({
 const experienceCards = computed(() => cmsHomepageContent.value?.experienceCards ?? []);
 const packagesPreviewContent = computed(() => ({
     enabled: cmsHomepageContent.value?.packagesPreview?.enabled ?? true,
-    eyebrow: cmsHomepageContent.value?.packagesPreview?.eyebrow || 'Find your workshop',
+    eyebrow: cmsHomepageContent.value?.packagesPreview?.eyebrow === fallbackHomepage.packagesPreview.eyebrow
+        ? 'Workshop packages' : cmsHomepageContent.value?.packagesPreview?.eyebrow || 'Find your workshop',
     heading: cmsHomepageContent.value?.packagesPreview?.heading || 'Made for your moment.',
-    description: cmsHomepageContent.value?.packagesPreview?.description ?? '',
+    description: cmsHomepageContent.value?.packagesPreview?.description === fallbackHomepage.packagesPreview.description
+        ? 'Unsure which workshop fits your idea? Send a question or check times with “Help me choose”.'
+        : cmsHomepageContent.value?.packagesPreview?.description ?? '',
     ctaLabel: cmsHomepageContent.value?.packagesPreview?.ctaLabel ?? 'Discover all offers',
     ctaLink: cmsHomepageContent.value?.packagesPreview?.ctaLink ?? '/ouroffers'
 }));
 const homepagePackages = computed(() => (
     currentWorkshopPackages(cmsOffersContent.value?.packages).map(pkg => ({ ...pkg, designs:catalog.filter(item => item.package === pkg.key) }))
 ));
+const fromPrice = computed(() => {
+    const prices = homepagePackages.value.map(pricePerPerson);
+    return prices.length && prices.every(Boolean) ? formatLkr(Math.min(...prices)) : '';
+});
 const faqHomepagePreviewContent = computed(() => ({
     enabled: cmsFaqContent.value?.homepageSection?.enabled ?? true,
     eyebrow: cmsFaqContent.value?.homepageSection?.eyebrow?.trim().toLowerCase() === 'preferred resources'
@@ -453,78 +512,141 @@ onBeforeUnmount(() => {
 .moment-photo { aspect-ratio: 4 / 5; max-height: 37rem; object-position: center 55%; }
 .craft-atmosphere { height: clamp(360px, 50vw, 580px); }
 .craft-atmosphere img { object-position: center 53%; filter: saturate(.7) contrast(1.03); }
-.home-hero { min-height:clamp(610px,85svh,840px); position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:center; background:#211912; color:var(--color-lightbeige); padding:8rem 0 7rem; }
-.hero-photo,.hero-shade { position:absolute; inset:0 0 0 auto; height:100%; width:64%; z-index:-2; object-fit:cover; }
-.hero-photo { animation:showPhoto .45s ease-out; }
-@keyframes showPhoto { from {opacity:.72} to {opacity:1} }
-.hero-shade { width:100%; z-index:-1; background:linear-gradient(90deg,#211912 36%,#211912c4 43%,#21191216 70%),linear-gradient(#100b06bb,transparent 21%,transparent 72%,#150f0ae0); }
-.hero-label { max-width:40rem; color:#ebce9e; font-size:clamp(.62rem,1.15vw,.75rem); font-weight:500; text-transform:uppercase; letter-spacing:.18em; line-height:1.55; }
-.hero-heading { font:400 clamp(3.3rem,5.25vw,5.9rem)/1.07 var(--atelier-serif); max-width:14.5ch; letter-spacing:-.042em; margin:.95rem 0 1.2rem; text-wrap:balance; }
-.hero-description { max-width:min(44vw,29rem); font-size:clamp(1rem,1.23vw,1.13rem); line-height:1.6; color:#f2e6d6; }
+.home-hero {
+  width:min(92%,82.5rem); margin:calc(var(--mast-height) + clamp(1rem,2.3vh,1.9rem)) auto 0;
+  display:grid; grid-template-columns:1fr 1.03fr; overflow:hidden; border-radius:22px;
+  background:linear-gradient(105deg,#f4ede1,#ede1cd);
+}
+.hero-copy {
+  padding:clamp(2rem,min(5.2vw,6.8svh),5rem) clamp(1.65rem,3.75vw,4rem);
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+}
+.hero-label { display:flex; align-items:center; gap:12px; }
+.hero-label::before { content:""; flex:none; width:30px; height:1px; background:#a68060; }
+.hero-heading {
+  font:400 clamp(2.7rem,min(5.05vw,8.8svh),4.9rem)/1.02 var(--atelier-serif);
+  letter-spacing:-.047em; margin:1.3rem 0 1.15rem; max-width:15ch;
+}
+.hero-description { max-width:38ch; font-size:clamp(.96rem,1.23vw,1.12rem); line-height:1.55; color:#645549; }
 .hero-actions { display:flex; gap:.7rem; margin-top:1.8rem; }
-.hero-actions a { min-height:50px; gap:.55rem; padding:.75rem clamp(1.2rem,2.2vw,2.3rem); font-size:.8rem; letter-spacing:.085em; font-weight:500; }
-.hero-design { color:var(--color-darkbrown); background:var(--color-lightbeige); }
-.hero-design:hover { background:#ecd0a1; }
-.hero-secondary { backdrop-filter:blur(8px); }
-.hero-base { position:absolute; bottom:1.65rem; inset-inline:0; display:flex; justify-content:space-between; align-items:center; }
-.hero-base a,.hero-selector { display:flex; min-height:44px; align-items:center; font-size:.7rem; text-transform:uppercase; letter-spacing:.15em; }
-.hero-base a span { font-size:1rem; margin-left:.5rem; }
-.hero-selector span { margin-right:.8rem; font-variant-numeric:tabular-nums; }
-.hero-selector button { height:44px; width:44px; cursor:pointer; padding:0 .18rem; }
-.hero-selector button:before { content:''; display:block; height:2px; background:#fffa; }
-.hero-selector button[aria-pressed=true]:before { background:#efd09d; height:4px; }
-.workshop-preview { padding-block:clamp(2.75rem,6.5vw,6.8rem); }
+.hero-actions a { min-height:51px; gap:.6rem; padding:.75rem clamp(1rem,1.75vw,1.8rem); }
+.session-link { display:flex; width:100%; flex-wrap:wrap; align-items:center; gap:0 16px; margin:1rem 0 -.5rem; font-size:.87rem; color:#645549; }
+.session-link strong { color:var(--color-darkbrown); font-weight:600; }
+.session-link a { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--color-action); font-weight:600; }
+.session-link a svg { transition:transform .22s ease; }
+.session-link a:hover svg { transform:translateX(4px); }
+.hero-gallery { touch-action:pan-y pinch-zoom; position:relative; overflow:hidden; color:white; background:#66503f; }
+.hero-photo { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; animation:showPhoto .36s ease-out; }
+@keyframes showPhoto { from {opacity:.7} to {opacity:1} }
+.hero-selector { display:flex; position:absolute; inset:auto 0 0; gap:10px; align-items:center; padding:4.4rem 1.6rem 1.45rem; background:linear-gradient(#24170700,#1b130b99); }
+.hero-selector > span { display:flex; flex:1; align-items:center; gap:10px; font-size:.72rem; font-variant-numeric:tabular-nums; line-height:1; letter-spacing:.08em; font-weight:600; }
+.photo-track { display:flex; width:70px; }
+.photo-track i { flex:1; height:2px; background:#ffffff50; }
+.photo-track .active { background:#fff; }
+.hero-selector button { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:#2c1d1444; backdrop-filter:blur(8px); border:1px solid #ffffffb3; cursor:pointer; }
+.hero-selector button:is(:hover,:focus-visible) { background:var(--color-lightbeige); color:var(--color-darkbrown); }
+.workshop-preview { padding-block:clamp(3rem,5vw,5.25rem); }
 .preview-head,.preview-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
 .preview-head a,.preview-foot a { flex-shrink:0; }
+.preview-head a { align-self:flex-end; }
 .preview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1.3rem,2.4vw,2.5rem); margin-block:2.1rem; }
-.workshop-card { display:flex; flex-direction:column; }
-.workshop-card img { width:100%; aspect-ratio:4/3; object-fit:cover; transition:filter .2s; }
-.workshop-card:hover img { filter:brightness(1.035); }
-.workshop-card > div { display:flex; flex-direction:column; flex:1; color:var(--color-mutedbrown); font-size:.95rem; }
-.workshop-card h3 { color:var(--color-darkbrown); font:400 clamp(1.55rem,2.1vw,2.1rem)/1.18 var(--atelier-serif); margin:1.15rem 0 .6rem; }
-.workshop-duration { font-size:.85rem; }
-.preview-description { margin:.7rem 0 1rem; }
-.preview-link { margin-top:auto; font-size:.86rem; color:var(--color-action); font-weight:500; }
-.workshop-card:hover .preview-link { text-decoration:underline; text-underline-offset:.25rem; }
-.preview-foot { padding-top:1.5rem; border-top:1px solid var(--color-border); }
-.preview-foot p { max-width:43rem; font-size:.96rem; color:var(--color-mutedbrown); }
-@media(max-width:849px) {
-  .home-hero { min-height:clamp(600px,88svh,790px); padding:10rem 0 5.2rem; justify-content:flex-end; }
-  .hero-photo { width:100%; }
-  .hero-shade { background:linear-gradient(#160f08b8,transparent 27%,#150f0b85 41%,#170f0ad9 62%,#1c130ef5 94%); }
-  .hero-heading { max-width:17ch; font-size:clamp(2.25rem,9.8vw,4rem); margin:.62rem 0 .86rem; }
-  .hero-label { max-width:22rem; font-size:.61rem; letter-spacing:.15em; }
-  .hero-description { max-width:32rem; font-size:.95rem; line-height:1.5; }
-  .hero-actions { margin-top:1.3rem; gap:.5rem; }
-  .hero-actions a { flex:1 1 auto; padding:.65rem .4rem; min-height:48px; gap:.25rem; font-size:clamp(.655rem,2.85vw,.82rem); letter-spacing:.055em; }
-  .hero-base { bottom:1rem; }
-  .hero-base a,.hero-selector { font-size:.61rem; letter-spacing:.06em; }
-  .hero-base a span { margin-left:.25rem; }
-  .hero-selector span { display:none; }
-  .preview-head,.preview-foot { display:block; }
-  .preview-grid { margin:0 0 1rem; grid-template-columns:1fr; gap:0; }
-  .workshop-card { flex-direction:row; align-items:center; gap:1rem; padding:1rem 0; border-top:1px solid var(--color-border); }
-  .workshop-card img { width:38%; max-width:12rem; }
-  .workshop-card h3 { font-size:clamp(1.23rem,5.4vw,1.7rem); margin:0 0 .3rem; }
-  .workshop-card > div,.workshop-duration,.preview-link { font-size:.82rem; }
-  .preview-link { margin-top:.35rem; }
-  .preview-description { display:none; }
-  .preview-foot a { width:100%; margin-top:1rem; }
-  .preview-foot p { font-size:.9rem; }
+.workshop-card,.preview-detail { display:flex; flex-direction:column; }
+.preview-image { display:block; border-radius:18px; overflow:hidden; }
+.preview-image img { width:100%; aspect-ratio:4/3; object-fit:cover; transition:transform .5s; }
+.preview-image:is(:hover,:focus-visible) img { transform:scale(1.045); }
+.preview-detail { flex:1; color:var(--color-mutedbrown); font-size:.92rem; }
+.workshop-card h3 { color:var(--color-darkbrown); font:400 clamp(1.5rem,2.1vw,2.1rem)/1.18 var(--atelier-serif); letter-spacing:-.03em; margin:1.2rem 0 .65rem; }
+.preview-price { font-weight:600; color:var(--color-brown); }
+.preview-description { margin:.7rem 0 1.1rem; }
+.preview-links { display:flex; align-items:center; gap:clamp(.7rem,1.4vw,1.4rem); margin-top:auto; }
+.preview-links a { display:inline-flex; align-items:center; min-height:44px; color:var(--color-action); font-size:.86rem; font-weight:600; }
+.preview-links .preview-book { justify-content:center; color:var(--color-brown); border:1px solid #aa917a; border-radius:11px; padding-inline:1rem; }
+.preview-links .preview-book:hover { background:var(--color-brown); border-color:var(--color-brown); color:white; }
+.preview-links a:not(.preview-book):hover { text-decoration:underline; text-underline-offset:.24rem; }
+.preview-foot { padding-top:1.6rem; border-top:1px solid var(--color-border); }
+.preview-foot > div { display:flex; align-items:center; gap:.65rem 1.25rem; }
+.preview-foot p { max-width:42rem; font-size:.95rem; color:var(--color-mutedbrown); }
+.moment-photo,.experience-card,.visit-panel,#reviews article { border-radius:18px; }
+#reviews article { border:1px solid var(--color-border); }
+#reviews button { cursor:pointer; }
+#reviews button:hover { background-color:var(--color-panel); }
+@media(max-width:1040px) {
+  .hero-actions a { min-height:48px; gap:.35rem; padding:.7rem .95rem; font-size:.84rem; }
+  .hero-actions { gap:.5rem; }
+  .preview-foot > div { flex-direction:column; gap:.2rem; }
 }
-@media(max-width:767px) {
-  .experience-sequence { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:1rem; padding-bottom:1rem; scrollbar-color:var(--color-border) transparent; scrollbar-width:thin; }
-  .experience-sequence :deep(.experience-card) { flex:0 0 85%; scroll-snap-align:start; }
-  .experience-sequence :deep(img) { aspect-ratio:1.14; }
+@media(max-width:849px) {
+  .home-hero { width:min(91%,40rem); grid-template-columns:100%; margin-top:calc(var(--mast-height) + .85rem); border-radius:18px; }
+  .hero-gallery { grid-row:1; height:clamp(12rem,31svh,19rem); }
+  .hero-selector { gap:7px; padding:2.4rem 1rem .8rem; }
+  .hero-selector button { width:44px; height:44px; }
+  .hero-selector > span { font-size:.68rem; gap:7px; }
+  .photo-track { width:54px; }
+  .hero-copy { padding:clamp(1.2rem,5.6vw,2.2rem) clamp(1rem,5vw,2.3rem) 1.1rem; }
+  .hero-heading { font-size:clamp(1.82rem,9.32vw,3.7rem); max-width:18ch; margin:.72rem 0; }
+  .hero-label { font-size:.625rem; letter-spacing:.16em; gap:8px; }
+  .hero-label::before { width:19px; }
+  .hero-description { font-size:.94rem; line-height:1.5; max-width:46ch; }
+  .hero-actions { width:100%; margin-top:1.15rem; }
+  .hero-actions a { flex:1; padding:.65rem .28rem; min-height:46px; gap:.32rem; font-size:clamp(.75rem,3.4vw,.93rem); }
+  .session-link { gap:0 10px; justify-content:space-between; margin-top:.35rem; font-size:clamp(.74rem,3.28vw,.9rem); }
+  .session-link a { gap:4px; }
+  .preview-head,.preview-foot { display:block; }
+  .preview-grid { margin:.35rem 0 0; grid-template-columns:1fr; gap:0; }
+  .workshop-card { flex-direction:row; align-items:center; gap:1rem; padding:1rem 0; border-top:1px solid var(--color-border); }
+  .preview-image { width:35%; max-width:12rem; border-radius:12px; }
+  .preview-image img { aspect-ratio:4/3; }
+  .workshop-card h3 { font-size:clamp(1.2rem,5.3vw,1.65rem); margin:0 0 .3rem; }
+  .preview-detail { font-size:.82rem; }
+  .preview-links { gap:.65rem; margin-bottom:-.5rem; }
+  .preview-links a { font-size:.8rem; }
+  .preview-links .preview-book { border:0; padding-inline:0; text-decoration:underline; text-underline-offset:.26rem; }
+  .preview-links .preview-book:hover { background:transparent; color:var(--color-action); }
+  .preview-description { display:none; }
+  .preview-foot > div { align-items:stretch; margin-top:1rem; }
+  .preview-foot .atelier-text-link { justify-content:center; }
+  .preview-foot p { font-size:.9rem; }
+  .preview-head .atelier-label { font-size:.65rem; }
   .moment-photo { max-height:22rem; }
   .craft-atmosphere { height:24rem; }
 }
-@media(max-height:660px) and (max-width:849px) {
-  .home-hero { padding:7.5rem 0 4rem; min-height:96svh; }
-  .hero-heading { font-size:clamp(1.9rem,9vw,2.45rem); }
-  .hero-description { font-size:.86rem; }
-  .hero-base { bottom:.35rem; }
-  :global(body:has([aria-label="Cookie consent"]) #hero) { padding-block:6rem 8.7rem; }
-  :global(body:has([aria-label="Cookie consent"]) .hero-description) { display:none; }
+@media(max-width:370px) {
+  .hero-actions a { font-size:.755rem; }
+  .hero-gallery { height:clamp(10.5rem,28svh,12rem); }
+  .hero-description { font-size:.88rem; }
+  .hero-copy { padding:1.15rem .9rem .9rem; }
+  .session-link { gap:0 6px; font-size:.72rem; }
+  .workshop-card { gap:.8rem; }
+  .preview-links { gap:8px; }
+  .preview-links a { font-size:.74rem; }
+}
+@media(max-width:767px) {
+  #theExperience { padding-block:2.5rem; }
+  #theExperience h2 { font-size:clamp(1.65rem,7.5vw,2.05rem); }
+  .experience-sequence { gap:.9rem; }
+  .experience-card { display:grid; grid-template-columns:36% 1fr; align-items:center; }
+  .experience-card :deep(> div:first-child) { height:100%; }
+  .experience-card :deep(img) { min-height:100%; object-fit:cover; }
+  .experience-card :deep(> div:last-child) { padding:1rem; }
+  .experience-card :deep(h3) { font-size:1.3rem; line-height:1.18; }
+  .experience-card :deep(p) { margin-top:.45rem; font-size:.87rem; line-height:1.42; }
+  #reviews,#followus,#resources,#planYourVisit { padding-block:2.6rem; }
+  .moment-photo { max-height:18rem; }
+  .craft-atmosphere { height:17rem; }
+}
+@media(max-width:480px) and (max-height:730px) {
+  .home-hero { margin-top:calc(var(--mast-height) + .65rem); }
+  .hero-gallery { height:clamp(9.3rem,26svh,11.5rem); }
+  .hero-copy { padding-block:1rem .7rem; }
+  .hero-heading { margin:.57rem 0; }
+  .hero-description { font-size:.85rem; line-height:1.4; }
+  .hero-actions { margin-top:.74rem; }
+  .hero-actions a { min-height:44px; }
+  .hero-selector { padding-bottom:.55rem; }
+}
+@media(max-width:420px) and (max-height:605px) {
+  .home-hero .hero-label { display:none; }
+  .hero-heading { margin-top:0; }
+  .hero-gallery { height:22svh; }
 }
 </style>

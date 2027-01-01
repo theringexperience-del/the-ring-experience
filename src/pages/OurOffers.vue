@@ -45,7 +45,7 @@
                         </tr>
                         <tr>
                             <td v-for="pkg in packagesContent" :key="pkg.key">
-                                <RouterLink :to="bookingLink(pkg, null, makers)" :aria-label="'Enquire about ' + pkg.name" class="atelier-text-link">Enquire →</RouterLink>
+                                <RouterLink :to="bookingLink(pkg, null, makers)" :aria-label="'Check times for ' + pkg.name" class="atelier-text-link">Times →</RouterLink>
                             </td>
                         </tr>
                     </tbody>
@@ -64,7 +64,7 @@
                             </ul>
                             <div class="mt-5 flex flex-wrap gap-3">
                                 <RouterLink :to="bookingLink(pkg, null, makers)" class="ui-button ui-button-solid min-h-12 px-6">Check availability</RouterLink>
-                                <button type="button" class="ui-button ui-button-outline min-h-12 px-6" @click="focusFormForPackage(pkg.name)">Ask a question</button>
+                                <button type="button" class="ui-button ui-button-outline min-h-12 px-6" @click="request?.askAbout(pkg.key)">Ask a question</button>
                             </div>
                         </div>
                     </details>
@@ -78,72 +78,14 @@
             <p class="mt-4 leading-relaxed">Our private jewellery-making workshops welcome beginners, couples and travellers. Design a personal sterling-silver ring with guidance from a local artisan, explore optional gemstones, and take home your finished piece. Visit The Ring Experience at 63/1 Porutota Road, Negombo.</p>
             <p class="mt-4 text-sm"><RouterLink to="/ring-making-guide/" class="underline">How ring making works</RouterLink> · <RouterLink to="/journal/make-your-own-wedding-rings-sri-lanka/" class="underline">Wedding band costs for two</RouterLink> · <RouterLink to="/things-to-do-in-negombo/" class="underline">Explore Negombo activities</RouterLink> · <RouterLink to="/bookexperience/" class="underline">Request a workshop</RouterLink></p>
         </section>
-        <section id="offers-form" class="w-full bg-(--color-panel) py-12 sm:py-16">
-            <div class="mx-auto w-11/12 sm:w-10/12">
-                <div class="mx-auto max-w-3xl text-center">
-                    <p class="text-xs tracking-[0.2em] text-(--color-mutedbrown) uppercase">{{ mergedFormContent.eyebrow }}</p>
-                    <h2 class="mt-3 font-display text-4xl leading-tight text-(--color-brown) sm:text-5xl">{{ mergedFormContent.heading }}</h2>
-                    <p class="mx-auto mt-4 max-w-2xl text-base text-(--color-brown) sm:text-lg" style="opacity: 0.85;">
-                        {{ mergedFormContent.description }}
-                    </p>
-                </div>
-
-                <div class="mx-auto mt-8 h-px w-24 bg-(--color-noisette)"></div>
-
-                <form class="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-2" @submit.prevent="submitByEmail">
-                    <label class="flex min-w-0 flex-col gap-2">
-                        <span class="text-sm font-medium text-(--color-brown)">Package</span>
-                        <select ref="packageField" v-model="form.packageName" required
-                            class="h-11 min-w-0 rounded-sm border border-[#7B6248]/45 bg-white px-3 text-(--color-brown) outline-none focus:border-(--color-noisette) focus:ring-2 focus:ring-[#B08942]/35">
-                            <option value="" disabled>Select a package</option>
-                            <option v-for="pkg in packageOptions" :key="pkg" :value="pkg">{{ pkg }}</option>
-                        </select>
-                    </label>
-                    <label class="flex min-w-0 flex-col gap-2">
-                        <span class="text-sm font-medium text-(--color-brown)">Name</span>
-                        <input v-model.trim="form.name" required type="text"
-                            class="h-11 min-w-0 rounded-sm border border-[#7B6248]/45 bg-white px-3 text-(--color-brown) outline-none focus:border-(--color-noisette) focus:ring-2 focus:ring-[#B08942]/35">
-                    </label>
-                    <label class="flex min-w-0 flex-col gap-2">
-                        <span class="text-sm font-medium text-(--color-brown)">Email</span>
-                        <input v-model.trim="form.email" required type="email"
-                            class="h-11 min-w-0 rounded-sm border border-[#7B6248]/45 bg-white px-3 text-(--color-brown) outline-none focus:border-(--color-noisette) focus:ring-2 focus:ring-[#B08942]/35">
-                    </label>
-                    <label class="flex min-w-0 flex-col gap-2">
-                        <span class="text-sm font-medium text-(--color-brown)">Phone / WhatsApp</span>
-                        <div class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-2">
-                            <select v-model="form.phoneCode"
-                                class="h-11 min-w-0 rounded-sm border border-[#7B6248]/45 bg-white px-2 text-sm text-(--color-brown) outline-none focus:border-(--color-noisette) focus:ring-2 focus:ring-[#B08942]/35">
-                                <option v-for="code in phoneCodes" :key="code.value" :value="code.value">{{ code.label }}</option>
-                            </select>
-                            <input v-model.trim="form.phoneNumber" type="tel" placeholder="Phone number"
-                                class="h-11 min-w-0 rounded-sm border border-[#7B6248]/45 bg-white px-3 text-(--color-brown) outline-none focus:border-(--color-noisette) focus:ring-2 focus:ring-[#B08942]/35">
-                        </div>
-                    </label>
-                    <label class="flex min-w-0 flex-col gap-2">
-                        <span class="text-sm font-medium text-(--color-brown)">Preferred date</span>
-                        <input v-model="form.preferredDate" type="date" :min="todayInColombo"
-                            class="h-11 min-w-0 rounded-sm border border-[#7B6248]/45 bg-white px-3 text-(--color-brown) outline-none focus:border-(--color-noisette) focus:ring-2 focus:ring-[#B08942]/35">
-                    </label>
-                    <label class="md:col-span-2 flex flex-col gap-2">
-                        <span class="text-sm font-medium text-(--color-brown)">Message</span>
-                        <textarea v-model.trim="form.message" rows="5"
-                            class="rounded-sm border border-[#7B6248]/45 bg-white px-3 py-2 text-(--color-brown) outline-none focus:border-(--color-noisette) focus:ring-2 focus:ring-[#B08942]/35"></textarea>
-                    </label>
-                    <label class="md:col-span-2 flex items-start gap-3">
-                        <input v-model="form.newsletterConsent" type="checkbox"
-                            class="mt-1 h-4 w-4 rounded border-[#7B6248]/45 text-(--color-noisette) focus:ring-[#B08942]/35">
-                        <span class="text-sm text-(--color-brown)" style="opacity: 0.9;">{{ mergedFormContent.newsletterConsentLabel }}</span>
-                    </label>
-                    <div class="md:col-span-2 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <p class="text-xs text-(--color-mutedbrown)">{{ mergedFormContent.privacyNote }}</p>
-                        <Button type="submit" :disabled="isSubmitting">{{ isSubmitting ? 'Sending...' : mergedFormContent.submitLabel }}</Button>
-                    </div>
-                    <p v-if="submitMessage" class="md:col-span-2 text-sm" :class="submitState === 'error' ? 'text-red-700' : 'text-(--color-brown)'">
-                        {{ submitMessage }}
-                    </p>
-                </form>
+        <section id="offers-form" class="offers-request atelier-wrap">
+            <div>
+                <p class="atelier-label">The Ring Experience · Negombo</p>
+                <h2 class="atelier-title">Plan your workshop</h2>
+                <p>Need help choosing? Ask our team about a ring or a package, or pick an available time for your visit.</p>
             </div>
+            <WorkshopRequest ref="request" source="our-offers" :packages="packagesContent" :newsletter="cmsFormContent.newsletterConsentLabel"
+                :makers="makers" @change-makers="makers = $event" />
         </section>
 
         <GemstonesOffersCallout :content="gemstonesCalloutContent" />
@@ -153,21 +95,19 @@
 
 <script setup>
 import { initialContent } from '../utils/sanity.js';
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import Button from '../components/Button.vue';
+import WorkshopRequest from '../components/WorkshopRequest.vue';
 import GemstonesOffersCallout from '../components/GemstonesOffersCallout.vue';
 import SocialSection from '../components/SocialSection.vue';
 import DesignCollection from '../components/DesignCollection.vue';
 import { bookingLink, duration, workshopName } from '../utils/workshopDesigns.js';
-import { submitLead } from '../utils/leads';
 import { useHead } from '@unhead/vue';
 import { currentWorkshopPackages, workshopOffers, pricePerPerson, formatLkr } from '../content/workshopPackages.js';
-import { phoneCodes } from '../utils/phoneCodes';
 import { fetchContactFormContentFromSanity, fetchOffersPageContentFromSanity, fetchSocialContentFromSanity } from '../utils/sanity';
 
 const route = useRoute();
-const packageField = ref(null);
+const request = ref(null);
 const makers = ref(1);
 const comparisonRows = [
     { label: 'Sterling silver', values: { essential:'3 g', signature:'5 g', ceremony:'8 g' } },
@@ -202,16 +142,6 @@ useHead(() => {
         }).replaceAll('<', '\\u003c')
     }] : [] };
 });
-const packageOptions = computed(() => packagesContent.value.map((pkg) => pkg.name).filter(Boolean));
-const mergedFormContent = computed(() => ({
-    enabled: cmsFormContent.value?.enabled ?? true,
-    eyebrow: cmsFormContent.value?.eyebrow ?? '',
-    heading: cmsFormContent.value?.heading ?? '',
-    description: cmsFormContent.value?.description ?? '',
-    submitLabel: cmsFormContent.value?.submitLabel ?? 'Send request',
-    privacyNote: cmsFormContent.value?.privacyNote ?? '',
-    newsletterConsentLabel: cmsFormContent.value?.newsletterConsentLabel ?? 'I consent to store my email and phone for newsletter and updates.'
-}));
 const gemstonesCalloutContent = computed(() => ({
     eyebrow: cmsOffersContent.value?.gemstonesLink?.eyebrow || 'Gemstones',
     heading: cmsOffersContent.value?.gemstonesLink?.heading || 'Discover our gemstones',
@@ -219,86 +149,6 @@ const gemstonesCalloutContent = computed(() => ({
     buttonLabel: cmsOffersContent.value?.gemstonesLink?.buttonLabel || 'Explore gemstones',
     buttonLink: cmsOffersContent.value?.gemstonesLink?.buttonLink || '/gemstones'
 }));
-
-const todayInColombo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-
-const form = reactive({
-    packageName: '',
-    name: '',
-    email: '',
-    phoneCode: '+94',
-    phoneNumber: '',
-    preferredDate: '',
-    message: '',
-    newsletterConsent: false
-});
-const isSubmitting = ref(false);
-const submitState = ref('idle');
-const submitMessage = ref('');
-
-const getFullPhone = () => {
-    const number = (form.phoneNumber || '').trim();
-    return number ? `${form.phoneCode} ${number}` : '';
-};
-
-const scrollToOffersForm = ({ behavior = 'smooth' } = {}) => {
-    const formSection = document.getElementById('offers-form');
-    if (!formSection) return;
-    const navbarHeight = document.querySelector('header')?.getBoundingClientRect().height ?? 84;
-    const targetTop = window.scrollY + formSection.getBoundingClientRect().top - navbarHeight - 18;
-    window.scrollTo({ top: Math.max(targetTop, 0), behavior });
-};
-
-const applyPackageFromRoute = async () => {
-    const selectedPackage = typeof route.query.package === 'string' ? route.query.package : '';
-    if (!selectedPackage || !packageOptions.value.includes(selectedPackage)) return;
-    form.packageName = selectedPackage;
-    await nextTick();
-    scrollToOffersForm();
-    packageField.value?.focus({ preventScroll: true });
-};
-
-const focusFormForPackage = async (packageName) => {
-    form.packageName = packageName;
-    await nextTick();
-    scrollToOffersForm();
-    packageField.value?.focus({ preventScroll: true });
-};
-
-const submitByEmail = async () => {
-    if (isSubmitting.value) return;
-    isSubmitting.value = true;
-    submitState.value = 'idle';
-    submitMessage.value = '';
-
-    const saved = await submitLead({
-        source: 'our-offers',
-        packageName: form.packageName,
-        name: form.name,
-        email: form.email,
-        phone: getFullPhone(),
-        preferredDate: form.preferredDate || '',
-        message: [`Number of makers: ${makers.value}`, form.message].filter(Boolean).join('\n'),
-        newsletterConsent: Boolean(form.newsletterConsent)
-    });
-
-    if (!saved) {
-        submitState.value = 'error';
-        submitMessage.value = 'Your request was not sent. Please try again or contact us on WhatsApp at +94 76 901 2344.';
-        isSubmitting.value = false;
-        return;
-    }
-
-    submitState.value = 'success';
-    submitMessage.value = 'Request received. We will reply with availability and details. Your session is confirmed once we agree the booking with you.';
-    form.name = '';
-    form.email = '';
-    form.phoneNumber = '';
-    form.preferredDate = '';
-    form.message = '';
-    form.newsletterConsent = false;
-    isSubmitting.value = false;
-};
 
 onMounted(async () => {
     const [sanityOffers, sanityForm, sanitySocial] = await Promise.all([
@@ -311,11 +161,17 @@ onMounted(async () => {
     cmsFormContent.value = sanityForm ?? cmsFormContent.value;
     cmsSocialContent.value = sanitySocial ?? cmsSocialContent.value;
 
-    await applyPackageFromRoute();
+    const match = packagesContent.value.find(pkg => pkg.name === route.query.package);
+    if (match) { await nextTick(); request.value?.askAbout(match.key); }
 
 });
 </script>
 <style scoped>
+.offers-request { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:3rem; padding-block:clamp(2rem,5vw,5rem); align-items:start; border-top:1px solid var(--color-border); }
+.offers-request h2 { margin:.75rem 0 1rem; }
+.offers-request p:last-child { max-width:24rem; color:var(--color-mutedbrown); font-size:1rem; }
+@media(max-width:975px) { .offers-request { width:min(92%,620px); grid-template-columns:minmax(0,1fr); gap:1rem; } .offers-request p:last-child { display:none; } }
+
 .offer-intro,.compare-top { display:flex; align-items:end; justify-content:space-between; gap:1rem; }
 .offer-links { flex-shrink:0; color:var(--color-mutedbrown); font-size:.84rem; display:flex; align-items:center; gap:1rem; }
 .offer-intro a { flex-shrink:0; }

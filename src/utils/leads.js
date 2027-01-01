@@ -1,36 +1,37 @@
-function withTimeout(promise, timeoutMs = 1600) {
-    return new Promise((resolve) => {
-        const timeoutId = window.setTimeout(() => resolve(false), timeoutMs);
-        promise
-            .then(() => {
-                window.clearTimeout(timeoutId);
-                resolve(true);
+// Reuse the reference for an unchanged retry. The Studio deduplicates on this key.
+export function createLeadSender() {
+    let lastPayload, submissionId
+    return async payload => {
+        const serialized = JSON.stringify(payload)
+        if (lastPayload !== serialized) {
+            submissionId = crypto.randomUUID()
+            lastPayload = serialized
+        }
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 24000)
+        try {
+            const response = await fetch('/api/lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...payload, submissionId, submittedAt:new Date().toISOString() }),
+                signal:controller.signal,
+                keepalive:true
             })
-            .catch(() => {
-                window.clearTimeout(timeoutId);
-                resolve(false);
-            });
-    });
+            const data = await response.json()
+            if (response.ok && data?.ok === true) {
+                lastPayload = undefined
+                return 'sent'
+            }
+            if (response.status === 409 && data?.error === 'slot_unavailable') return 'stale'
+            return 'failed'
+        } catch {
+            return 'failed'
+        } finally {
+            clearTimeout(timeout)
+        }
+    }
 }
 
 export async function submitLead(payload) {
-    const body = {
-        ...payload,
-        submissionId: crypto.randomUUID(),
-        submittedAt: new Date().toISOString()
-    };
-
-    const request = fetch('/api/lead', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        keepalive: true
-    });
-
-    return withTimeout(
-        request.then((response) => {
-            if (!response.ok) throw new Error('Lead API failed');
-        }),
-        15000
-    );
+    return (await createLeadSender()(payload)) === 'sent'
 }

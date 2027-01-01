@@ -1,35 +1,27 @@
 @import 'tailwindcss';
 
-.font-display {
-  font-family: 'Playfair Display', serif;
-}
-
-
 :root {
-  --color-base: #E6DDD1;
-  --color-lightbeige: #FAF7F1;
-  --color-brown: #4B2F1D;
-  --color-noisette: #B08942;
-  --color-darkbrown: #2A1E17;
-  --color-darkerbrown: #171210;
-  --color-darkbeige: #CFC7BB;
-  --color-mutedbrown: #6F5644;
-  --color-action: #7A5429;
-  --color-action-hover: #63421F;
-  --color-border: #C8B79E;
-  --color-panel: #EFE7DA;
-  --color-accent-light: #D9BC80;
-  --color-whatsapp: #276C4D;
-  --noise-opacity: 0.035;
-
-  /* Optional dark variant */
-  /* --color-bg: #171210; */
-  /* --color-section-bg: #2A1E17; */
-  /* --color-text: #F4EFE8; */
-  /* --color-primary: #4B2F1D; */
-  /* --color-muted: #8C8277; */
+  --mast-height: 76px;
+  --atelier-serif: Georgia, 'Times New Roman', serif;
+  --atelier-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --color-base: #e9dfd1;
+  --color-lightbeige: #faf8f3;
+  --color-brown: #412a20;
+  --color-noisette: #916335;
+  --color-darkbrown: #32251f;
+  --color-darkerbrown: #221b17;
+  --color-darkbeige: #cfc7bb;
+  --color-mutedbrown: #706155;
+  --color-action: #865533;
+  --color-action-hover: #724b32;
+  --color-border: #ded7cb;
+  --color-panel: #f3ecdf;
+  --color-accent-light: #e5c99b;
+  --color-whatsapp: #276c4d;
+  --noise-opacity: .035;
 }
-
+@media(max-width:767px) { :root { --mast-height:64px; } }
+.font-display { font-family:var(--atelier-serif); letter-spacing:-.03em; }
 .color-base {
   color: var(--color-base);
 }
@@ -54,6 +46,8 @@
 
 body {
   position: relative;
+  font-family: var(--atelier-sans);
+  padding-bottom: var(--consent-height,0px);
   color: var(--color-darkbrown);
   background-color: var(--color-lightbeige);
   font-size: 18px;
@@ -62,6 +56,7 @@ body {
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-bottom: calc(var(--consent-height,0px) + 1rem);
 }
 
 
@@ -91,19 +86,19 @@ section[id] { scroll-margin-top: 6rem; }
     @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
   }
   .ui-button {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-sm text-center text-sm uppercase tracking-[0.08em] transition-colors duration-200;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl text-center text-sm font-semibold transition-colors duration-200;
     text-decoration: none;
   }
   .ui-button:disabled { cursor: not-allowed; opacity: .6; }
-  .ui-button-solid { background-color: var(--color-action); color: white; }
+  .ui-button-solid { background-color: var(--color-brown); color: white; }
   .ui-button-solid:not(:disabled):hover { background-color: var(--color-action-hover); }
-  .ui-button-outline { border: 1px solid var(--color-action); background-color: transparent; color: var(--color-action); }
+  .ui-button-outline { border: 1px solid #a98c72; background-color: transparent; color: var(--color-brown); }
   .ui-button-outline:not(:disabled):hover { background-color: var(--color-action); color: white; }
   .ui-button-light { border: 1px solid var(--color-lightbeige); background-color: transparent; color: var(--color-lightbeige); }
   .ui-button-light:not(:disabled):hover { background-color: var(--color-lightbeige); color: var(--color-darkbrown); }
 }
 
-:root { --atelier-serif: 'Playfair Display', Georgia, serif; }
+
 .atelier-wrap { width:min(90%, 76rem); margin-inline:auto; }
 .atelier-label { color:var(--color-action); font-size:.7rem; font-weight:600; line-height:1.5; letter-spacing:.16em; text-transform:uppercase; }
 .atelier-title { font:400 clamp(2rem,3.7vw,3.85rem)/1.1 var(--atelier-serif); letter-spacing:-.035em; }

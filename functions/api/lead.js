@@ -1,8 +1,9 @@
-import { sendBookingToStudio, studioSubmissionId } from './studio-booking.js';
+import { hasPreferredTime, sendBookingToStudio, studioSubmissionId } from './studio-booking.js';
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 const RESEND_API_URL = 'https://api.resend.com/emails';
+const localTime = lead => lead.preferredTime + ' (Sri Lanka time)';
 
 const textResponse = (payload, status = 200) =>
   new Response(JSON.stringify(payload), {
@@ -91,7 +92,10 @@ async function appendLeadToSheet(env, leadData) {
     emailValue,
     phoneValue,
     leadData.preferredDate || '',
-    leadData.message || '',
+    // Keep the nine existing sheet columns, including the ISO date and consent.
+    hasPreferredTime(leadData)
+      ? 'Preferred time: ' + localTime(leadData) + ' · Pending confirmation\n' + (leadData.message || '')
+      : leadData.message || '',
     String(Boolean(leadData.newsletterConsent)),
   ];
 
@@ -124,16 +128,22 @@ function escapeHtml(value) {
 
 function getLeadSummaryHtml(leadData, staffRecipient) {
   const studio = leadData.studioDelivery;
+  const timed = hasPreferredTime(leadData);
   const fields = [
-    ['Submitted at', leadData.submittedAt || new Date().toISOString()],
-    ['Source', leadData.source || 'website'],
+    ...(timed ? [
+      ['Preferred date', leadData.preferredDate],
+      ['Preferred time', localTime(leadData)],
+      ['Number of makers', leadData.makers],
+    ] : []),
     ['Package', leadData.packageName || '-'],
     ['Name', leadData.name || '-'],
     ['Email', leadData.email || '-'],
     ['Phone', leadData.phone || '-'],
-    ['Preferred date', leadData.preferredDate || '-'],
-    ['Newsletter consent', leadData.newsletterConsent ? 'Yes' : 'No'],
+    ...(!timed ? [['Preferred date', leadData.preferredDate || '-']] : []),
     ['Message', leadData.message || '-'],
+    ['Newsletter consent', leadData.newsletterConsent ? 'Yes' : 'No'],
+    ['Source', leadData.source || 'website'],
+    ['Submitted at', leadData.submittedAt || new Date().toISOString()],
     ...(staffRecipient && studio.status !== 'not-a-booking' ? [
       ['Submission ID', leadData.submissionId],
       ['Ring Studio', studio.status === 'synced'
@@ -145,15 +155,18 @@ function getLeadSummaryHtml(leadData, staffRecipient) {
   const rows = fields
     .map(
       ([label, value]) =>
-        `<tr><td style="padding:8px 12px;border:1px solid #e7dccd;font-weight:600;">${escapeHtml(
+        `<tr><td style="padding:9px 12px;border:1px solid #e7dccd;font-weight:600;vertical-align:top;width:34%;">${escapeHtml(
           label
-        )}</td><td style="padding:8px 12px;border:1px solid #e7dccd;">${escapeHtml(value)}</td></tr>`
+        )}</td><td style="padding:9px 12px;border:1px solid #e7dccd;white-space:pre-line;overflow-wrap:anywhere;word-break:break-word;${
+          label === 'Preferred time' ? 'background:#f4ebdd;font-weight:bold;' : ''
+        }">${escapeHtml(value)}</td></tr>`
     )
     .join('');
 
   return `<div style="font-family:Georgia,serif;color:#4c3926;">
     <h2 style="margin:0 0 16px;">New website inquiry</h2>
-    <table style="border-collapse:collapse;width:100%;max-width:720px;background:#fffdf9;">${rows}</table>
+    ${timed ? '<p style="margin:0 0 16px;">Awaiting confirmation · Review the requested time in Ring Studio.</p>' : ''}
+    <table style="border-collapse:collapse;table-layout:fixed;width:100%;max-width:720px;background:#fffdf9;">${rows}</table>
   </div>`;
 }
 
@@ -161,6 +174,11 @@ function buildLeadSubject(leadData) {
   const customerName = (leadData.name || '').trim() || 'A client';
   const packageName = (leadData.packageName || '').trim();
 
+  if (hasPreferredTime(leadData)) {
+    return `${leadData.preferredDate} · ${leadData.preferredTime} Sri Lanka · ${customerName} wants to book ${packageName}`;
+  }
+  if (leadData.message?.startsWith?.('Workshop question\n')) return `Workshop question from ${customerName}`;
+  if (leadData.message?.startsWith?.('Group enquiry\n')) return `Group enquiry from ${customerName}`;
   if (packageName) {
     return `${customerName} wants to book ${packageName}`;
   }
@@ -244,6 +262,18 @@ export async function onRequestPost(context) {
 
     leadData.submissionId = studioSubmissionId(leadData.submissionId);
     const studioDelivery = sendBookingToStudio(context.env, leadData);
+    // The studio checks availability while saving a pending request. Do not
+    // distribute a stale or unverified start to staff or the booking sheet.
+    if (hasPreferredTime(leadData)) {
+      const result = await studioDelivery;
+      if (result.status !== 'synced') {
+        if (result.code === 'slot_unavailable') return textResponse({ ok: false, error: 'slot_unavailable' }, 409);
+        if (result.code === 'invalid_slot' || result.code === 'rejected') {
+          return textResponse({ ok: false, error: 'invalid_booking' }, 400);
+        }
+        return textResponse({ ok: false, error: 'calendar_unavailable' }, 503);
+      }
+    }
     const deliveryResults = await Promise.allSettled([
       appendLeadToSheet(context.env, leadData),
       (async () => sendLeadEmail(context.env, { ...leadData, studioDelivery: await studioDelivery }))(),

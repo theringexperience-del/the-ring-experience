@@ -10,7 +10,6 @@
     </router-view>
   </main>
   <Footer />
-  <MobileContactCta v-if="!['/', '/ouroffers', '/gallery', '/bookexperience'].includes(route.path.replace(/\/$/, '') || '/')" />
   <AnalyticsManager />
   <CookieBanner />
 </template>
@@ -23,7 +22,6 @@ import AnalyticsManager from './components/AnalyticsManager.vue'
 import CookieBanner from './components/CookieBanner.vue'
 import Footer from './components/Footer.vue'
 import GlobalBackground from './components/GlobalBackground.vue'
-import MobileContactCta from './components/MobileContactCta.vue'
 import Navbar from './components/Navbar.vue'
 import { getJournalPost, loadJournal } from './content/journal.js'
 import { fetchOffersPageContentFromSanity, initialContent } from './utils/sanity.js'

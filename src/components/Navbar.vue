@@ -1,135 +1,86 @@
 <template>
-  <header
-    @keydown.esc="closeMenu"
-    @focusout="onFocusOut"
-    class="fixed top-0 right-0 left-0 z-50 border-b transition-all duration-300"
-    :class="isSolid
-      ? 'border-[#2A1E17]/12 bg-(--color-lightbeige) text-[#2A1E17] backdrop-blur-md'
-      : 'border-transparent bg-transparent text-(--color-lightbeige)'"
-  >
-    <div class="atelier-wrap flex h-18 items-center justify-between">
-     
-      <RouterLink
-        to="/"
-        class="brand-link flex items-center gap-2 font-display text-lg leading-none font-medium sm:text-[1.35rem]" aria-label="The Ring Experience home"
-      > <img id="logo" :src="logoSrc" alt="" width="56" height="56" decoding="async" class="w-11 sm:w-12">
-        The Ring Experience
+  <header class="site-mast" @keydown.esc="closeMenu" @focusout="onFocusOut">
+    <div class="mast-inner">
+      <RouterLink to="/" class="brand-link" aria-label="The Ring Experience home">
+        <span class="brand-mark" :class="{ 'studio-mark': !customLogo }">
+          <img id="logo" :src="customLogo || '/studio/icons/studio-192-v5.png'" width="56" height="56" alt="" decoding="async" @error="customLogo = ''">
+        </span>
+        <span>The Ring Experience<small>Negombo · Sri Lanka</small></span>
       </RouterLink>
 
-      <nav class="hidden items-center gap-6 text-xs tracking-[0.1em] uppercase xl:flex">
-        <WorkshopLink
-          v-for="link in primaryLinks"
-          :key="link.to"
-          :to="pageLink(link.to)"
-          class="nav-link transition-colors duration-200"
-          :aria-current="pageLink(route.path) === pageLink(link.to) ? 'page' : undefined"
-        >
+      <nav aria-label="Main" class="desktop-links">
+        <WorkshopLink v-for="link in primaryLinks" :key="link.to" :to="pageLink(link.to)"
+          class="nav-link" :aria-current="pageLink(route.path) === pageLink(link.to) ? 'page' : undefined">
           {{ link.label }}
         </WorkshopLink>
-        <RouterLink :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'" class="booking-link">
-          <Button
-            as="span" size="sm"
-            :variant="isSolid ? 'nav' : 'navLight'"
-            class="px-5 py-2 text-xs tracking-[0.14em]"
-          >
-            {{ cmsNavbar.bookingLabel }}
-          </Button>
-        </RouterLink>
+        <RouterLink v-if="!booking" to="/bookexperience/?mode=enquiry" class="nav-link">Enquire</RouterLink>
       </nav>
 
-      <RouterLink v-if="!isMobileOpen && !route.path.startsWith('/bookexperience')"
-        :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'" class="menu-book xl:hidden" aria-label="Check availability">Book</RouterLink>
-      <button
-        ref="toggle"
-        type="button"
-        class="inline-flex h-11 w-11 shrink-0 items-center justify-center xl:hidden"
-        :aria-expanded="isMobileOpen ? 'true' : 'false'"
-        aria-label="Toggle menu" aria-controls="mobile-navigation"
-        @click="isMobileOpen = !isMobileOpen"
-      >
-        <span class="sr-only">Open menu</span>
-        <span class="relative block h-4 w-5">
-          <span
-            class="absolute top-0 left-0 h-0.5 w-full bg-current transition-transform duration-300"
-            :class="isMobileOpen ? 'translate-y-1.75 rotate-45' : ''"
-          ></span>
-          <span
-            class="absolute top-1.75 left-0 h-0.5 w-full bg-current transition-opacity duration-300"
-            :class="isMobileOpen ? 'opacity-0' : 'opacity-100'"
-          ></span>
-          <span
-            class="absolute top-3.5 left-0 h-0.5 w-full bg-current transition-transform duration-300"
-            :class="isMobileOpen ? '-translate-y-1.75 -rotate-45' : ''"
-          ></span>
-        </span>
+      <RouterLink v-if="!booking" :to="bookingPath" class="ui-button ui-button-solid booking-link"
+        :aria-label="cmsNavbar.bookingLabel || 'Check availability'">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3 10h18m-12 5.5 2 2 4-4"/>
+        </svg>
+        <span class="long-label">{{ cmsNavbar.bookingLabel || 'Check availability' }}</span>
+        <span class="short-label">Book</span>
+      </RouterLink>
+      <a v-else :href="publicLinks.whatsappUrl" target="_blank" rel="noopener noreferrer" class="booking-help" aria-label="Ask the studio on WhatsApp">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a9 9 0 0 0-8 13l-1 5 5-1a9 9 0 1 0 4-17Z"/>
+          <path d="M8.6 11.5h.1m3.2 0h.1m3.2 0h.1" stroke-linecap="round" stroke-width="2"/>
+        </svg>
+        <span class="long-label">Ask on WhatsApp</span><span class="short-label">Help</span>
+      </a>
+
+      <button ref="toggle" type="button" class="menu-toggle" aria-label="Toggle menu"
+        :aria-expanded="isMobileOpen" aria-controls="mobile-navigation"
+        @click="isMobileOpen = !isMobileOpen">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7">
+          <path :d="isMobileOpen ? 'M5 5l14 14M19 5 5 19' : 'M3 8h18M3 16h18'" />
+        </svg>
       </button>
     </div>
 
     <transition name="nav-fade">
-      <div
-        v-if="isMobileOpen" id="mobile-navigation"
-        class="max-h-[calc(100dvh-4.5rem)] overscroll-contain overflow-y-auto border-t border-[#2A1E17]/10 bg-(--color-lightbeige)/98 text-[#2A1E17] xl:hidden"
-      >
-        <nav class="atelier-wrap flex flex-col py-5">
-          <WorkshopLink
-            v-for="link in primaryLinks"
-            :key="`mobile-${link.to}`"
-            :to="pageLink(link.to)"
-            class="border-b border-[#2A1E17]/10 py-2.5 font-display text-2xl transition-colors hover:text-(--color-action)"
-            @click="isMobileOpen = false"
-          >
+      <div v-if="isMobileOpen" id="mobile-navigation">
+        <nav aria-label="Main" class="atelier-wrap" @click="isMobileOpen = false">
+          <WorkshopLink v-for="link in primaryLinks" :key="link.to" :to="pageLink(link.to)" class="menu-choice">
             {{ link.label }}
           </WorkshopLink>
-          <div class="mt-3 flex flex-wrap gap-x-5 text-sm text-[#6F5644]">
-            <WorkshopLink class="inline-flex min-h-11 items-center" v-for="link in studioLinks" :key="link.to" :to="pageLink(link.to)" @click="isMobileOpen = false">{{ link.label }}</WorkshopLink>
+          <div class="extra-links">
+            <WorkshopLink v-for="link in studioLinks" :key="link.to" :to="pageLink(link.to)">{{ link.label }}</WorkshopLink>
           </div>
-          <RouterLink
-            :to="pageLink(cmsNavbar.bookingLink) || '/bookexperience/'"
-            class="mt-4"
-            @click="isMobileOpen = false"
-          >
-            <Button
-              as="span" size="sm"
-              variant="nav"
-              class="w-full px-5 py-2 text-xs tracking-[0.14em]"
-            >
-              {{ cmsNavbar.bookingLabel }}
-            </Button>
-          </RouterLink>
-          <div class="mt-2 flex justify-center gap-6 text-sm">
-            <a class="atelier-text-link" :href="publicLinks.whatsappUrl" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            <a class="atelier-text-link" :href="publicLinks.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <div class="menu-actions">
+            <RouterLink :to="bookingPath" class="ui-button ui-button-solid">Check times</RouterLink>
+            <RouterLink to="/bookexperience/?mode=enquiry" class="ui-button ui-button-outline">Enquire</RouterLink>
+          </div>
+          <div class="menu-social">
+            <a :href="publicLinks.whatsappUrl" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a :href="publicLinks.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram</a>
           </div>
         </nav>
       </div>
     </transition>
   </header>
+  <div v-if="isMobileOpen" class="menu-shade" aria-hidden="true" @click="closeMenu"></div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { isStudioLink, pageLink } from '../utils/pageLinks.js'
 import WorkshopLink from './WorkshopLink.vue'
-import Button from './Button.vue'
 import { fetchNavbarContentFromSanity, initialContent } from '../utils/sanity'
-
 import { useBusinessLinks } from '../composables/useBusinessLinks.js'
+
 const publicLinks = useBusinessLinks()
 const toggle = ref(null)
-function closeMenu() {
-  if (!isMobileOpen.value) return
-  isMobileOpen.value = false
-  toggle.value?.focus()
-}
-function onFocusOut(event) {
-  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) isMobileOpen.value = false
-}
 const route = useRoute()
 const cmsNavbar = ref(initialContent('NAVBAR_QUERY') ?? {})
 const isMobileOpen = ref(false)
-const hasScrolled = ref(false)
-const logoSrc = ref('/the-ring-experience-logo.svg')
+const customLogo = ref(cmsNavbar.value.logoSvgUrl || '')
+const bookingPath = computed(() => pageLink(cmsNavbar.value.bookingLink) || '/bookexperience/')
+const booking = computed(() => pageLink(route.path) === '/bookexperience/')
 
 const primaryLinks = computed(() => (cmsNavbar.value.primaryLinks ?? []).map(link =>
   pageLink(link.to) === '/ouroffers/' ? { ...link, label:'Packages' } : link))
@@ -139,56 +90,81 @@ const studioLinks = computed(() => {
     ? links.filter(link => !isStudioLink(link.to))
     : links
 })
-
-const isSolid = computed(() => route.path !== '/' || hasScrolled.value || isMobileOpen.value)
-
-const onScroll = () => {
-  hasScrolled.value = window.scrollY > 20
+function closeMenu() {
+  if (!isMobileOpen.value) return
+  isMobileOpen.value = false
+  toggle.value?.focus()
 }
+function onFocusOut(event) {
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) isMobileOpen.value = false
+}
+watch(() => route.fullPath, () => { isMobileOpen.value = false })
 
-watch(
-  () => route.fullPath,
-  () => {
-    isMobileOpen.value = false
-  },
-)
-
-onMounted(() => {
-  onScroll()
-  window.addEventListener('scroll', onScroll, { passive: true })
-
-  fetchNavbarContentFromSanity().then((navbarContent) => {
-    if (navbarContent) cmsNavbar.value = navbarContent
-    if (navbarContent?.logoSvgUrl) {
-      logoSrc.value = navbarContent.logoSvgUrl
-    }
-  })
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
+onMounted(async () => {
+  const navbarContent = await fetchNavbarContentFromSanity()
+  if (navbarContent) {
+    cmsNavbar.value = navbarContent
+    customLogo.value = navbarContent.logoSvgUrl || ''
+  }
 })
 </script>
 
 <style scoped>
-.nav-fade-enter-active,
-.nav-fade-leave-active {
-  transition: opacity 0.2s ease;
+.site-mast {
+  position:fixed; z-index:50; inset:0 0 auto; color:var(--color-darkbrown);
+  background:var(--color-lightbeige); border-bottom:1px solid var(--color-border);
 }
-
-.nav-fade-enter-from,
-.nav-fade-leave-to {
-  opacity: 0;
+.mast-inner { width:min(92%,82.5rem); margin-inline:auto; height:var(--mast-height); display:flex; align-items:center; gap:clamp(18px,2.4vw,44px); }
+.brand-link { display:flex; align-items:center; gap:10px; flex:none; margin-right:auto; font:400 24px/1.1 var(--atelier-serif); letter-spacing:-.04em; }
+.brand-link small { display:block; font:600 9px/1.4 var(--atelier-sans); text-transform:uppercase; letter-spacing:.23em; color:var(--color-action); margin-top:4px; }
+.brand-mark { display:block; height:44px; width:49px; overflow:hidden; mix-blend-mode:multiply; }
+.brand-mark img { width:100%; height:100%; object-fit:contain; }
+.studio-mark img { width:166%; height:auto; max-width:none; margin:-16% 0 0 -33%; }
+.desktop-links { display:flex; align-items:center; column-gap:clamp(20px,2.3vw,38px); }
+.nav-link,.booking-help { font-size:14px; font-weight:500; display:inline-flex; align-items:center; min-height:44px; position:relative; }
+.nav-link::after { content:""; position:absolute; inset:auto 0 1px; background:var(--color-action); height:1.5px; transform:scaleX(0); transform-origin:left; transition:transform .22s; }
+.nav-link:hover,.nav-link[aria-current],.booking-help { color:var(--color-action); }
+.nav-link:hover::after,.nav-link[aria-current]::after { transform:scaleX(1); }
+.booking-link,.booking-help { gap:9px; }
+.booking-link { padding:.65rem 1.15rem; }
+.booking-help { font-weight:600; }
+.booking-help:hover { text-decoration:underline; text-underline-offset:.25em; }
+.menu-toggle,.short-label,#mobile-navigation,.menu-shade { display:none; }
+@media(max-width:1079px) {
+  .mast-inner { gap:8px; width:92%; }
+  .desktop-links { display:none; }
+  :global(body:has(#mobile-navigation)) { overflow:hidden; }
+  .menu-toggle { display:grid; place-items:center; width:44px; height:44px; margin-right:-8px; cursor:pointer; }
+  .menu-shade { display:block; position:fixed; inset:0; z-index:49; background:#271d1847; }
+  #mobile-navigation { display:block; max-height:calc(100dvh - var(--mast-height) - var(--consent-height,0px) - 1px); overflow-y:auto; overscroll-behavior:contain; border-top:1px solid var(--color-border); }
+  #mobile-navigation nav { padding:10px 0 max(12px,env(safe-area-inset-bottom)); }
+  .menu-choice { display:flex; align-items:center; justify-content:space-between; min-height:52px; border-bottom:1px solid var(--color-border); font:400 23px/1.15 var(--atelier-serif); letter-spacing:-.025em; }
+  .menu-choice::after { content:""; width:8px; height:8px; border:solid var(--color-action); border-width:1px 1px 0 0; margin-right:5px; transform:rotate(45deg); }
+  .extra-links,.menu-social { display:flex; flex-wrap:wrap; gap:0 1.4rem; }
+  .extra-links { padding:10px 0; }
+  .extra-links a,.menu-social a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; }
+  .menu-actions { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .menu-social { justify-content:center; color:var(--color-action); margin-top:8px; }
+  .menu-social a::after { content:""; margin-left:6px; width:10px; height:10px; background:linear-gradient(45deg,transparent 44%,currentColor 46% 55%,transparent 56%) right top/10px 10px no-repeat; border-right:1.5px solid currentColor; border-top:1.5px solid currentColor; }
+  .nav-fade-enter-active,.nav-fade-leave-active { transition:opacity .15s ease; }
+  .nav-fade-enter-from,.nav-fade-leave-to { opacity:0; }
 }
-.nav-link { padding-block: 1rem; border-bottom: 1px solid transparent; }
-.nav-link:hover, .nav-link[aria-current="page"] { border-color: currentColor; }
-header :is(a, button):focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; }
-header a:focus-visible :deep(.ui-button) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; }
-header button:focus-visible { border-bottom: 2px solid currentColor; }
-.brand-link { flex-shrink:0; letter-spacing:-.02em; }
-.menu-book { margin-left:auto; margin-right:.3rem; padding:.35rem .6rem; font-size:.8rem; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:.35rem; }
-#mobile-navigation { padding-bottom:env(safe-area-inset-bottom); box-shadow:0 2rem 3rem #21191228; }
-@media(min-width:1280px) { .menu-book { display:none; } }
-@media(max-width:375px) { .brand-link img { width:2rem; } .menu-book { margin-right:0; padding:.25rem; } }
-@media (max-width: 359px) { .brand-link { font-size: 1rem; gap: .25rem; } }
+@media(max-width:620px) {
+  .mast-inner { width:91%; gap:6px; }
+  .brand-mark { width:37px; height:33px; }
+  .brand-link { font-size:clamp(17px,5.05vw,21px); gap:7px; }
+  .brand-link small { margin-top:3px; font-size:8px; letter-spacing:.18em; }
+  .booking-link,.booking-help { gap:6px; font-size:.83rem; }
+  .booking-link { min-height:40px; padding:8px 12px; }
+  .booking-link svg { width:16px; }
+  .long-label { display:none; }
+  .short-label { display:inline; }
+}
+@media(max-width:365px) {
+  .brand-link { gap:5px; }
+  .brand-mark { width:32px; height:29px; }
+  .booking-link svg,.booking-help svg { display:none; }
+  .booking-link { padding:8px 10px; }
+  .mast-inner { width:93%; gap:3px; }
+}
 </style>

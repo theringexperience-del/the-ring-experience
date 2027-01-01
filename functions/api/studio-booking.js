@@ -1,11 +1,24 @@
 const bookingSources = new Set(['book-experience', 'our-offers']);
-const dateOnly = value => {
+export const dateOnly = value => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
   const date = new Date(value + 'T00:00:00Z');
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value ? value : '';
 };
+export const isWorkshopTier = value => ['', 'essential', 'signature', 'ceremony'].includes(value);
+export const isWorkshopTime = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+export const hasPreferredTime = data => data.preferredTime != null && data.preferredTime !== '';
 const trim = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const failed = code => ({ status: 'failed', code });
+
+// Labels can change in the CMS, but a named workshop must never be checked
+// against a different duration or the more flexible "Help me choose" tier.
+function matchesWorkshop(tier, name) {
+  if (!isWorkshopTier(tier) || typeof name !== 'string' || !name.trim() || name.length > 100) return false;
+  const label = name.trim().toLowerCase();
+  if (label === 'help me choose') return tier === '';
+  const known = label.match(/\b(?:essential|signature|ceremony)\b/g) || [];
+  return tier !== '' && known.every(key => key === tier);
+}
 
 // Resolve once before delivery so a retry and a later receipt import use the same key.
 export function studioSubmissionId(value) {
@@ -13,7 +26,7 @@ export function studioSubmissionId(value) {
     ? value : crypto.randomUUID();
 }
 
-function destination(env) {
+export function studioDestination(env) {
   const url = env.STUDIO_WEBSITE_INTAKE_URL;
   const token = env.STUDIO_WEBSITE_INTAKE_TOKEN;
   if (!url && !token) return { status: 'disabled' };
@@ -26,7 +39,7 @@ function destination(env) {
 }
 
 // No provider bodies, headers, addresses or exception text leave the relay.
-async function deliver(target, send, body) {
+async function deliver(target, send, body, preferredTime) {
   const readOnly = body === undefined;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3500);
@@ -41,6 +54,10 @@ async function deliver(target, send, body) {
     });
     if (response.status >= 300 && response.status < 400) return failed('route');
     if (!response.ok) {
+      if (preferredTime && response.status === 409) {
+        const reason = await response.json().catch(() => null);
+        if (reason?.code === 'slot_unavailable') return failed('slot_unavailable');
+      }
       if ([401, 403].includes(response.status)) return failed('authentication');
       if ([404, 405].includes(response.status)) return failed('route');
       if ([409, 429].includes(response.status)) return failed('busy');
@@ -50,6 +67,9 @@ async function deliver(target, send, body) {
     const result = await response.json().catch(() => null);
     if (readOnly) return result?.status === 'ready' ? { status: 'ready' } : failed('unexpected_response');
     if (result?.status === 'received' && typeof result.id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(result.id)) {
+      // A date-only version of the upstream service also returns "received".
+      // A timed request needs explicit acknowledgement of the same start.
+      if (preferredTime && result.preferredTime !== preferredTime) return failed('unexpected_response');
       return { status: 'synced', id: result.id };
     }
     return failed('unexpected_response');
@@ -62,13 +82,21 @@ async function deliver(target, send, body) {
 
 // Server-side helper only. No Pages handler, submitted lead or workspace write.
 export async function checkStudioHealth(env, send = fetch) {
-  const target = destination(env);
+  const target = studioDestination(env);
   return target.status ? target : deliver(target, send);
 }
 
 export async function sendBookingToStudio(env, data, send = fetch) {
-  if (!bookingSources.has(data.source)) return { status: 'not-a-booking' };
-  const target = destination(env);
+  const timed = hasPreferredTime(data);
+  if (!bookingSources.has(data.source)) return timed ? failed('invalid_slot') : { status: 'not-a-booking' };
+  if (timed && (!isWorkshopTime(data.preferredTime) || !dateOnly(data.preferredDate) ||
+      !matchesWorkshop(data.tier, data.packageName) || ![1, 2, 3, '1', '2', '3'].includes(data.makers))) {
+    return failed('invalid_slot');
+  }
+  if (timed && (data.name?.length > 100 || data.email?.length > 150 || data.phone?.length > 50)) {
+    return failed('rejected');
+  }
+  const target = studioDestination(env);
   if (target.status) return target;
   const rawDate = trim(data.preferredDate, 32);
   const preferredDate = dateOnly(rawDate);
@@ -78,11 +106,12 @@ export async function sendBookingToStudio(env, data, send = fetch) {
     idempotencyKey: studioSubmissionId(data.submissionId),
     name: trim(data.name, 100), email: trim(data.email, 150), phone: trim(data.phone, 50),
     packageName: trim(data.packageName, 100), preferredDate, people,
+    ...(timed ? { preferredTime: data.preferredTime, tier: data.tier } : {}),
     notes: [rawDate && !preferredDate ? 'Preferred date needs review: ' + rawDate : '', trim(data.message, 3000)]
       .filter(Boolean).join('\n\n').slice(0, 3000),
   };
   const body = JSON.stringify(payload);
-  const result = await deliver(target, send, body);
+  const result = await deliver(target, send, body, payload.preferredTime);
   return ['busy', 'unavailable', 'timeout', 'connection', 'unexpected_response'].includes(result.code)
-    ? deliver(target, send, body) : result;
+    ? deliver(target, send, body, payload.preferredTime) : result;
 }
