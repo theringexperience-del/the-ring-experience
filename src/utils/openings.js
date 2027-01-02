@@ -18,9 +18,10 @@ export async function checkWorkshopCalendar(params, signal) {
 // Most visits need one day lookup per visible package. When today is full,
 // skip closed days using the public month summary. No time comes from that
 // summary and a calendar failure never implies that a workshop is sold out.
-export async function nextOpenings(tier, people, signal) {
+export async function nextOpenings(tier, people, signal, onLaterLookup) {
   const today = colomboDate()
   async function starts(date) {
+    if (date !== today) onLaterLookup?.()
     const result = await checkWorkshopCalendar({ date, tier, people }, signal)
     const times = availableTimes(result, date)
     if (!times) throw new Error('Incomplete schedule')
@@ -31,6 +32,7 @@ export async function nextOpenings(tier, people, signal) {
 
   const from = addDays(today, 1), until = addDays(today, 14)
   for (const month of new Set([from.slice(0,7), until.slice(0,7)])) {
+    onLaterLookup?.()
     const data = await checkWorkshopCalendar({ month, tier, people }, signal)
     if (!Array.isArray(data?.days) || data.days.length > 31) throw new Error('Incomplete calendar')
     const day = data.days.filter(d => d?.status === 'available' && typeof d.date === 'string' &&

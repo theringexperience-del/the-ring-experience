@@ -7,7 +7,8 @@
         <span>{{ displayTime(time) }}</span>
       </RouterLink>
     </template>
-    <span v-else>{{ busy ? 'Checking times…' : 'See calendar for dates' }}</span>
+    <span v-else-if="busy">{{ later ? 'Checking later dates…' : 'Checking times…' }}</span>
+    <span v-else>See calendar for dates</span>
   </div>
 </template>
 
@@ -18,7 +19,7 @@ import { nextOpenings } from '../utils/openings.js'
 
 const props = defineProps({ pkg:{ type:Object, required:true }, makers:{ type:Number, required:true } })
 const row = ref(null), nearby = ref(false), visible = ref(false), refresh = ref(0)
-const opening = ref(null), busy = ref(false)
+const opening = ref(null), busy = ref(false), later = ref(false)
 const day = computed(() => opening.value?.date === colomboDate() ? 'Today' :
   displayDay(opening.value.date, { day:'numeric', month:'short' }))
 
@@ -50,15 +51,24 @@ onUnmounted(() => {
 
 watch([visible, nearby, () => props.pkg.key, () => props.makers, refresh], ([on, near, tier, count], _, onCleanup) => {
   opening.value = null
+  later.value = false
   busy.value = on && near
   if (!busy.value) return
   let current = true, expiry, timeout
   const abort = new AbortController()
-  const debounce = setTimeout(async () => {
+  // Give each calendar lookup its own timeout. A full day can require
+  // checking the month and then a new date on the same connection.
+  function startLookup(isLater) {
+    if (!current) return
+    later.value = isLater
+    clearTimeout(timeout)
     timeout = setTimeout(() => abort.abort(), 8500)
+  }
+  const debounce = setTimeout(async () => {
+    startLookup(false)
     try {
-      const result = await nextOpenings(tier, count, abort.signal)
-      if (!current || !result) return
+      const result = await nextOpenings(tier, count, abort.signal, () => startLookup(true))
+      if (!current || abort.signal.aborted || !result) return
       opening.value = result
       const first = Date.parse(result.date + 'T' + result.times[0] + '+05:30')
       // Refresh only while on screen. Every selection gets a fresh check.

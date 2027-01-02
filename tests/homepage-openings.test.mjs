@@ -35,12 +35,13 @@ test('after a full day only a fresh day lookup supplies the start, including acr
     { days:[{ date:'2027-02-03', status:'available' }, { date:'2027-02-01', status:'full' }, { date:'2027-02-02', status:'available' }] },
     day('2027-02-02', ['14:00'])
   ]
-  const calls = []
+  const calls = [], later = t.mock.fn()
   t.mock.method(globalThis, 'fetch', async url => {
     calls.push(url.split('?')[1])
     return Response.json(responses.shift())
   })
-  assert.deepEqual(await nextOpenings('signature', 2), { date:'2027-02-02', times:['14:00'] })
+  assert.deepEqual(await nextOpenings('signature', 2, undefined, later), { date:'2027-02-02', times:['14:00'] })
+  assert.equal(later.mock.callCount(), 2)
   assert.deepEqual(calls, [
     'date=2027-01-31&tier=signature&people=2',
     'month=2027-02&tier=signature&people=2',
