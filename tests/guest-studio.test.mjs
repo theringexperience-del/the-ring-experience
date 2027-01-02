@@ -5,6 +5,15 @@ import {onRequestPost} from '../functions/api/lead.js';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {existsSync} from 'node:fs';
+import {onRequest as retiredSheet} from '../functions/studio/inspiration/[[sheet]].js';
+
+test('old illustration URLs cannot load a cached sheet',async()=>{
+ const request=new Request('https://site.example.test/studio/inspiration/flow-1.webp');
+ const result=await retiredSheet({request});
+ assert.equal(result.status,410);
+ assert.equal(result.headers.get('Cache-Control'),'no-store');
+ assert.equal(await result.text(),'');
+});
 
 const env={STUDIO_WEBSITE_INTAKE_TOKEN:'t'.repeat(40),STUDIO_WEBSITE_INTAKE_URL:'https://service.example.test/api/integrations/website-requests'};
 const month=new Date(Date.now()+19800000).toISOString().slice(0,7);
