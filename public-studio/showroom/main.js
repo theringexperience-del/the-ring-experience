@@ -5,6 +5,10 @@ import {mountMetal} from './metals.js';
 import {installStudio} from './install.js';
 import {RingSettings} from '../designer/setting-catalog.js';
 import {samples} from './samples.js';
+import {catalog} from '../catalog.js';
+import {mountAtelier} from './atelier.js';
+import {createBox} from './box.js';
+const featured=[...samples,...catalog];
 import {collectionModel} from '../designer/collection-model.js';
 
 
@@ -65,21 +69,27 @@ for(const event of ['resize','orientationchange','pageshow','focusin','focusout'
 document.addEventListener('visibilitychange',resizeStudio);
 standalone.addEventListener('change',resizeStudio);
 handheld.addEventListener('change',resizeStudio);
-let ringIndex=0,previewMetal,daylight=false;
+let atelier=null;
+const viewState={};
 const recentPieces=new Map(),favourites=new Map();
 // A shortlist contains only public catalogue ids, scoped to this tab.
 let picks=new Set();
 try{
- const saved=JSON.parse(localStorage.getItem(pickKey)||'null');
+ const saved=JSON.parse(sessionStorage.getItem(pickKey)||localStorage.getItem(pickKey)||'null');
+ localStorage.removeItem(pickKey);
  if(saved?.until>Date.now()&&Array.isArray(saved.ids))picks=new Set(saved.ids.slice(0,48))
 }catch{}
 function persistPicks(){
  try{
-  if(picks.size)localStorage.setItem(pickKey,JSON.stringify({ids:[...picks],until:Date.now()+45*60000}));
-  else localStorage.removeItem(pickKey)
+  if(picks.size)sessionStorage.setItem(pickKey,JSON.stringify({ids:[...picks],until:Date.now()+45*60000}));
+  else sessionStorage.removeItem(pickKey)
  }catch{}
 }
+persistPicks();
+const box=createBox({scope,prefix,editor,picks,persistPicks,models:featured,onChange:()=>atelier?.updateHeart()});
 function endDraft(){
+ box.clear();
+ for(const k of Object.keys(viewState))delete viewState[k];
  recentPieces.clear();favourites.clear();picks.clear();persistPicks();
  clearTimeout(draftTimer);
  try{sessionStorage.removeItem(draftKey);sessionStorage.removeItem(prefix+'studio.mounts')}catch{}
@@ -95,7 +105,7 @@ function refreshDraft(){
   $('draft').hidden=false;$('draft').querySelector('a').href=editor(item.mode==='client'?'client':'designer')+'#resume';draftTimer=setTimeout(endDraft,left)
  }catch{endDraft()}
 }
-$('endDraft').onclick=()=>{if(confirm('Clear all drafts and versions in this tab?'))endDraft()};
+$('endDraft').onclick=()=>{if(confirm('Clear all drafts, versions and saved designs in this tab?')){endDraft();atelier?.restart()}};
 refreshDraft();
 // Only the explicit Share design action includes validated jewellery parameters.
 const shareBox=$('studioShare'),shareUrl=$('studioUrl'),shareNote=$('shareNote');
@@ -191,6 +201,17 @@ $('moreStudio').onclick=()=>{
   link.onclick=()=>{menu.close();if(typeof to==='function')to()};
   links.append(link);
  }
+ if(atelier){
+  row('My Jewellery Box',()=>box.open());
+  row('Surprise me',atelier.surprise);
+  row('Edit all details',atelier.advanced);
+  row('Share Design Studio',()=>share());
+  const switcher=document.createElement('button');
+  switcher.id='switchLight';
+  switcher.textContent=atelier.lightLabel();
+  switcher.onclick=()=>{menu.close();atelier.light()};
+  links.append(switcher);
+ }
  if(!$('draft').hidden)row('Resume design',$('draft').querySelector('a').href);
  if(download&&!download.hidden)row('Download app',()=>download.click());
  if(pieceSession)row('Share Design Studio',()=>share());
@@ -204,21 +225,13 @@ $('moreStudio').onclick=()=>{
  row('Advanced editor',editor('designer'));
  row('Gold mix','#gold');
  row('Silver guide','#silver');
- if($('surprise'))row('Surprise me',()=>$('surprise').click());
+ if(atelier)row('Reset this design',atelier.restart);
  row('Matching sets','#sets');
  row('Explore workshops','/ouroffers/');
  row('The Ring Experience','/');
- if(!$('draft').hidden)row('End design session',()=>$('endDraft').click());
+ if(!$('draft').hidden||box.size()||favourites.size)row('End design session',()=>$('endDraft').click());
  menu.showModal();
 };
-function togglePick(id){
- if(picks.has(id))picks.delete(id);
- else if(picks.size<48)picks.add(id);
- else return false;
- persistPicks();return true
-}
-// Follow the real layout box, including split view and browser chrome changes.
-// Window resize also catches a switch to a display with a different pixel ratio.
 function onLayout(element,update){
  const observer=window.ResizeObserver&&new ResizeObserver(update);
  observer?.observe(element);
@@ -255,114 +268,15 @@ function featureSets(container){
 }
 function home(){
  root.replaceChildren($('home').content.cloneNode(true));
- root.prepend(categoryBar('ring'));
- const canvas=$('feature');
- const motion=handheld.matches?window.ringMotion(480,320):window.ringMotion(720,480);
- let index=ringIndex,angle,drag,frame,orbit,model,settle,quickPending;
- const viewer=canvas.parentElement;
- const saved=$('saveFeature'),light=$('switchLight');
- const count=$('featureCount');
- const position=()=>String(index+1).padStart(2,'0')+'  /  '+samples.length;
- function syncSaved(){
-  const item=samples[index];
-  saved.setAttribute('aria-pressed',String(picks.has(item.id)));
-  saved.setAttribute('aria-label','Shortlist '+item.title)
- }
- saved.onclick=()=>{
-  if(!togglePick(samples[index].id)){
-   count.textContent='Shortlist full';return
-  }
-  count.textContent=position();syncSaved()
- };
- function updateLight(){
-  viewer.classList.toggle('daylight',daylight);
-  light.setAttribute('aria-pressed',String(daylight));
- }
- light.onclick=()=>{daylight=!daylight;updateLight();draw(true)};
- updateLight();
- const alloys=[...root.querySelectorAll('[data-alloy]')];
- function chooseAlloy(){
-  const sample=samples[index];
-  previewMetal=model.metal;
-  $('choose').href=editor('client',{id:sample.id,alloy:model.metal});
-  $('ringMetal').textContent=metal(model)+' · '+model.width+' mm';
-  for(const b of alloys)b.setAttribute('aria-pressed',String(b.dataset.alloy===model.metal));
-  orbit={};draw(true)
- }
- for(const b of alloys)b.onclick=()=>{model={...model,metal:b.dataset.alloy};chooseAlloy()};
- $('surprise').onclick=()=>select(1+Math.floor(Math.random()*(samples.length-1)));
- const previewWidth=()=>Math.max(800,Math.min(1280,Math.round(canvas.clientWidth*Math.max(2,window.devicePixelRatio||1))));
- const stopLayout=onLayout(canvas,()=>{
-  if(!drag&&!settle&&canvas.width!==previewWidth())draw(true)
+ const menuButton=$('moreStudio');
+ menuButton.id='toolMenu';
+ const current=root.querySelector('[data-action="more"]');
+ current.id='moreStudio';
+ atelier=mountAtelier({
+  root,featured,box,viewState,editor,favourites,prefix,scope,workspace,
+  menu:()=>menuButton.click(),sharePiece:item=>share(item)
  });
- disconnect=()=>{stopLayout();cancelAnimationFrame(frame);clearTimeout(settle)};
- // Give taps and swipes immediate feedback. Render the full detail only
- // once the user has stopped rotating, changing colours or switching rings.
- function draw(interactive=false){
-  clearTimeout(settle);settle=0;
-  quickPending=interactive;
-  if(frame)return;
-  frame=requestAnimationFrame(()=>{
-   frame=0;
-   if(!canvas.isConnected)return;
-   const {variant}=samples[index].model;
-   const quick=!!drag||quickPending&&handheld.matches;
-   const width=quick?motion.size:previewWidth();
-   if(canvas.width!==width){canvas.width=width;canvas.height=Math.round(width*.63)}
-   const start=performance.now();
-   const light=daylight?{mode:'daylight',angle:-.28}:undefined;
-   window.drawRing(canvas,model,variant,{...angle,light,quick,zoom:1,orbit});
-   if(drag)motion.sample(performance.now()-start);
-   else if(quick)settle=setTimeout(()=>draw(),140)
-  });
- }
- function select(delta){
-  index=(index+samples.length+delta)%samples.length;
-  const item=samples[index];
-  model=!delta&&previewMetal?{...item.model.c,metal:previewMetal}:item.model.c;
-  ringIndex=index;
-  count.textContent=position();
-  syncSaved();
-  const name=$('ringTitle');
-  name.textContent=item.title;
-  name.classList.toggle('longTitle',item.title.length>16);
-  if(delta&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   canvas.animate?.([{opacity:.45,transform:'translateX('+(delta>0?12:-12)+'px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})
-  }
-  angle={az:.32,elev:.457,roll:-.19};chooseAlloy();
- }
- function turn(dx,dy){
-  angle.az-=dx*.012;
-  angle.elev=Math.max(-1.56,Math.min(1.56,angle.elev+dy*.012));
-  draw(true);
- }
- canvas.onpointerdown=e=>{
-  if(e.button||drag)return;
-  canvas.setPointerCapture(e.pointerId);drag=e;orbit={};
- };
- canvas.onpointermove=e=>{
-  if(e.pointerId!==drag?.pointerId)return;
-  turn(e.clientX-drag.clientX,e.clientY-drag.clientY);drag=e;
- };
- canvas.onlostpointercapture=()=>{drag=null;draw(true)};
- canvas.onkeydown=e=>{
-  const step={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];
-  if(step){e.preventDefault();turn(...step)}
- };
- // Drag the object to rotate. Swipe the caption to change designs.
- const title=$('ringTitle').parentElement;
- let start;
- title.onpointerdown=e=>{if(e.isPrimary){start=e;title.setPointerCapture(e.pointerId)}};
- title.onpointercancel=()=>{start=null};
- title.onpointerup=e=>{
-  if(!start||e.pointerId!==start.pointerId)return;
-  const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
-  if(Math.abs(dx)>Math.max(32,Math.abs(dy)*1.7))select(dx<0?1:-1);
-  start=null
- };
- $('previous').onclick=()=>select(-1);
- $('next').onclick=()=>select(1);
- select(0);
+ disconnect=()=>{atelier.dispose();atelier=null;current.removeAttribute('id');menuButton.id='moreStudio'};
 }
 
 function gallery(){
@@ -386,7 +300,7 @@ function gallery(){
  }
  function matches({id,title,model:{c,variant}}){
   if(shortlisted&&!picks.has(id))return false;
-  const words=[title,metal(c),['flow','tide','melt','pebble'].includes(c.style)?'organic natural':'' ,c.bare?'':RingSettings.label(c,variant),c.style,c.finish,c.width,c.bare?'plain band':c.gems.map(g=>g.shape).join(' ')].join(' ').toLowerCase();
+  const words=[id,title,metal(c),['flow','tide','melt','pebble'].includes(c.style)?'organic natural':'' ,c.bare?'':RingSettings.label(c,variant),c.style,c.finish,c.width,c.bare?'plain band':c.gems.map(g=>g.shape).join(' ')].join(' ').toLowerCase();
   return lookup.value.trim().toLowerCase().split(/\s+/).every(k=>words.includes(k))
  }
  savedOnly.onclick=()=>{shortlisted=!shortlisted;refresh()};
@@ -444,10 +358,10 @@ function gallery(){
    const t=a.querySelector('canvas');models.set(t,item.model);const tile=document.createElement('div'),save=document.createElement('button');
    tile.className='showPiece';save.className='pickRing';save.setAttribute('aria-label','Shortlist '+item.title);
    save.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z"/></svg>';
-   save.setAttribute('aria-pressed',String(picks.has(item.id)));
+   save.setAttribute('aria-pressed',String(box.has(item)));
    save.onclick=()=>{
-    if(!togglePick(item.id)){notice.textContent='Shortlist full. Remove a ring to add another.';return}
-    save.setAttribute('aria-pressed',String(picks.has(item.id)));tally();
+    if(!box.toggle(item)){notice.textContent='Shortlist full. Remove a ring to add another.';return}
+    save.setAttribute('aria-pressed',String(box.has(item)));tally();
     if(shortlisted)refresh()
    };
    tile.append(a,save);grid.append(tile);observer.observe(t);

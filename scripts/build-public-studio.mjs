@@ -63,10 +63,10 @@ function protect(html){
  const hashes=[...html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/gi)].map(([,src])=>"'sha256-"+blob(src)+"'");
  assert(hashes.length>0);
  assert.doesNotMatch(html,/ring-studio-720|\/(?:staff\/|jewellers\b|api\/|designer\/home|studio\/(?:attach|booking-))|data-can-publish|STUDIO_WEBSITE_INTAKE|__Host-ring_staff/);
- const csp="default-src 'none'; script-src "+hashes.join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'";
+ const csp="default-src 'none'; script-src "+hashes.join(' ')+"; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'";
  return html.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+head)
 }
-const studioCSS=css('style reference plan workspace zones sculpt client client-guide gem-layout consult pricing modeling edition try-on six duet creation setting-picker guided photo-match outline seven mobile drawing');
+const studioCSS=css('luxe style reference plan workspace zones sculpt client client-guide gem-layout consult pricing modeling edition try-on six duet creation setting-picker guided photo-match outline seven mobile drawing');
 const style=async source=>(await transform(source,{loader:'css',minify:true,legalComments:'none'})).code;
 save(out+'editor.css',await style(studioCSS));
 const samples=clean(S('samples.js'))+'\n;samples.push(...'+JSON.stringify(catalog)+');';
@@ -86,7 +86,7 @@ const client=protect(apply(D('base.html').replace('<style>/*__CSS__*/</style>','
 }));
 for(const target of ['client','designer'])save(out+target+'.html',client);
 const browser=await build({entryPoints:[dir+'showroom/main.js'],bundle:true,write:false,platform:'browser',target:'es2022',format:'iife',minify:true,legalComments:'none'});
-const styles=await style([S('style.css'),S('metals.css'),S('pieces.css'),D('outline.css'),S('mobile.css')].join('\n'));
+const styles=await style([S('style.css'),S('metals.css'),S('pieces.css'),D('outline.css'),S('mobile.css'),S('atelier.css')].join('\n'));
 const home=protect(S('index.html').replace('/*STYLES*/',()=>styles).replace('/*SCRIPT*/',()=>browser.outputFiles[0].text));
 save(out+'index.html',home);
 const release=createHash('sha256').update(home+client+studioCSS+raw('sw.js'));

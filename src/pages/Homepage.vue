@@ -1,94 +1,85 @@
 <template>
-    <div ref="homepageRoot" class="relative isolate w-full overflow-hidden">
-        <section id="hero" class="home-hero">
-            <div class="hero-copy">
-                <p class="hero-label atelier-label">{{ heroLabel }}</p>
-                <h1 class="hero-heading">Make Your Own Ring in Negombo, Sri Lanka</h1>
-                <p class="hero-description">{{ heroDescription }}</p>
-                <div class="hero-actions">
-                    <a :href="DESIGN_STUDIO_URL" target="_blank" rel="noopener noreferrer" class="ui-button ui-button-solid">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round">
-                            <path d="m7.5 5 2-2.5h5L16.5 5 12 9.5zM7.5 5h9"/>
-                            <circle cx="12" cy="14.5" r="7"/>
-                        </svg>
-                        Design Ring
-                    </a>
-                    <RouterLink to="/ouroffers/" class="ui-button ui-button-outline">Explore Packages</RouterLink>
+    <div ref="homepageRoot" class="relative isolate w-full overflow-hidden bg-(--color-lightbeige)">
+        <div class="welcome">
+            <section id="hero" class="home-hero">
+                <div class="hero-copy">
+                    <p class="kicker">{{ heroLabel }}</p>
+                    <h1 class="hero-heading">Make your own <br>ring in <em>Negombo.</em></h1>
+                    <p class="hero-description">{{ heroDescription }}</p>
+                    <div class="hero-actions">
+                        <a :href="DESIGN_STUDIO_URL" class="hero-cta">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 5 2-2.5h5L16.5 5 12 9.5zM7.5 5h9"/><circle cx="12" cy="14.5" r="7"/></svg>
+                            Design a ring
+                        </a>
+                        <RouterLink to="/bookexperience/" class="hero-cta hero-outline">Book a workshop</RouterLink>
+                    </div>
+                    <div class="session-link">
+                        <span v-if="fromPrice">From <b>{{ fromPrice }}</b> per person</span>
+                        <RouterLink class="text-link" :to="packagesPreviewContent.enabled ? '/#packages' : '/ouroffers/'">
+                            See packages
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+                        </RouterLink>
+                    </div>
                 </div>
-                <div class="session-link">
-                    <p v-if="fromPrice">From <strong>{{ fromPrice }}</strong> per person</p>
-                    <RouterLink to="/bookexperience/" aria-label="See times for a workshop">
-                        See times
-                        <svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
-                    </RouterLink>
-                </div>
-            </div>
-            <div class="hero-gallery" role="group" aria-label="Workshop photography"
-                @touchstart.passive="beginPhotoSwipe" @touchend.passive="endPhotoSwipe" @touchcancel="swipe = null"
-                @keydown.left.prevent="changePhoto(-1)" @keydown.right.prevent="changePhoto(1)">
-                <img :key="heroPhoto.image" :src="heroPhoto.image" :alt="heroPhoto.alt"
-                    :width="heroPhoto.width" :height="heroPhoto.height"
-                    fetchpriority="high" decoding="async" class="hero-photo" :style="{objectPosition: heroPhoto.position}">
-                <div class="hero-social" role="group" aria-label="Follow the studio" @touchstart.stop @keydown.stop>
-                    <SocialLink network="Instagram" icon-only />
-                    <SocialLink network="TikTok" icon-only />
-                </div>
-                <div class="hero-selector">
-                    <span aria-live="polite" aria-atomic="true">
-                        <span class="sr-only">{{ photo + 1 }} of {{ heroPhotos.length }}. {{ heroPhoto.alt }}</span>
-                        <span class="photo-index" aria-hidden="true">0{{ photo + 1 }}</span>
-                        <span class="photo-track" aria-hidden="true">
-                            <i v-for="(_,idx) in heroPhotos" :key="idx" :class="{ active:idx === photo }"></i>
+                <figure class="hero-gallery" aria-label="At our Negombo workbench" aria-roledescription="carousel"
+                    @touchstart.passive="beginPhotoSwipe" @touchend.passive="endPhotoSwipe" @touchcancel="swipe = null"
+                    @keydown.left.prevent="changePhoto(-1)" @keydown.right.prevent="changePhoto(1)">
+                    <img v-for="(item,idx) in heroPhotos" :key="item.image" :src="toWebImage(item.image)" :alt="item.alt"
+                        :width="item.width" :height="item.height" :aria-hidden="idx!==photo" :fetchpriority="idx===0?'high':'low'"
+                        draggable="false" decoding="async" class="hero-photo" :style="{objectPosition:item.position}"
+                        @error="useClientImage($event, item.fallback)">
+                    <figcaption class="hero-selector">
+                        <span class="photo-index" aria-live="polite" aria-atomic="true">
+                            <span class="sr-only">{{ photo + 1 }} of {{ heroPhotos.length }}. {{ heroPhotos[photo].alt }}</span>
+                            <span aria-hidden="true">0{{ photo + 1 }}</span>
+                            <span class="photo-track" aria-hidden="true" :style="{ '--slide': photo }"></span>
+                            <span aria-hidden="true">0{{ heroPhotos.length }}</span>
                         </span>
-                        <span class="photo-index" aria-hidden="true">0{{ heroPhotos.length }}</span>
-                    </span>
-                    <button v-for="step in [-1,1]" :key="step" type="button"
-                        :aria-label="step === 1 ? 'Next workshop photo' : 'Previous workshop photo'"
-                        @click="changePhoto(step)">
-                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                            <path :d="step === 1 ? 'M3 10h14m-6-6 6 6-6 6' : 'M17 10H3m6-6-6 6 6 6'"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <section v-if="packagesPreviewContent.enabled !== false" id="packages" class="atelier-wrap workshop-preview">
-            <div class="preview-head">
-                <div>
-                    <p class="atelier-label">{{ packagesPreviewContent.eyebrow }}</p>
-                    <h2 class="atelier-title mt-2">{{ packagesPreviewContent.heading }}</h2>
-                </div>
-                <RouterLink to="/ouroffers/#compare" class="atelier-text-link">Compare packages →</RouterLink>
-            </div>
-            <div class="preview-grid">
-                <article v-for="pkg in homepagePackages" :key="pkg.key || pkg.name" class="workshop-card">
-                    <RouterLink v-if="pkg.designs.length" class="preview-image" :to="{path:'/ouroffers/',query:{tier:pkg.key}}"
-                        :aria-label="'Explore ' + pkg.name + ' designs'">
-                        <img :src="pkg.designs[0].image" :alt="pkg.designs[0].name + ' ring, 3D preview'" width="600" height="450" loading="lazy" decoding="async">
+                        <button v-for="step in [-1,1]" :key="step" type="button"
+                            :aria-label="step === 1 ? 'Next workshop photo' : 'Previous workshop photo'"
+                            @click="changePhoto(step)">
+                            <svg aria-hidden="true" viewBox="0 0 24 24">
+                                <path :d="step === 1 ? 'M4 12h16m-7-7 7 7-7 7' : 'M20 12H4m7-7-7 7 7 7'"/>
+                            </svg>
+                        </button>
+                    </figcaption>
+                </figure>
+            </section>
+            <section v-if="packagesPreviewContent.enabled" id="packages" class="workshop-preview">
+                <p class="kicker">{{ packagesPreviewContent.eyebrow }}</p>
+                <div class="preview-head">
+                    <h2>{{ packagesPreviewContent.heading }}</h2>
+                    <RouterLink to="/custom-jewellery-sri-lanka/#enquire" class="text-link">Prefer a custom order?
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
                     </RouterLink>
-                    <div class="preview-detail">
+                </div>
+                <div class="preview-grid">
+                    <article v-for="pkg in homepagePackages" :key="pkg.key || pkg.name" class="workshop-card">
+                        <p class="kicker">{{ duration(pkg).replace('1.5–2 hours','1½–2 hours') }}</p>
                         <h3>{{ pkg.name }}</h3>
-                        <p class="preview-price">{{ pricePerPerson(pkg) ? formatLkr(pricePerPerson(pkg)) + ' per person' : pkg.tag }}</p>
-                        <p>{{ duration(pkg) }}</p>
-                        <p class="preview-description">{{ pkg.summary || pkg.fullDescription }}</p>
-                        <div class="preview-links">
-                            <RouterLink :to="bookingLink(pkg)" class="preview-book" :aria-label="'Check times for ' + pkg.name">Check times</RouterLink>
-                            <RouterLink :to="{path:'/ouroffers/', query:{tier:pkg.key}}" :aria-label="'View ' + pkg.name + ' details'">
-                                {{ pkg.designs.length ? pkg.designs.length + ' designs' : 'Details' }} →
+                        <p>{{ pkg.summary || pkg.fullDescription }}</p>
+                        <strong v-if="pricePerPerson(pkg)">{{ formatLkr(pricePerPerson(pkg)) }} <span>per person</span></strong>
+                        <strong v-else>{{ pkg.tag }}</strong>
+                        <div class="package-actions">
+                            <RouterLink :to="bookingLink(pkg)" class="text-link" :aria-label="'Check times for ' + pkg.name">Check times
+                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+                            </RouterLink>
+                            <RouterLink :to="{path:'/ouroffers/',query:{tier:pkg.key}}" class="package-designs" :aria-label="'View ' + pkg.name + ' details and designs'">
+                                {{ pkg.designs.length ? pkg.designs.length + ' designs' : 'Details' }}
                             </RouterLink>
                         </div>
-                    </div>
-                </article>
-            </div>
-            <div class="preview-foot">
-                <p>{{ packagesPreviewContent.description }}</p>
-                <div>
-                    <RouterLink :to="pageLink(packagesPreviewContent.ctaLink)" class="ui-button ui-button-solid px-5">{{ packagesPreviewContent.ctaLabel }}</RouterLink>
-                    <RouterLink to="/bookexperience/?mode=enquiry" class="atelier-text-link">Send an enquiry →</RouterLink>
+                    </article>
                 </div>
-            </div>
-        </section>
+                <div class="preview-foot">
+                    <p>{{ packagesPreviewContent.description }}</p>
+                    <div>
+                        <RouterLink :to="pageLink(packagesPreviewContent.ctaLink)" class="text-link">{{ packagesPreviewContent.ctaLabel }} →</RouterLink>
+                        <RouterLink to="/ouroffers/#compare" class="package-designs">Compare packages</RouterLink>
+                        <RouterLink to="/bookexperience/?mode=enquiry" class="package-designs">Send an enquiry</RouterLink>
+                    </div>
+                </div>
+            </section>
+        </div>
 
         <section class="atelier-wrap choose" aria-labelledby="occasion-title">
             <p class="atelier-label">Your visit</p>
@@ -109,6 +100,8 @@
                 </div>
             </div>
             <div class="commission">
+                <img src="/uploads/sawing-silver-ring-negombo.jpeg" alt="Trimming a silver ring by hand with a jeweller’s saw"
+                    width="941" height="1672" loading="lazy" decoding="async">
                 <div><h3>Prefer us to make it?</h3><p>Share an idea for a custom piece. Ask about collection in Negombo, delivery in Sri Lanka or international shipping.</p></div>
                 <RouterLink class="atelier-text-link" to="/custom-jewellery-sri-lanka/">Enquire about custom jewellery →</RouterLink>
             </div>
@@ -134,6 +127,11 @@
                     <Card v-for="(card,index) in experienceCards" :fallback-image="fallbackCardImage(card,index)" :key="card.key"
                         class="experience-card mx-auto w-full max-w-md md:max-w-none" :title="card.title" :line-one="card.lineOne || ''"
                         :line-two="card.lineTwo || ''" :image="card.image" :image-alt="card.imageAlt" />
+                </div>
+                <div class="workshop-social" role="group" aria-label="Follow the studio">
+                    <RouterLink to="/gallery/" class="atelier-text-link">Workshop gallery</RouterLink>
+                    <SocialLink network="Instagram" />
+                    <SocialLink network="TikTok" />
                 </div>
             </div>
         </section>
@@ -239,7 +237,8 @@ import CmsRichText from '../components/CmsRichText.vue';
 import { useEditorialPage } from '../composables/useEditorialPage.js';
 const { page: editorialPage, section } = useEditorialPage('/');
 const visitSteps = computed(() => editorialPage.value?.sections?.filter(item => /^visitStep/.test(item.key)) ?? []);
-import { initialContent } from '../utils/sanity.js';
+import { useClientImage } from '../utils/contentFallback.js';
+import { initialContent, toWebImage } from '../utils/sanity.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { catalog, duration, bookingLink } from '../utils/workshopDesigns.js';
 import Card from '../components/Card.vue';
@@ -286,11 +285,11 @@ const heroContent = computed(() => cmsHomepageContent.value?.hero ?? {});
 const heroLabel = computed(() => heroContent.value.eyebrow === fallbackHomepage.hero.eyebrow
     ? 'Private jewellery workshops' : heroContent.value.eyebrow);
 const heroDescription = computed(() => heroContent.value.subheadline === fallbackHomepage.hero.subheadline
-    ? 'Shape, solder and polish your ring with a local jeweller. No experience needed. Wear it home the same day.'
+    ? 'Shape, solder and polish a silver ring with a local jeweller. Wear it home the same day.'
     : heroContent.value.subheadline);
 const photo = ref(0);
 function changePhoto(delta) {
-    photo.value = (photo.value + delta + heroPhotos.length) % heroPhotos.length;
+    photo.value = (photo.value + delta + heroPhotos.value.length) % heroPhotos.value.length;
 }
 let swipe = null;
 function beginPhotoSwipe(event) {
@@ -303,13 +302,15 @@ function endPhotoSwipe(event) {
     swipe = null;
     if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy)) changePhoto(dx < 0 ? 1 : -1);
 }
-// Keep the original uploads and dimensions, including the JPEGs.
-const heroPhotos = [
-    { image:'/uploads/sawing-silver-ring-negombo.jpeg', alt:'Cutting a silver ring with a jeweller’s saw at our Negombo workbench', width:941, height:1672, position:'57% 78%' },
-    { image:'/uploads/negombo-ring-making-bench.webp', alt:'Guests shaping and finishing rings side by side', width:707, height:1536, position:'50% 72%' },
-    { image:'/uploads/shaping-a-band-negombo.jpeg', alt:'A guest positioning a silver band with tweezers', width:941, height:1672, position:'50% 68%' },
-];
-const heroPhoto = computed(() => heroPhotos[photo.value]);
+// Resolve the workshop's original carousel through the CMS, with matching local copies.
+const heroPhotos = computed(() => [
+    { image:cmsHomepageContent.value.aMoment?.image, alt:cmsHomepageContent.value.aMoment?.imageAlt,
+      fallback:fallbackHomepage.aMoment.image, width:934, height:1685, position:'50% 43%' },
+    { image:heroContent.value.image, alt:heroContent.value.imageAlt,
+      fallback:fallbackHomepage.hero.image, width:900, height:1600, position:'50% 49%' },
+    { image:'/uploads/guests-take-rings-home.webp', alt:'Two workshop guests showing their handmade rings',
+      fallback:fallbackHomepage.hero.image, width:1093, height:1439, position:'50% 42%' },
+]);
 
 const occasion = ref(0);
 const occasions = [
@@ -336,7 +337,8 @@ const packagesPreviewContent = computed(() => ({
     enabled: cmsHomepageContent.value?.packagesPreview?.enabled ?? true,
     eyebrow: cmsHomepageContent.value?.packagesPreview?.eyebrow === fallbackHomepage.packagesPreview.eyebrow
         ? 'Workshop packages' : cmsHomepageContent.value?.packagesPreview?.eyebrow || 'Find your workshop',
-    heading: cmsHomepageContent.value?.packagesPreview?.heading || 'Made for your moment.',
+    heading: cmsHomepageContent.value?.packagesPreview?.heading === fallbackHomepage.packagesPreview.heading
+        ? 'Choose your workshop.' : cmsHomepageContent.value?.packagesPreview?.heading || 'Choose your workshop.',
     description: cmsHomepageContent.value?.packagesPreview?.description === fallbackHomepage.packagesPreview.description
         ? 'Unsure which workshop fits your idea? Send a question or check times with “Help me choose”.'
         : cmsHomepageContent.value?.packagesPreview?.description ?? '',
@@ -557,44 +559,124 @@ onBeforeUnmount(() => {
 .moment-photo { aspect-ratio: 4 / 5; max-height: 37rem; object-position: center 55%; }
 .craft-atmosphere { height: clamp(360px, 50vw, 580px); }
 .craft-atmosphere img { object-position: center 69%; }
-.home-hero {
-  width:min(92%,82.5rem); margin:calc(var(--mast-height) + clamp(1rem,2.3vh,1.9rem)) auto 0;
-  display:grid; grid-template-columns:1fr 1.03fr; overflow:hidden; border-radius:22px;
-  background:linear-gradient(105deg,#f4ede1,#ede1cd);
+/* Let the site navigation stay fixed without displacing the first row. */
+.welcome {
+  --inset:clamp(32px,4vw,58px);
+  --wrap:min(92%,1320px);
+  color:var(--color-darkbrown);
+  font:400 15px/1.55 var(--atelier-sans);
+  padding-top:calc(var(--mast-height) + 1px);
 }
-.hero-copy {
-  padding:clamp(2rem,min(5.2vw,6.8svh),5rem) clamp(1.65rem,3.75vw,4rem);
-  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+.welcome :where(h1,h2,h3) { font:400 1em/1.05 var(--atelier-serif); letter-spacing:-.042em; text-wrap:wrap; }
+.welcome .hero-heading { text-wrap:wrap; }
+.welcome button { cursor:pointer; touch-action:manipulation; }
+.welcome svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+.hero-cta { display:inline-flex; justify-content:center; align-items:center; gap:10px; min-height:53px; border-radius:11px; background:#40291f; color:#fffaf0; padding:0 clamp(20px,1.9vw,30px); font:600 15px/1.2 var(--atelier-sans); white-space:nowrap }
+.hero-cta:hover { background:#613e2a }
+.hero-cta.hero-outline { background:transparent; border:1px solid #ad8c6e; color:var(--color-darkbrown) }
+.hero-cta.hero-outline:hover { background:#fff9 }
+.home-hero { display:grid; grid-template-columns:49.5% 50.5%; width:var(--wrap); min-height:clamp(540px,min(43vw,69svh),650px); margin:clamp(18px,2.4svh,28px) auto 0; overflow:hidden; border-radius:22px; background:linear-gradient(115deg,#f6efe3,#f0e4d0 67%) }
+.hero-copy { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:clamp(40px,4vw,66px) var(--inset); position:relative }
+.kicker { display:flex; align-items:center; gap:13px; font:600 11px/1.3 var(--atelier-sans); letter-spacing:.18em; text-transform:uppercase; color:var(--color-action) }
+.hero-copy .kicker:before { content:""; height:1px; width:31px; background:#ac835e }
+.hero-copy h1 { font-size:clamp(50px,6.08vw,88px); line-height:.98; letter-spacing:-.042em; margin:.26em 0 .28em -0.025em }
+.welcome h1 em { font-weight:400; color:#915c31 }
+.hero-description { font-size:clamp(16px,1.23vw,18px); line-height:1.58; letter-spacing:-.012em; max-width:39ch; color:var(--color-mutedbrown); text-wrap:pretty }
+.hero-actions { display:flex; gap:12px; margin-top:clamp(25px,2.4vw,36px) }
+.hero-actions svg { width:21px; height:21px }
+.session-link { display:flex; align-items:center; gap:20px; flex-wrap:wrap; row-gap:0; font-size:14px; color:var(--color-mutedbrown); margin:13px 0 -10px }
+.session-link b { color:var(--color-darkbrown); font-weight:600 }
+.text-link { color:var(--color-action); font-weight:600; display:inline-flex; align-items:center; gap:8px; min-height:44px }
+.text-link svg { width:17px; height:17px; transition:transform .2s }
+.text-link:hover svg { transform:translateX(3px) }
+.hero-gallery { position:relative; overflow:hidden; isolation:isolate; touch-action:pan-y pinch-zoom; background:#eee2ce }
+.hero-gallery img { position:absolute; inset:0; display:block; object-fit:cover; height:100%; width:100%; transition:opacity .42s; opacity:0; user-select:none; -webkit-user-drag:none }
+.hero-gallery img[aria-hidden="false"] { opacity:1 }
+.hero-selector { position:absolute; bottom:0; left:0; right:0; display:flex; align-items:center; gap:10px; color:#fffdf8; padding:66px 26px 24px; background:linear-gradient(to top,rgba(30,15,5,.60),transparent); pointer-events:none }
+.hero-selector button { pointer-events:auto; width:43px; height:43px; display:grid; place-items:center; border:1px solid #fff9ed99; border-radius:50%; background:#29150822; backdrop-filter:blur(5px) }
+.hero-selector button:hover { color:var(--color-darkbrown); background:var(--color-lightbeige) }
+.hero-selector svg { stroke-width:1.4; width:22px; height:22px }
+.photo-index { display:flex; align-items:center; gap:11px; margin-right:auto; font-size:12px; letter-spacing:.1em; font-weight:600; line-height:1; font-variant-numeric:tabular-nums }
+.photo-track { position:relative; width:80px; height:2px; background:#fff7 }
+.photo-track:after { content:""; display:block; background:#fff; height:100%; width:33.3333%; transform:translateX(calc(var(--slide,0) * 100%)); transition:transform .33s ease }
+.workshop-preview { width:calc(var(--wrap) - 2 * var(--inset)); margin:0 auto; padding-top:clamp(48px,4.4vw,64px); scroll-margin-top:calc(var(--mast-height) + 10px) }
+.preview-head { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-top:11px }
+.preview-head .text-link { font-size:14px }
+.preview-head h2 { font-size:clamp(42px,4vw,60px) }
+.preview-grid { display:grid; grid-template-columns:repeat(3,1fr); margin-top:32px; gap:clamp(26px,3vw,42px) }
+.workshop-card { border-top:1px solid #c9af92; padding-top:23px; display:flex; flex-direction:column; align-items:start; gap:12px }
+.workshop-card .kicker { letter-spacing:.13em; font-size:10.5px }
+.workshop-card h3 { font-size:clamp(30px,2.34vw,36px); letter-spacing:-.03em }
+.workshop-card p:not(.kicker) { color:var(--color-mutedbrown); max-width:65ch; text-wrap:pretty }
+.workshop-card strong { font:600 15px/1.4 var(--atelier-sans); margin-top:auto; padding-top:6px }
+.workshop-card strong span { font-size:14px; font-weight:400; color:var(--color-mutedbrown) }
+@media(max-width:1080px){
+  .home-hero { min-height:510px }
+  .hero-actions .hero-cta { padding:0 17px; font-size:14px; gap:7px }
+  .session-link { gap:12px; font-size:13px }
+  .kicker { font-size:10px }
+  .workshop-card { font-size:14px }
 }
-.hero-label { display:flex; align-items:center; gap:12px; }
-.hero-label::before { content:""; flex:none; width:30px; height:1px; background:#a68060; }
-.hero-heading {
-  font:400 clamp(2.7rem,min(5.05vw,8.8svh),4.9rem)/1.02 var(--atelier-serif);
-  letter-spacing:-.047em; margin:1.3rem 0 1.15rem; max-width:15ch;
+@media(max-width:960px){
+  .home-hero { min-height:460px }
+  .hero-actions .hero-cta { font-size:13px; padding:0 13px; min-height:48px }
+  .hero-actions { gap:9px }
+  .workshop-preview { width:var(--wrap) }
+  .hero-description { font-size:15px }
+  .session-link { font-size:12px; gap:10px }
 }
-.hero-description { max-width:38ch; font-size:clamp(.96rem,1.23vw,1.12rem); line-height:1.55; color:#645549; }
-.hero-actions { display:flex; gap:.7rem; margin-top:1.8rem; }
-.hero-actions a { min-height:51px; gap:.6rem; padding:.75rem clamp(1rem,1.75vw,1.8rem); }
-.session-link { display:flex; width:100%; flex-wrap:wrap; align-items:center; gap:0 16px; margin:1rem 0 -.5rem; font-size:.87rem; color:#645549; }
-.session-link strong { color:var(--color-darkbrown); font-weight:600; }
-.session-link a { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--color-action); font-weight:600; }
-.session-link a svg { transition:transform .22s ease; }
-.session-link a:hover svg { transform:translateX(4px); }
-.hero-gallery { touch-action:pan-y pinch-zoom; position:relative; overflow:hidden; color:white; background:#66503f; }
-.hero-social { position:absolute; top:clamp(.75rem,2vw,1.5rem); left:clamp(.85rem,2vw,1.6rem); display:flex; align-items:center; border-radius:999px; border:1px solid #ffffff85; background:#24170fb3; backdrop-filter:blur(8px); }
-.hero-social::before { content:""; width:1px; height:17px; background:#ffffff66; order:1; }
-.hero-social a { border-radius:50%; }
-.hero-social a:last-child { order:2; }
-.hero-social a:is(:hover,:focus-visible) { background:var(--color-lightbeige); color:var(--color-darkbrown); }
-.hero-photo { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; animation:showPhoto .36s ease-out; }
-@keyframes showPhoto { from {opacity:.7} to {opacity:1} }
-.hero-selector { display:flex; position:absolute; inset:auto 0 0; gap:10px; align-items:center; padding:4.4rem 1.6rem 1.45rem; background:linear-gradient(#24170700,#1b130b99); }
-.hero-selector > span { display:flex; flex:1; align-items:center; gap:10px; font-size:.72rem; font-variant-numeric:tabular-nums; line-height:1; letter-spacing:.08em; font-weight:600; }
-.photo-track { display:flex; width:70px; }
-.photo-track i { flex:1; height:2px; background:#ffffff50; }
-.photo-track .active { background:#fff; }
-.hero-selector button { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:#2c1d1444; backdrop-filter:blur(8px); border:1px solid #ffffffb3; cursor:pointer; }
-.hero-selector button:is(:hover,:focus-visible) { background:var(--color-lightbeige); color:var(--color-darkbrown); }
+@media(max-width:799px){
+  .welcome { --wrap:min(91%,620px) }
+  .home-hero { grid-template-columns:100%; border-radius:18px; margin-top:14px; min-height:0 }
+  .hero-gallery { grid-row:1; height:clamp(212px,33svh,367px) }
+  .hero-selector { padding:44px 15px 14px; gap:8px }
+  .hero-selector button { width:40px; height:40px }
+  .hero-selector svg { width:19px; height:19px }
+  .photo-track { width:56px }
+  .photo-index { font-size:11px; gap:8px }
+  .hero-copy { padding:clamp(24px,6vw,35px) clamp(17px,5.4vw,34px) 21px }
+  .kicker { font-size:10px; letter-spacing:.16em; gap:9px }
+  .hero-copy .kicker:before { width:22px }
+  .hero-copy h1 { font-size:clamp(37px,12.85vw,68px); margin:.28em 0 .27em -.025em }
+  .hero-description { max-width:48ch; font-size:15px; line-height:1.5 }
+  .hero-actions { width:100%; margin-top:22px; gap:9px }
+  .hero-actions .hero-cta { flex:1; padding:0 6px; font-size:clamp(12px,3.52vw,15px); border-radius:10px; min-height:48px; gap:7px }
+  .hero-actions svg { width:18px; height:18px }
+  .session-link { font-size:13px; margin:10px 0 -10px; width:100%; justify-content:space-between; gap:5px }
+  .session-link .text-link { gap:6px }
+  .workshop-preview { padding-top:45px }
+  .preview-head { margin-top:10px }
+  .preview-head h2 { font-size:clamp(33px,10.2vw,51px) }
+  .preview-head .text-link { display:none }
+  .preview-grid { grid-template-columns:1fr; gap:18px; margin-top:22px }
+  .workshop-card { padding-top:20px; gap:9px; font-size:15px }
+  .workshop-card h3 { font-size:32px }
+}
+@media(max-width:375px){
+  .session-link { font-size:12px }
+  .hero-description { font-size:14px }
+  .hero-copy { padding:20px 16px 15px }
+}
+@media(max-width:799px) and (max-height:725px){
+  .hero-gallery { height:27svh; min-height:138px }
+  .hero-actions { margin-top:16px }
+  .hero-actions .hero-cta { min-height:44px }
+  .session-link { margin-top:4px }
+  .hero-copy { padding-block:17px 14px }
+  .home-hero { margin-top:10px }
+}
+@media(max-width:345px){
+  .hero-copy .kicker { font-size:9px }
+  .hero-actions .hero-cta { gap:5px; font-size:12px }
+  .session-link { font-size:11.5px }
+  .session-link .text-link { gap:3px }
+}
+.package-actions, .preview-foot, .preview-foot > div, .workshop-social { display:flex; align-items:center; justify-content:space-between; gap:4px 20px; flex-wrap:wrap; }
+.package-designs { display:inline-flex; align-items:center; font-size:14px; min-height:44px; color:var(--color-action); text-decoration:underline; text-underline-offset:4px; }
+.preview-foot { margin:clamp(24px,4vw,50px) 0; padding:18px 0; border-block:1px solid var(--color-border); }
+.preview-foot p { color:var(--color-mutedbrown); }
+.workshop-social { margin-top:24px; justify-content:center; color:var(--color-action); font-size:14px; }
+.commission img { width:135px; height:114px; object-fit:cover; object-position:50% 78%; border-radius:13px; }
 .choose { padding-bottom:clamp(3rem,5vw,5.25rem); }
 .commission { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
 .occasion-options,.paths { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
@@ -616,80 +698,14 @@ onBeforeUnmount(() => {
   .occasion-options button { padding:.5rem .78rem; font-size:.84rem; }
   .commission { align-items:flex-start; flex-direction:column; }
 }
-.workshop-preview { padding-block:clamp(3rem,5vw,5.25rem); }
-.preview-head,.preview-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
-.preview-head a,.preview-foot a { flex-shrink:0; }
-.preview-head a { align-self:flex-end; }
-.preview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1.3rem,2.4vw,2.5rem); margin-block:2.1rem; }
-.workshop-card,.preview-detail { display:flex; flex-direction:column; }
-.preview-image { display:block; border-radius:18px; overflow:hidden; }
-.preview-image img { width:100%; aspect-ratio:4/3; object-fit:cover; transition:transform .5s; }
-.preview-image:is(:hover,:focus-visible) img { transform:scale(1.045); }
-.preview-detail { flex:1; color:var(--color-mutedbrown); font-size:.92rem; }
-.workshop-card h3 { color:var(--color-darkbrown); font:400 clamp(1.5rem,2.1vw,2.1rem)/1.18 var(--atelier-serif); letter-spacing:-.03em; margin:1.2rem 0 .65rem; }
-.preview-price { font-weight:600; color:var(--color-brown); }
-.preview-description { margin:.7rem 0 1.1rem; }
-.preview-links { display:flex; align-items:center; gap:clamp(.7rem,1.4vw,1.4rem); margin-top:auto; }
-.preview-links a { display:inline-flex; align-items:center; min-height:44px; color:var(--color-action); font-size:.86rem; font-weight:600; }
-.preview-links .preview-book { justify-content:center; color:var(--color-brown); border:1px solid #aa917a; border-radius:11px; padding-inline:1rem; }
-.preview-links .preview-book:hover { background:var(--color-brown); border-color:var(--color-brown); color:white; }
-.preview-links a:not(.preview-book):hover { text-decoration:underline; text-underline-offset:.24rem; }
-.preview-foot { padding-top:1.6rem; border-top:1px solid var(--color-border); }
-.preview-foot > div { display:flex; align-items:center; gap:.65rem 1.25rem; }
-.preview-foot p { max-width:42rem; font-size:.95rem; color:var(--color-mutedbrown); }
 .moment-photo,.experience-card,.visit-panel,#reviews article { border-radius:18px; }
 #reviews article { border:1px solid var(--color-border); }
 #reviews button { cursor:pointer; }
 #reviews button:hover { background-color:var(--color-panel); }
-@media(max-width:1040px) {
-  .hero-actions a { min-height:48px; gap:.35rem; padding:.7rem .95rem; font-size:.84rem; }
-  .hero-actions { gap:.5rem; }
-  .preview-foot > div { flex-direction:column; gap:.2rem; }
-}
 @media(max-width:849px) {
-  .home-hero { width:min(91%,40rem); grid-template-columns:100%; margin-top:calc(var(--mast-height) + .85rem); border-radius:18px; }
-  .hero-gallery { grid-row:1; height:clamp(12rem,31svh,19rem); }
-  .hero-selector { gap:7px; padding:2.4rem 1rem .8rem; }
-  .hero-selector button { width:44px; height:44px; }
-  .hero-selector > span { font-size:.68rem; gap:7px; }
-  .photo-track { width:54px; }
-  .hero-copy { padding:clamp(1.2rem,5.6vw,2.2rem) clamp(1rem,5vw,2.3rem) 1.1rem; }
-  .hero-heading { font-size:clamp(1.82rem,9.32vw,3.7rem); max-width:18ch; margin:.72rem 0; }
-  .hero-label { font-size:.625rem; letter-spacing:.16em; gap:8px; }
-  .hero-label::before { width:19px; }
-  .hero-description { font-size:.94rem; line-height:1.5; max-width:46ch; }
-  .hero-actions { width:100%; margin-top:1.15rem; }
-  .hero-actions a { flex:1; padding:.65rem .28rem; min-height:46px; gap:.32rem; font-size:clamp(.75rem,3.4vw,.93rem); }
-  .session-link { gap:0 10px; justify-content:space-between; margin-top:.35rem; font-size:clamp(.74rem,3.28vw,.9rem); }
-  .session-link a { gap:4px; }
-  .preview-head,.preview-foot { display:block; }
-  .preview-grid { margin:.35rem 0 0; grid-template-columns:1fr; gap:0; }
-  .workshop-card { flex-direction:row; align-items:center; gap:1rem; padding:1rem 0; border-top:1px solid var(--color-border); }
-  .preview-image { width:35%; max-width:12rem; border-radius:12px; }
-  .preview-image img { aspect-ratio:4/3; }
-  .workshop-card h3 { font-size:clamp(1.2rem,5.3vw,1.65rem); margin:0 0 .3rem; }
-  .preview-detail { font-size:.82rem; }
-  .preview-links { gap:.65rem; margin-bottom:-.5rem; }
-  .preview-links a { font-size:.8rem; }
-  .preview-links .preview-book { border:0; padding-inline:0; text-decoration:underline; text-underline-offset:.26rem; }
-  .preview-links .preview-book:hover { background:transparent; color:var(--color-action); }
-  .preview-description { display:none; }
-  .preview-foot > div { align-items:stretch; margin-top:1rem; }
-  .preview-foot .atelier-text-link { justify-content:center; }
-  .preview-foot p { font-size:.9rem; }
-  .preview-head .atelier-label { font-size:.65rem; }
   .moment-photo { max-height:22rem; }
   .craft-atmosphere { height:24rem; }
-}
-@media(max-width:370px) {
-  .hero-actions a { font-size:.755rem; }
-  .hero-gallery { height:clamp(10.5rem,28svh,12rem); }
-  .hero-description { font-size:.88rem; }
-  .hero-copy { padding:1.15rem .9rem .9rem; }
-  .session-link { gap:0 6px; font-size:.72rem; }
-  .workshop-card { gap:.8rem; }
-  .preview-links { gap:8px; }
-  .preview-links a { font-size:.74rem; }
+  .commission img { width:100%; height:13rem; }
 }
 @media(max-width:767px) {
   #theExperience { padding-block:2.5rem; }
@@ -704,20 +720,5 @@ onBeforeUnmount(() => {
   #reviews,#followus,#resources,#planYourVisit { padding-block:2.6rem; }
   .moment-photo { max-height:18rem; }
   .craft-atmosphere { height:17rem; }
-}
-@media(max-width:480px) and (max-height:730px) {
-  .home-hero { margin-top:calc(var(--mast-height) + .65rem); }
-  .hero-gallery { height:clamp(9.3rem,26svh,11.5rem); }
-  .hero-copy { padding-block:1rem .7rem; }
-  .hero-heading { margin:.57rem 0; }
-  .hero-description { font-size:.85rem; line-height:1.4; }
-  .hero-actions { margin-top:.74rem; }
-  .hero-actions a { min-height:44px; }
-  .hero-selector { padding-bottom:.55rem; }
-}
-@media(max-width:420px) and (max-height:605px) {
-  .home-hero .hero-label { display:none; }
-  .hero-heading { margin-top:0; }
-  .hero-gallery { height:max(8rem,22svh); }
 }
 </style>

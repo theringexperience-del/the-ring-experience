@@ -1,26 +1,44 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family:'Cormorant Garamond'; src:url('/studio/luxe/regular.woff') format('woff');
+  font-weight:400; font-style:normal; font-display:swap;
+}
+@font-face {
+  font-family:'Cormorant Garamond'; src:url('/studio/luxe/italic.woff') format('woff');
+  font-weight:400; font-style:italic; font-display:swap;
+}
+@font-face {
+  font-family:'DM Sans'; src:url('/studio/luxe/sans.woff') format('woff');
+  font-weight:400; font-style:normal; font-display:swap;
+}
+@font-face {
+  font-family:'DM Sans'; src:url('/studio/luxe/bold.woff') format('woff');
+  font-weight:600 900; font-style:normal; font-display:swap;
+}
+
 :root {
-  --mast-height: 76px;
-  --atelier-serif: Georgia, 'Times New Roman', serif;
-  --atelier-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --mast-height: clamp(76px,6vw,88px);
+  --atelier-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --atelier-sans: 'DM Sans', Arial, sans-serif;
   --color-base: #e9dfd1;
-  --color-lightbeige: #faf8f3;
-  --color-brown: #412a20;
+  --color-lightbeige: #fcf9f3;
+  --color-brown: #40291f;
   --color-noisette: #916335;
-  --color-darkbrown: #32251f;
+  --color-darkbrown: #39261e;
   --color-darkerbrown: #221b17;
   --color-darkbeige: #cfc7bb;
-  --color-mutedbrown: #706155;
-  --color-action: #865533;
+  --color-mutedbrown: #6a5749;
+  --color-action: #925c31;
   --color-action-hover: #724b32;
-  --color-border: #ded7cb;
+  --color-border: #dfd1c1;
   --color-panel: #f3ecdf;
   --color-accent-light: #e5c99b;
   --color-whatsapp: #276c4d;
   --noise-opacity: .035;
 }
-@media(max-width:767px) { :root { --mast-height:64px; } }
+@media(max-width:799px) { :root { --mast-height:66px; } }
+@media(max-width:375px) { :root { --mast-height:60px; } }
 .font-display { font-family:var(--atelier-serif); letter-spacing:-.03em; }
 .color-base {
   color: var(--color-base);

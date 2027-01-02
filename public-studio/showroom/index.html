@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fcfaf6">
+<meta name="theme-color" content="#fcf9f3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/studio/icons/studio-favicon-v5.png">
 <link rel="apple-touch-icon" href="/studio/icons/studio-apple-v5.png">
+<link rel="preload" as="font" crossorigin type="font/woff" href="/studio/luxe/regular.woff"><link rel="preload" as="image" href="/studio/luxe/lagoon.webp">
 <title>Design Studio · The Ring Experience</title>
 <style>/*STYLES*/</style></head>
 <body data-studio-shell="8">
@@ -28,7 +29,7 @@
 </div></header>
 <dialog id="studioMenu" aria-labelledby="menuTitle">
  <div><h2 id="menuTitle">Design Studio</h2><button id="dismissMenu" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
- <div id="moreLinks"></div>
+ <div id="moreLinks"><a href="/studio/client">Guided editor</a><a href="/studio/designer">Advanced editor</a><a href="/studio/client?ideas=1">Describe your ring</a><button id="switchLight">Switch lighting</button></div>
 </dialog>
 <dialog id="studioShare" aria-labelledby="shareTitle">
  <button aria-label="Close" id="closeShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
@@ -45,49 +46,28 @@
 </main>
 <footer class="wrap base"><a href="/">The Ring Experience</a><span>Design Studio</span></footer>
 <template id="home">
-<section class="intro">
-  <div class="heroCopy">
-   <span class="eyebrow">Design Studio</span>
-   <h1>Design your <br><em>own ring.</em></h1>
-   <p>Drag to rotate. Tap a metal to try a new colour.</p>
-   <div class="actions">
-    <a class="cta" id="choose">Edit this ring<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
-    <a class="cta" id="describeRing" href="/studio/client?ideas=1">
-     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 4.5C10.5 10 12 11.5 17.5 12.5C12 13.5 10.5 15 9.5 20.5C8.5 15 7 13.5 1.5 12.5C7 11.5 8.5 10 9.5 4.5ZM18.5 1.5V8M15.25 4.75H21.75M19 16V21M16.5 18.5H21.5"/></svg>
-     <span>Describe your ring<small>Up to 5 designs</small></span>
-    </a>
-    <a href="/studio/?mode=client#collection" class="plain">Explore designs</a></div>
-   <div class="inspire"><button id="surprise"><svg viewBox="0 0 24 24"><path d="m10 4 2.2 6L18 12l-5.8 2.2L10 20l-2.2-5.8L2 12l5.8-2ZM19 2v6M16 5h6"/></svg>Surprise me</button></div>
-  </div>
-  <div class="display">
-   <div class="turntable">
-    <div class="appOnly viewerBar">
-     <span id="featureCount"></span>
-     <button id="switchLight" aria-label="Daylight" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7Z"/></svg></button>
-     <button id="saveFeature" aria-label="Shortlist ring" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z"/></svg></button>
-    </div>
-    <span class="appOnly turnHint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 5 0 1 1 7 4.85m-2-2.6 3 2.7-3 2.5M3 12v-4m0 4 4-1"/></svg>Drag to rotate</span>
-    <canvas id="feature" width="860" height="540" tabindex="0" aria-label="Ring preview. Drag or use arrow keys to turn."></canvas></div>
-   <div id="alloys" role="group" aria-label="Preview metal"><button title="Silver" data-alloy="silver" aria-label="Silver"></button><button title="Yellow gold" data-alloy="yellow" aria-label="Yellow gold"></button><button title="Rose gold" data-alloy="rose" aria-label="Rose gold"></button><button title="Red gold" data-alloy="red" aria-label="Red gold"></button><button title="White gold" data-alloy="white" aria-label="White gold"></button></div>
-   <div class="switcher">
-    <button aria-label="Previous ring" id="previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div aria-live="polite"><strong id="ringTitle"></strong><span id="ringMetal"></span></div>
-    <button aria-label="Next ring" id="next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-   </div>
-  </div>
- </section>
- <div class="entrances">
-  <a href="/studio/client"><svg viewBox="0 0 32 32"><path d="M5 10h22M16 1v5M4 1l4 5M28 1l-4 5"/><circle cx="16" cy="20" r="10"/></svg><span><strong>Client</strong><small>Guided design</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></i></a>
-  <a href="/studio/designer"><svg viewBox="0 0 32 32"><path d="m4 28 3-9L24 2l6 6-17 17-9 3Zm4-10 6 6M21 5l6 6M18 28h11"/></svg><span><strong>Designer</strong><small>Advanced design</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></i></a>
- </div>
- <div class="guides">
-  <a href="#gold"><svg viewBox="0 0 48 48" class="art"><circle cx="17" cy="25" r="13" fill="#efc980"/><circle cx="30" cy="21" r="13" fill="#e8b18f" fill-opacity=".57"/><path d="M19 12a13 13 0 0 1 7 22"/></svg>
-   <span><strong>Gold mix</strong><small>Compare karats and colours.</small></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-  <a href="#silver"><svg viewBox="0 0 48 48" class="art"><ellipse cx="24" cy="24" rx="19" ry="16" fill="#d0d4d5"/><ellipse cx="24" cy="24" rx="14" ry="11" fill="#fbfaf6"/><path d="M11 24h26m-4-3 4 3-4 3m-18-6-4 3 4 3"/></svg>
-   <span><strong>Silver guide</strong><small>Check your size and silver weight.</small></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-  <a href="/studio/?mode=client#collection"><svg viewBox="0 0 48 48" class="art"><path fill="#e8d9c2" d="M5 17 14 7h20l9 10-19 24Z"/><path d="M5 17h38M14 7l2 10 8 24 8-24 2-10M16 17l8-10 8 10"/></svg>
-   <span><strong>Design collection</strong><small>Find a design to make your own.</small></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
- </div>
+<section id="studio" aria-label="Design Studio">
+<header class="top">
+<button class="brand" data-action="home" aria-label="The Ring Experience website"><span class="brandMark"><img src="/studio/icons/studio-192-v5.png" alt=""></span><span>Design Studio<small>The Ring Experience</small></span></button>
+<div class="tools"><button class="plain" data-action="home"><i data-i="back"></i> Workshop website</button><button class="navbtn" id="saveFeature" data-action="heart" aria-label="Save this design"><i data-i="heart"></i></button><button class="navbtn" data-action="more" aria-haspopup="dialog" aria-label="More"><i data-i="more"></i></button></div>
+</header>
+<nav class="types" id="types" aria-label="Jewellery"></nav>
+<section class="workspace"><div class="stage">
+<div class="floor"></div>
+<div id="turn" role="group" aria-label="Rotate design using the arrow keys or drag" tabindex="0"><canvas id="feature"></canvas><img id="beauty" src="/studio/luxe/lagoon.webp" decoding="async" fetchpriority="high" alt="Lagoon in 18K yellow gold with an oval blue sapphire and two accents" draggable="false"></div>
+<div class="topstage"><div class="index" id="featureCount">01 <span>/ 110</span></div><button class="round" aria-label="Full screen view" data-action="expand"><i data-i="expand"></i></button></div>
+<div class="gesture"><i data-i="orbit"></i> Drag to rotate</div><button id="reset" class="navbtn" aria-label="Reset angle" data-action="reset" hidden><i data-i="reset"></i></button>
+<button id="zoomed" class="round" data-action="expand" hidden aria-label="Close full screen"><i data-i="close"></i></button></div>
+<section id="detail" aria-label="Customise">
+<div id="intro"><div class="upper" id="tag">The ring collection</div>
+<div class="lr"><button class="round" id="previous" data-action="prev" aria-label="Previous design"><i data-i="left"></i></button><div class="headwrap"><h1 id="ringTitle" class="headline">Lagoon</h1><p id="ringMetal" class="meta">18K yellow gold · 2.6 mm</p></div><button class="round" id="next" data-action="next" aria-label="Next design"><i data-i="right"></i></button></div>
+<div class="swatches" id="coats"></div>
+<div class="actions"><button class="solid" id="choose" data-action="edit"><span id="edittext">Edit this ring</span><i data-i="arrow"></i></button><button class="line" id="describeRing" data-action="describe"><i data-i="stars"></i>Describe yours</button></div>
+<button id="makeForMe" data-action="contact" class="inline under">Have it made for me <i data-i="diagonal"></i></button></div>
+<div id="editPanel" hidden></div>
+</section></section>
+<nav class="foot" aria-label="Studio tools"><button class="ftbtn" data-action="design" aria-pressed="true"><i data-i="design"></i>Design</button><button class="ftbtn" data-action="collection"><i data-i="grid"></i>Collection</button><button class="ftbtn" data-action="saved"><i data-i="heart"></i>Saved</button><button class="ftbtn" data-action="book"><i data-i="date"></i>Book a visit</button></nav>
+<div id="lxNote" class="toast" hidden role="status"></div></section>
 </template>
 <template id="gallery">
  <div class="gallery">

@@ -31,7 +31,7 @@ import { BUSINESS_SCHEMA } from './utils/businessProfile.js'
 loadJournal();
 const route = useRoute()
 const siteUrl = 'https://www.theringexperience.lk'
-const defaultOgImage = `${siteUrl}/uploads/sawing-silver-ring-negombo.jpeg`
+const defaultOgImage = `${siteUrl}/uploads/artisan-crafting-ring.webp`
 
 const defaultTitle = 'The Ring Experience - Sri Lanka'
 const defaultDescription =

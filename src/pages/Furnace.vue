@@ -457,7 +457,7 @@ onMounted(async () => {
 
 .recipe-button b {
   margin: 0.55rem 0;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--atelier-serif);
   font-size: 1rem;
   font-weight: 600;
 }

@@ -81,7 +81,7 @@ void main(){
   vec2 normal=lighting*N.xy;
   vec2 spec=normal*N.z;
   vec2 a=spec+vec2(.23,-.135),b=spec+vec2(-.085,.28);
-  float glint=.15/(1.+pow(dot(a*a,vec2(490.,145.)),2.))+.11/(1.+pow(dot(b*b,vec2(145.,680.)),2.));
+  float glint=.085/(1.+pow(dot(a*a,vec2(490.,145.)),2.))+.058/(1.+pow(dot(b*b,vec2(145.,680.)),2.));
   colour=vec4(lightTint*mix(texture(gems,atlas).rgb*ao*(1.012+.054*normal.y+levels.y),vec3(1.),glint*ao),1.);
   return;
  }
@@ -104,9 +104,9 @@ void main(){
  N=normalize(N);
  vec3 V=vec3(projected/90.,-1.);
  vec3 R=reflect(V,N);
+ vec3 p=vec3(projected*(1.-depth/90.),depth);
  float bounce=0.,reach=0.,reflected=0.;
  if(abs(material)==1){
-  vec3 p=vec3(projected*(1.-depth/90.),depth);
   float along=dot(R,shank.xyz);
   float inward=dot(p,shank.xyz)*along-dot(p,R);
   float t=2.*max(0.,inward)/max(.001,dot(V,V)-along*along);
@@ -118,18 +118,21 @@ void main(){
    if(dot(wall,wall)>.001)reflected=ringPanel(reflect(R,normalize(wall))).g;
   }
  }
- ao*=1.-.37*clamp((1.6+foot-projected.y)*.625,0.,1.)*clamp(.5-R.y,0.,1.);
+ ao*=1.-.17*clamp((1.6+foot-projected.y)*.625,0.,1.)*clamp(.5-R.y,0.,1.);
  float rim=pow(max(0.,1.-abs(dot(V,N))),4.);
- vec2 panel=ringPanel(R);
+ float pDot=dot(p,R);
+ float toLight=1./max(9.,sqrt(max(0.,pDot*pDot+43.*43.-dot(p,p)))-pDot);
+ vec2 panel=ringPanel(R+p*toLight);
  R.xy=lighting*R.xy;
  N.xy=lighting*N.xy;
  float val=abs(material)==1?panel.g:panel.r;
- val+=bounce*(.095+.26*min(1.,reach*reach)+.53*reflected-.89*val);
+ val+=bounce*(.109+.18*min(1.,reach*reach)+.67*reflected-.86*val);
  val=mix(val,.64+.19*sign(N.z)*N.y,soft*.54);
  val=(val-.58)*levels.x+.58+levels.y;
- val+=(.77-val)*.58*rim;
- float shine=clamp((val-.765)*2.54+.47*rim,0.,1.);
- float back=clamp(-depth*.1,0.,1.)*.17*(1.-shine);
+ val+=(.78-val)*.36*rim;
+ if(val>.865)val=.865+.194*(val-.865)/(val-.671);
+ float shine=clamp((val-.711)*2.77+.47*rim,0.,1.);
+ float back=clamp(-depth*.1,0.,1.)*.075*(1.-shine);
  float energy=clamp(val*ao*(1.-back)+.055*rim,0.,1.12);
  float low=1.-clamp((val-.1)*1.2,0.,1.);
  vec3 base=tint;
@@ -282,7 +285,7 @@ function initialize(gl,plane){
  // Use measured frame cost for motion only. Keep final renders and
  // downloadable artwork at full resolution even on memory-limited phones.
  const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4;
- const ceiling=constrained?896:1280;
+ const ceiling=constrained?960:1440;
  let budget=ceiling,slow=0,fast=0;
  function draw(t,design,angle,token,width,ratio){
   if(gl.isContextLost())return false;
@@ -304,7 +307,7 @@ function initialize(gl,plane){
    left=Math.min(left,sx);right=Math.max(right,sx);bottom=Math.min(bottom,sy);top=Math.max(top,sy)
   }
   // A slow swipe or a gap between events is never a signal to pixelate.
-  const floor=Math.min(ceiling,Math.max(620,Math.round(width*1.7)));
+  const floor=Math.min(ceiling,Math.max(650,Math.round(width*1.85)));
   const dpi=Math.max(2,Math.min(3,window.devicePixelRatio||1));
   const w=Math.max(floor,Math.min(budget,Math.round(width*dpi))),h=Math.round(w*ratio);
   const frame=angle.camera;

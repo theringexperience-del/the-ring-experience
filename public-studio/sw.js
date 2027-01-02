@@ -1,7 +1,7 @@
 // Versioned, offline guest app. Never cache query strings, fragments,
 // form requests, rate checks or custom designs. Keep URLs on this site.
 const release='tre-design-__REVISION__';
-const paths=['/studio/','/studio/client','/studio/designer','/studio/editor.css','/studio/collection.json','/studio/icons/studio-192-v5.png','/studio/manifest.webmanifest'];
+const paths=['/studio/','/studio/client','/studio/designer','/studio/editor.css','/studio/collection.json','/studio/icons/studio-192-v5.png','/studio/manifest.webmanifest',...['regular.woff','bold.woff','sans.woff','italic.woff','lagoon.webp','tide.webp','lotus.webp','blush.webp','sterling.webp'].map(name=>'/studio/luxe/'+name)];
 const get=async path=>{
  const res=await fetch(path,{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!res.ok)throw Error('Incomplete studio snapshot');

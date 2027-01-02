@@ -62,3 +62,54 @@ export async function decodePass(token){
  const decoded=token[0]==='z'?await passTransform(bytes,new DecompressionStream('deflate')):bytes;
  return cleanPass(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decoded)))
 }
+
+// A saved design lives only in this tab. Rebuild from the portable allowlist:
+// no reference files, images, customer IDs, prices, editor history or job data.
+// Separate client storage from each signed-in workspace on a shared tablet.
+export function boxSnapshot(item){
+ const pkg=item.package||item.model?.package;
+ const model=cleanPass({rings:[{...item.model,package:pkg}]}).rings[0];
+ const id=typeof item.id==='string'&&/^[a-z\d_-]{1,80}$/i.test(item.id)?item.id:'';
+ const title=plainText(item.title,72)&&item.title.trim()||'My ring';
+ const market=!model.c.bare&&/^GL-[A-F0-9]{12}$/.test(item.market)?item.market:'';
+ return {id,title,model,market}
+}
+export function jewelleryShelf(prefix){
+ const key=(prefix||'studio-pending:design:guest:')+'jewellery-box.v1';
+ const lifetime=45*60000;
+ function clear(){try{sessionStorage.removeItem(key)}catch{}}
+ function read(){
+  try{
+   const d=JSON.parse(sessionStorage.getItem(key));
+   if(!d)return [];
+   if(!(d.until>Date.now()&&d.until<=Date.now()+lifetime)||!Array.isArray(d.rows)){
+    clear();return []
+   }
+   const list=[];
+   for(const row of d.rows.slice(0,48)){
+    try{list.push(boxSnapshot(row))}catch{}
+   }
+   return list
+  }catch{return []}
+ }
+ const signature=row=>JSON.stringify([row.model,row.market]);
+ function write(rows){
+  if(rows.length>48)throw Error('Jewellery Box full. Remove a design before saving another.');
+  if(!rows.length){clear();return}
+  const content=JSON.stringify({rows:rows.map(boxSnapshot),until:Date.now()+lifetime});
+  if(content.length>1500000)throw Error('Jewellery Box full. Remove a design or keep a copy using Share.');
+  try{sessionStorage.setItem(key,content)}
+  catch{throw Error('Unable to save on this device. Use Share in the editor to keep a copy.')}
+ }
+ function add(items){
+  const rows=read();
+  for(const item of items.slice().reverse()){
+   const row=boxSnapshot(item);
+   const previous=rows.findIndex(other=>signature(other)===signature(row));
+   if(previous>=0)rows.splice(previous,1);
+   rows.unshift(row)
+  }
+  write(rows);return rows
+ }
+ return {read,write,add,signature,clear}
+}

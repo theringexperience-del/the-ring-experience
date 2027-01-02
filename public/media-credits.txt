@@ -10,9 +10,14 @@ https://www.pexels.com/photo/woman-hammering-a-ring-7166976/
 
 Use under the Pexels license: https://www.pexels.com/license/
 
-The Ring Experience supplied these original photographs for its workshop pages and social link previews in January 2027.
+The Ring Experience supplied these original workbench photographs in January 2027.
 sawing-silver-ring-negombo.jpeg
 shaping-a-band-negombo.jpeg
 negombo-ring-making-bench.webp
 
 The design gallery shows editable 3D models. The workshop photographs are separate.
+
+Original homepage carousel and default link preview, supplied by The Ring Experience
+artisan-crafting-ring.webp
+negombo-workshop-hero.webp
+guests-take-rings-home.webp

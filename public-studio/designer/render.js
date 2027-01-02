@@ -153,11 +153,11 @@ function face(gem,az,quick,elev=0){
  // visited first. Small accents never need the centre stone's full atlas.
  const small=gem.length<=4&&gem.width<=4;
  const size=quick?(small?72:128):small?144:320;
- const step=Math.round(principal(az)*24),pitch=Math.round(elev*24);
+ const step=Math.round(principal(az)*52),pitch=Math.round(elev*52);
  const key=JSON.stringify([gem.color,gem.shape,gem.rough,gem.ridge,gem.dome,gem.name,size,step,pitch,cropId(gem)]);
  if(!faces.has(key)){
    if(faces.size>22)faces.delete(faces.keys().next().value);
-   const tile=window.gemFace(gem,size,step/24,pitch/24);
+   const tile=window.gemFace(gem,size,step/52,pitch/52);
    if(!quick&&!small&&!gem.texture&&!gem.dome&&!gem.rough)filterFacets(tile);
    faces.set(key,tile);
  }
@@ -934,7 +934,7 @@ function geometry(c,v,quick,explode,pick,changes,form=1,assembly=1,headOnly=fals
  // A comparison card may use another family with the very same draft.
  const head=headFamily[c.setting]===v?c.setting:'';
  const sculpt=hasSculpt(c);
- let N=rope?(quick?128:344):fluid?(quick?112:288):(quick?80:204);
+ let N=rope?(quick?144:344):fluid?(quick?128:288):(quick?100:204);
  if(sculpt)N=max(N,quick?144:320);
  // vertices: position, surface normal, coordinates, local contact shading
  function mesh(n,m,f,mat=0,wrapU=true,wrapV=true){
@@ -974,7 +974,7 @@ function geometry(c,v,quick,explode,pick,changes,form=1,assembly=1,headOnly=fals
   },0,false,true)
  }
  const broad=sculpt&&(c.width>=16||zones?.width.some(w=>w>=16));
- const M=broad?(quick?48:96):sculpt?(quick?28:68):rope?(quick?12:24):paired&&!original?(quick?16:36):(quick?20:52);
+ const M=broad?(quick?48:96):sculpt?(quick?28:68):rope?(quick?12:24):paired&&!original?(quick?20:36):(quick?28:52);
  // A freestanding head needs the nominal seat dimensions but none of
  // the ring's swept sections (over 10,000 unused vertices per still).
  const contour=headOnly?null:Array.from({length:M+1},(_,j)=>{
@@ -1159,7 +1159,7 @@ function geometry(c,v,quick,explode,pick,changes,form=1,assembly=1,headOnly=fals
   const free=explode?(index?4.8:7.6):clip(1.5*(1-assembly))*(index?4.8:7.6);
   base+=lift;z+=lift;
   const count=polygon(g.shape)?.length||1;
-  const side=g.shape==='emerald'?(quick?64:128):Math.ceil((quick?48:96)/count)*count;
+  const side=g.shape==='emerald'?(quick?64:128):Math.ceil((quick?64:96)/count)*count;
   function setting(rows,start=0,arc=TAU){
    const full=arc===TAU,n=full?side:2*Math.ceil(side*arc/(2*TAU)),m=rows.length-1;
    mesh(n,m,(u,q,i,j)=>{
@@ -1468,6 +1468,54 @@ function geometry(c,v,quick,explode,pick,changes,form=1,assembly=1,headOnly=fals
  c.gems.forEach(mount);
  return meshes
 }
+// The same rectangular diffusers, flags and strip lights as the turntable
+// render. Each row is a camera-relative unit direction, horizontal tangent,
+// two angular half extents, distance in mm and linear emitted radiance.
+// Project them once into the shared environment map, never per frame.
+const boxes=[
+  [0.38883, -0.43068, -0.81445, 0.90561, 0.34118, 0.25194, 1.71053, 1.57895, 38.0, 1.38],
+  [0.42075, -0.64804, -0.63483, -0.8893, -0.43286, -0.14755, 0.98315, 0.09363, 42.72, 6],
+  [0.25456, 0.03787, -0.96632, 0.88752, 0.3877, 0.249, 0.86969, 0.07052, 42.544, 12],
+  [0.91101, -0.23074, 0.34178, -0.34722, -0.87633, 0.33389, 0.09857, 0.56954, 45.651, 6],
+  [-0.90399, 0.12458, 0.40899, 0.05884, 0.98375, -0.1696, 0.37999, 0.55369, 46.054, 4.7],
+  [0.4776, 0.30641, 0.82341, 0.14644, -0.95187, 0.26927, 0.12763, 0.59561, 47.011, 5.8],
+  [-0.20148, 0.85615, 0.47582, 0.42556, -0.36102, 0.8298, 0.29211, 0.21908, 47.927, 3.3],
+  [-0.18957, 0.85701, -0.47916, 0.86321, 0.37803, 0.33462, 1.18257, 0.32849, 38.053, 0.048],
+  [-0.31207, 0.93831, -0.14892, 0.87241, 0.34509, 0.34614, 0.85087, 0.10636, 47.011, 6],
+  [0.22943, -0.8937, 0.38558, -0.95087, -0.2904, -0.10731, 1.20053, 0.16007, 37.483, 0.039],
+  [0.09462, -0.57459, 0.81296, -0.91351, -0.37467, -0.15849, 0.90922, 0.28339, 42.344, 2.9],
+  [-0.90561, -0.34118, -0.25194, -0.20734, 0.87435, -0.43877, 0.17568, 0.56757, 37.0, 0.055],
+  [0.90561, 0.34118, 0.25194, 0.2147, -0.88108, 0.42143, 0.29167, 0.97222, 36.0, 0.061],
+  [-0.38883, 0.43068, 0.81445, -0.50944, -0.83708, 0.19943, 0.10784, 0.47059, 51.0, 0.041],
+  [-0.52647, -0.03654, 0.84941, -0.73656, -0.47938, -0.47715, 0.08257, 0.7982, 36.332, 0.018],
+  [-0.07121, 0.51859, 0.85205, 0.83967, -0.42992, 0.33184, 0.04543, 0.57244, 55.027, 7],
+  [-0.45059, -0.68402, 0.57366, -0.8923, 0.32517, -0.31315, 0.09938, 0.1118, 40.249, 12],
+  [0.23795, 0.88176, 0.40729, 0.44121, -0.4717, 0.76344, 0.09671, 0.10638, 51.701, 18],
+  [-0.16783, -0.25726, 0.95166, -0.97827, 0.16268, -0.12854, 0.70674, 0.06839, 43.863, 8],
+  [-0.8818, 0.10839, 0.459, -0.00346, 0.97172, -0.2361, 0.08808, 0.83679, 34.059, 10],
+].map(b=>{
+ const [x,y,z,u,v,w]=b;
+ b.push(y*w-z*v,z*u-x*w,x*v-y*u);
+ return b
+});
+function tent(x,y,z,soft){
+ const blur=.045+.30*soft;
+ let value=.61,near=Infinity;
+ for(let i=0;i<boxes.length;i++){
+  const b=boxes[i];
+  const dot=x*b[0]+y*b[1]+z*b[2];
+  if(dot<.31||dot*near<b[8])continue;
+  const u=b[6]*dot-abs(x*b[3]+y*b[4]+z*b[5]);
+  if(u<-blur)continue;
+  const v=b[7]*dot-abs(x*b[10]+y*b[11]+z*b[12]);
+  if(v<-blur)continue;
+  const light=1.10*sqrt(b[9]/(b[9]+.69));
+  const a=smooth(.5+.5*min(1,min(u,v)/blur));
+  value+=a*(light-value);
+  if(a>.5)near=b[8]/dot
+ }
+ return value
+}
 function studio(x,y,z,soft){
  // A seamless diffusion tent. The horizon sweeps away from the camera,
  // with a graduated key on the left, a narrow rim and an off-axis flag.
@@ -1512,7 +1560,8 @@ function studio(x,y,z,soft){
   );
  // A soft white shoulder retains hue in the broad cards and lets the
  // hottest strip lights desaturate without clipping whole faces to white.
- return val>.845?1.12-.075625/(val-.57):val<.2?.074+.015876/(.326-val):val
+ val=val>.845?1.12-.075625/(val-.57):val<.2?.074+.015876/(.326-val):val;
+ return val+(.77-.58*soft)*(tent(x,y,z,soft)-val)
 }
 // The lighting changes with the surface finish, not with the camera.
 // Cache an octahedral map of the sphere. Interpolate across neighbouring
@@ -1552,15 +1601,15 @@ function hammerColumn(i){
  }
  return column
 }
-const colors={silver:[1,.997,.991],white:[1,.979,.938],yellow:[1,.79,.46],rose:[1,.70,.58],red:[1,.565,.435]};
+const colors={silver:[1,.995,.986],white:[1,.975,.923],yellow:[1,.842,.61],rose:[1,.763,.70],red:[1,.62,.545]};
 window.ringPanels=lightMap;
 // A view can carry its own light for exports and the offscreen renderer.
 // Rotate the sampled environment, keeping its prefiltered textures cached.
-window.ringLight={mode:'boutique',angle:0};
+window.ringLight={mode:'boutique',angle:-.062};
 const lights={
- softbox:{tint:[1.008,1.018,.969],contrast:.73,exposure:.052,shadow:.76},
+ softbox:{tint:[1.017,.997,.989],contrast:1.184,exposure:.026,shadow:.82},
  daylight:{tint:[.966,.995,1.045],contrast:.86,exposure:.055,shadow:.78},
- boutique:{tint:[1.004,1,.996],contrast:1.02,exposure:-.023,shadow:1},
+ boutique:{tint:[1.017,.997,.989],contrast:1.184,exposure:.026,shadow:.82},
  evening:{tint:[1.07,.93,.785],contrast:1.13,exposure:-.085,shadow:1.15}
 };
 window.ringLightProfile=function(light=window.ringLight){
@@ -1581,9 +1630,9 @@ window.ringShadow=function(ctx,profile,center,foot,bw,scale,contact=center){
   g.addColorStop(1,'rgba(41,32,26,0)');
   ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
- shadow(center+drift*1.65,foot-scale*1.48,bw*.62,scale*2.95,.125*profile.shadow);
- shadow((center+contact)*.5+drift,foot-scale*.34,bw*.44,scale*1.09,.19*profile.shadow);
- shadow(contact,foot-scale*.05,bw*.235,scale*.46,.42*profile.shadow);
+ shadow(center+drift*1.65,foot-scale*.92,bw*.58,scale*2.45,.103*profile.shadow);
+ shadow((center+contact)*.5+drift,foot-scale*.05,bw*.43,scale*1.15,.17*profile.shadow);
+ shadow(contact,foot+scale*.05,bw*.235,scale*.58,.30*profile.shadow);
  ctx.restore()
 };
 window.ringTint=c=>{
@@ -1751,7 +1800,7 @@ function shade(w,pixels,normals,uv,mats,ids,depth,scale,quick,changes,railPos,pr
    const sx=nx*cs+ny*sn,sy=ny*cs-nx*sn;
    const light=(1.012+.054*sy+exposure)*ao;
    const A=sx*nz+.23,B=sy*nz-.135,C=sx*nz-.085,D=sy*nz+.28;
-   const spec=(.15/(1+pow(490*A*A+145*B*B,2))+.11/(1+pow(145*C*C+680*D*D,2)))*ao;
+   const spec=(.085/(1+pow(490*A*A+145*B*B,2))+.058/(1+pow(145*C*C+680*D*D,2)))*ao;
    for(let j=0;j<3;j++){
     const f=tex[a+j]+(tex[a+j+4]-tex[a+j])*fx;
     const refracted=light*(f+(tex[b+j]+(tex[b+j+4]-tex[b+j])*fx-f)*fy);
@@ -1804,7 +1853,13 @@ function shade(w,pixels,normals,uv,mats,ids,depth,scale,quick,changes,railPos,pr
    // Avoid marching away from a fully exposed, convex patch.
    normals[n]=rx;normals[n+1]=ry;normals[n+2]=occ<.002?2:z
   }
-  let value=reflect(band?shank:glossy,x,y,z);
+  // Correct the environment direction for a nearby jewellery lightbox.
+  // The reflected line starts at the visible surface, not the ring centre.
+  // Intersect it with a sphere fitted to the average light distance.
+  const proj=1-d*lens,px0=proj*px,py0=proj*py;
+  const pDot=px0*rx+py0*ry+d*z;
+  const toLight=1/max(9,sqrt(max(0,pDot*pDot+43*43-px0*px0-py0*py0-d*d))-pDot);
+  let value=reflect(band?shank:glossy,x+toLight*(px0*cs+py0*sn),y+toLight*(py0*cs-px0*sn),z+d*toLight);
   // Follow an inward reflection to the opposite wall of the shank.
   // The ray meets its starting cylinder again at -2(P.R)/|R|² in
   // the radial plane. Fade the return across the rounded lips.
@@ -1823,18 +1878,21 @@ function shade(w,pixels,normals,uv,mats,ids,depth,scale,quick,changes,railPos,pr
     const bz=d+t*z-(axial+t*along)*az;
     const f=2*(rx*bx+ry*by+z*bz)/max(.001,bx*bx+by*by+bz*bz);
     const reflected=bounce>0?reflect(shank,x-f*(bx*cs+by*sn),y-f*(by*cs-bx*sn),z-f*bz):0;
-    value+=bounce*(.095+.26*min(1,reach*reach)+.53*reflected-.89*value)
+    value+=bounce*(.109+.18*min(1,reach*reach)+.67*reflected-.86*value)
    }
   }
-  if(bottom+py<1.6)ao*=1-.37*clip((1.6-bottom-py)*.625)*clip(.5-ry);
+  if(bottom+py<1.6)ao*=1-.17*clip((1.6-bottom-py)*.625)*clip(.5-ry);
   const diff=.64+.19*(nz<0?-sy:sy);
   value=(value*(1-soft*.54)+diff*soft*.54-.58)*contrast+.58+exposure;
   let rim=1-abs(dotV);rim*=rim;rim*=rim;
-  value+=(.77-value)*.58*rim;
-  let shine=clip((value-.765)*2.54+.47*rim);
+  value+=(.78-value)*.36*rim;
+  // A soft shoulder keeps bright studio strips from burning through
+  // the underlying metal colour, especially at grazing angles.
+  if(value>.865)value=.865+.194*(value-.865)/(value-.671);
+  let shine=clip((value-.711)*2.77+.47*rim);
   // A small amount of negative fill inside the ring separates its far
   // shoulder from the front edge without dulling the strongest glints.
-  const back=clip(-depth[k]*.10)*.17*(1-shine);
+  const back=clip(-depth[k]*.10)*.075*(1-shine);
   let f=clip(value*ao*(1-back)+.055*rim,0,1.12)*255;
   let grain=variation+q*2.4;
   let tone=clip((value-.1)*1.2);
@@ -1901,7 +1959,7 @@ function frameBuffer(size){
  if(buffer?.ids.length===size)return buffer;
  const frame={depth:new Float32Array(size),ids:new Uint8Array(size),
   normals:new Float32Array(3*size),uv:new Float32Array(3*size)};
- if(size<=540000)buffer=frame;
+ if(size<=650000)buffer=frame;
  return frame
 }
 // Adapt only the temporary raster to observed rendering time. Stepped,
@@ -1923,8 +1981,8 @@ window.ringMotion=function(maximum=560,minimum=min(384,maximum)){
 // brush strokes and final renders always build from the current model.
 const orbits=new WeakMap(),stackOrbits=new WeakMap();
 window.ringLayoutKey=(c,v)=>JSON.stringify([v,c.setting,c.bare,c.turn,c.shoulderSpan,c.width,c.diameter,c.thickness,c.style,c.profile,c.finish,c.metal,c.karat,
- c.nestCurve,c.widthCurve,c.inlay,c.engraving,c.gems?.map(g=>[g.mount,g.mountScale,g.nest,g.side,g.angle,g.turn,g.offset,g.shift,
- g.width,g.length,g.depth,g.shape,g.dome,g.color,g.name,cropId(g),g.traceCut,g.edge,g.incline,g.rise,g.clawTurn,g.ridge,g.photoSeat,g.seatAngle,g.seatWidth])]);
+ c.nestCurve,c.widthCurve,c.outline,c.sweep,c.flare,c.liquid,c.twist,c.zones,c.sculpt,c.inlay,c.engraving,c.gems?.map(g=>[g.mount,g.mountScale,g.nest,g.side,g.angle,g.turn,g.offset,g.shift,
+ g.width,g.length,g.depth,g.shape,g.rough,g.dome,g.color,g.name,cropId(g),g.traceCut,g.edge,g.incline,g.rise,g.clawTurn,g.ridge,g.photoSeat,g.seatAngle,g.seatWidth])]);
 function ringMeshes(c,variant,opts,quick,changes){
  const gesture=quick&&opts.orbit,explode=!!opts.explode,pick=!!opts.pick;
  const form=clip(opts.form??1),assembly=form<1?0:clip(opts.assembly??1);

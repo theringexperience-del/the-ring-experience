@@ -86,7 +86,7 @@ function recover(item){
 }
 function endConsult(){
  loaded=false;clearTimeout(draftTimer);clearTimeout(expiry);
- try{sessionStorage.removeItem(draftKey);if(!deskRole)sessionStorage.removeItem('studio.shortlist');sessionStorage.removeItem(sessionPrefix+'studio.mounts')}catch{}
+ try{sessionStorage.removeItem(draftKey);jewelleryShelf(sessionPrefix).clear();sessionStorage.removeItem(sessionPrefix+'studio.shortlist');sessionStorage.removeItem('tre.studio.quote.v1');sessionStorage.removeItem(sessionPrefix+'studio.mounts')}catch{}
  disposeGuide();document.documentElement.replaceChildren();location.replace(studioExtras?.home||'/studio/')
 }
 let lastTouch=0;
@@ -232,14 +232,28 @@ function pairRings(){
 function switchRing(i){
  remember();sideIndex=i;loadSlot();mobilePanel(false);redraw();close();window.scrollTo(0,0)
 }
+function saveJewelleryBox(both=false){
+ if(invalidPlan())return false;
+ remember();
+ try{
+  const items=(both?slots:[currentSlot()]).map(s=>({
+   title:styleName(s.model.c)+' · '+s.model.c.width+' mm',
+   model:s.model,package:s.pkg,market:marketRef(s,s.model.c)
+  }));
+  jewelleryShelf(sessionPrefix).add(items);
+  return true
+ }catch(error){toast(error.message);return false}
+}
 function saveVersion(){
  if(invalidPlan())return;
- show(title('Save a version')+'<label>Version name<input id="vName" maxlength="44" autocomplete="off"></label><p>Up to 12 versions stay in this tab until you end the session. Use Share for a lasting copy.</p><button class="primary" id="vKeep">Save version</button>','vDialog');
+ show(title('Save a version')+'<label>Version name<input id="vName" maxlength="44" autocomplete="off"></label><p>Up to 12 versions stay in this tab until you end the session. Use Share for a lasting copy.</p><label class="vBoxOption"><input type="checkbox" id="vAlsoBox" style="width:auto;display:inline-block;margin-right:7px;accent-color:#613d25">Also save this ring to Jewellery Box</label><button class="primary" id="vKeep">Save version</button>','vDialog');
  const name=$('vName');name.value=styleName(c)+' · '+c.width+' mm';name.select();
  name.onkeydown=e=>{if(e.key==='Enter')$('vKeep').click()};
  $('vKeep').onclick=()=>{
+  const include=$('vAlsoBox').checked;
+  if(include&&!saveJewelleryBox())return;
   versions.unshift({model:ownRing(),name:name.value.trim()||styleName(c)});
-  versions.length=Math.min(versions.length,12);consultChanged();flushDraft();close();toast('Saved to Versions')
+  versions.length=Math.min(versions.length,12);consultChanged();flushDraft();close();toast(include?'Saved to Versions and Jewellery Box':'Saved to Versions')
  }
 }
 function restoreVersion(item){
@@ -248,13 +262,14 @@ function restoreVersion(item){
 function showVersions(){
  if(invalidPlan())return;
  const rows=[{name:'Current ring',model:ownRing()},...versions];
- show(title('Versions')+'<p>'+(!versions.length?'Save a version to compare it with your next edit.':'Compare two rings or reopen a version to edit it.')+'</p><div class="vRows">'+rows.map(({model:m,name},i)=>'<div><canvas width="190" height="135"></canvas><label><input type="checkbox" value="'+i+'" '+(i<2?'checked':'')+'><span>'+esc(name)+'<small>'+esc(metalName(m.c))+' · '+m.c.width+' mm</small></span></label>'+(i?'<button class="link" data-version="'+i+'">Edit</button>':'')+'</div>').join('')+'</div><div class="vRow"><button class="secondary" id="vRecord">Save current</button><button class="primary" id="vCompare" disabled>Compare</button></div>','vDialog');
+ show(title('Versions')+'<p>'+(!versions.length?'Save a version to compare it with your next edit.':'Compare two rings or reopen a version to edit it.')+'</p><div class="vRows">'+rows.map(({model:m,name},i)=>'<div><canvas width="190" height="135"></canvas><label><input type="checkbox" value="'+i+'" '+(i<2?'checked':'')+'><span>'+esc(name)+'<small>'+esc(metalName(m.c))+' · '+m.c.width+' mm</small></span></label>'+(i?'<button class="link" data-version="'+i+'">Edit</button>':'')+'</div>').join('')+'</div><div class="vRow"><button class="secondary" id="vRecord">Save current</button><button class="primary" id="vCompare" disabled>Compare</button></div><button class="secondary" id="vBoxSave">Save '+(slots.length===2?'both rings ':'')+'to Jewellery Box</button><p>Saved designs and any engraving stay in this tab for 45 minutes. Open Saved on the Studio home screen to compare or edit.</p>','vDialog');
  previews(rows);
  const checks=[...modal.querySelectorAll('input')];
  const selected=()=>checks.filter(b=>b.checked).map(b=>rows[b.value]);
  const update=()=>{$('vCompare').disabled=selected().length!==2};
  checks.forEach(b=>b.onchange=()=>{if(selected().length>2){checks.find(x=>x.checked&&x!==b).checked=false}update()});update();
  $('vRecord').onclick=saveVersion;
+ $('vBoxSave').onclick=()=>{if(saveJewelleryBox(true)){close();toast('Saved to Jewellery Box')}};
  for(const b of modal.querySelectorAll('[data-version]'))b.onclick=()=>restoreVersion(rows[b.dataset.version]);
  $('vCompare').onclick=()=>{
   const items=selected();
@@ -276,7 +291,7 @@ async function startConsultation(){
  $('vVersions').onclick=showVersions;$('vSave').onclick=saveVersion;
  $('vPair').onclick=$('vTogether').onclick=pairRings;
  $('vFinish').onclick=()=>{
-  show(title('End this session?')+'<p>This clears all ring drafts and versions in this tab. Use Share first to keep an editable copy.</p><div class="vRow">'+action('close','Keep editing','','secondary')+'<button class="primary" id="vEnd">Clear and finish</button></div>','vDialog');
+  show(title('End this session?')+'<p>This clears your ring drafts, versions and Jewellery Box in this tab. Use Share first to keep an editable copy.</p><div class="vRow">'+action('close','Keep editing','','secondary')+'<button class="primary" id="vEnd">Clear and finish</button></div>','vDialog');
   $('vEnd').onclick=endConsult
  };
  $('vShare').onclick=()=>{if(!invalidPlan())shareDesign().catch(fail)};
@@ -297,8 +312,10 @@ async function startConsultation(){
    const quote=query.get('quote')==='1';
    slots=decoded.rings.map((model,i)=>({model,pkg:model.package,source:quote?workshopSource(query.get(i?'pair':'design')):''}));
    sideIndex=decoded.active;loadSlot();
-   const code=query.get('stone');
-   if(!deskRole&&/^GL-[A-F0-9]{12}$/.test(code)&&!c.bare)currentSlot().market={code,shape:marketShape(c)};
+   if(!deskRole)slots.forEach((s,i)=>{
+    const code=query.get(i===sideIndex?'stone':'otherStone');
+    if(/^GL-[A-F0-9]{12}$/.test(code)&&!s.model.c.bare)s.market={code,shape:marketShape(s.model.c)}
+   });
    receivedQuote=quote;planVisit=!quote&&query.get('plan')==='1';return
   }catch{throw Error('This shared design could not be opened. Ask for the full link or a new copy.')}
  }

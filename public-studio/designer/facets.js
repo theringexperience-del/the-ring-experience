@@ -49,25 +49,27 @@
       }
     } else {
       add(0,0,1,.316);
-      for(let k=0;k<8;k++) {
-        const a=(k+.16)*PI/4;
+      // Ten crown mains on an oval, eight on round brilliants.
+      const count=shape==='oval'?10:8,sector=2*PI/count;
+      for(let k=0;k<count;k++) {
+        const a=(k+.16)*sector;
         function plane(angle,m,z,h) {
           add(m*Math.cos(angle),m*Math.sin(angle),z,h);
         }
         plane(a,.687,1,.687);
-        plane(a+PI/8,.439,1,.535);
+        plane(a+sector/2,.439,1,.535);
         plane(a,.869,-1,.907);
-        for (const b of [a+PI/16,a+3*PI/16]) {
-          plane(b,.88,1,.88*Math.cos(PI/16));
-          plane(b,.906,-1,.906*Math.cos(PI/16)+.038);
+        for (const b of [a+sector/4,a+3*sector/4]) {
+          plane(b,.88,1,.88*Math.cos(sector/4));
+          plane(b,.906,-1,.906*Math.cos(sector/4)+.038);
         }
       }
     }
     return new Float64Array(planes.flat());
   }
-  const cuts=[cut(false),cut(true)];
+  const cuts=[cut(false),cut(true),cut(false,null,'oval')];
   // The crown reflections and the refracted rays use one sight line.
-  const ix=.123,iy=-.145,iz=-Math.sqrt(1-ix*ix-iy*iy);
+  const ix=-.125,iy=-.154,iz=-Math.sqrt(1-ix*ix-iy*iy);
   // A tall key, a low strip and a ceiling card. Fade their edges so
   // tilting the piece never switches a whole facet on in one frame.
   function studio(x,y,z,px,py) {
@@ -102,9 +104,9 @@
   function field(shape,ior){
     const emerald=shape==='emerald';
     const poly=shape!=='rough'&&shape!=='trillion'&&window.cutPolygon?.(shape);
-    const key=(poly?shape:emerald?'emerald':'brilliant')+ior;
+    const key=(poly?shape:emerald?'emerald':shape==='oval'?shape:'brilliant')+ior;
     if(!maps.has(key)){
-      const P=poly?cut(['octagon','baguette','trapezoid'].includes(shape),poly,shape):cuts[+emerald];
+      const P=poly?cut(['octagon','baguette','trapezoid'].includes(shape),poly,shape):cuts[shape==='oval'?2:+emerald];
       if(maps.size>=5)maps.delete(maps.keys().next().value);
       maps.set(key,{P,map:trace(P,emerald,poly,ior),poly})
     }
@@ -304,6 +306,10 @@
       }
       return {width:size,height:size,data}
     }
+    // Strongly blue corundum absorbs green and red on longer paths.
+    // Scale smoothly across nearby hues. Keep clear highlights and imported
+    // stone photographs independent of this material response.
+    const blueBody=tex?0:clip((B-G)*3.5)*clip((G-R)*5.5)*clip((B-.28)*3.2);
     const albedo=.34+.68*peak;
     const clear=clip((Math.min(R,G,B)-.52)*2.4);
     const A=Math.cos(angle), S=Math.sin(angle);
@@ -327,7 +333,7 @@
     }
     const rgb=new Float32Array(193*3);
     for(let k=0;k<=192;k++) {
-      const power=.79+.156*k/32;
+      const power=.79+.156*k/32+blueBody*(.15+.054*k/32);
       rgb[3*k]=Math.pow(R/peak,power);
       rgb[3*k+1]=Math.pow(G/peak,power);
       rgb[3*k+2]=Math.pow(B/peak,power);
@@ -360,7 +366,7 @@
         // separation results from the actual sequence of pavilion hits.
         // Inclusions in uploaded crops should not pick up synthetic fire.
         let red=0,blue=0;
-        if(size>=144&&!tex&&uz!==0){
+        if((size>=144||clear>.68)&&!tex&&uz!==0){
           const dx=map[q+8],dy=map[q+9],dz=map[q+10];
           const u=dx*A-dy*S,t=dx*S+dy*A,v=t*E-dz*D,w=t*D+dz*E;
           const a=map[q+11]*A-map[q+12]*S,b=map[q+11]*S+map[q+12]*A;
@@ -371,7 +377,7 @@
         // A longer path absorbs more light, especially near the girdle.
         const focus=clip(1-r*r);
         const gain=albedo*(1.16+.23*clear-.096*Math.min(7,dist))*(.70+.30*focus);
-        const m=gain*intensity+albedo*(.078*focus+fill);
+        const m=gain*intensity+albedo*(.078*focus+fill)+blueBody*(.129*focus+.055);
         const path=3*Math.min(192,(dist*32+.5)|0);
         // White reflections lie above the coloured interior. A graduated
         // edge across the table and a narrow rim follow the key light.
@@ -382,16 +388,17 @@
         const white=.052*entry[e]*(1.26-.42*sx-.48*sy)+entry[e+1]*(1.22-.52*sx-.39*sy)
           +.95*(1-clear)*Math.max(0,m-1.08)+1.04*flash*flash*clip(entry[e]+.19)
           +.23*map[q+1]*(1-.42*sy)+.33*clip(1-65*Math.abs(r-.985))
-          +.13*gleam**2*clip(1.13-r)+.62*glint*clip(entry[e]*.98)
+          +.18*gleam**2*clip(1.13-r)+.62*glint*clip(entry[e]*.98)
           // Diffuse studio fill transmitted through clear facets keeps
           // a colourless stone bright beside a dark one.
           +clear*(.036+.014*focus)+(tex?0:clear*clear*(.047+.04*focus));
         // A warm sweep and a cool overhead strip are most apparent
         // through clear facets and remain fixed to the light rig.
-        const cast=clear*(.18*ly-.21*lx-.025);
-        data[p]=channel(white+(m+gain*red)*rgb[path]*(1+cast));
-        data[p+1]=channel(white+m*rgb[path+1]);
-        data[p+2]=channel(white+(m+gain*blue)*rgb[path+2]*(1-cast));
+        const cast=clear*(.14*ly-.18*lx+.012);
+        const pigment=white*(1-.174*blueBody);
+        data[p]=channel(pigment+(m+gain*red)*rgb[path]*(1+cast));
+        data[p+1]=channel(pigment+m*rgb[path+1]*(1-.19*blueBody));
+        data[p+2]=channel(white+(m+gain*blue)*rgb[path+2]*(1-cast-.126*blueBody));
         data[p+3]=255;
 
         // Keep the actual crop in the table and blend towards the cut

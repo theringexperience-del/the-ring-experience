@@ -13,15 +13,14 @@
           class="nav-link" :aria-current="pageLink(route.path) === pageLink(link.to) ? 'page' : undefined">
           {{ link.label }}
         </WorkshopLink>
-        <RouterLink v-if="!booking" to="/bookexperience/?mode=enquiry" class="nav-link">Enquire</RouterLink>
       </nav>
 
       <RouterLink v-if="!booking" :to="bookingPath" class="ui-button ui-button-solid booking-link"
-        :aria-label="cmsNavbar.bookingLabel || 'Check availability'">
+        :aria-label="bookingLabel">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3 10h18m-12 5.5 2 2 4-4"/>
         </svg>
-        <span class="long-label">{{ cmsNavbar.bookingLabel || 'Check availability' }}</span>
+        <span class="long-label">{{ bookingLabel }}</span>
         <span class="short-label">Book</span>
       </RouterLink>
       <a v-else :href="publicLinks.whatsappUrl" target="_blank" rel="noopener noreferrer" class="booking-help" aria-label="Ask the studio on WhatsApp">
@@ -84,14 +83,26 @@ const customLogo = ref(cmsNavbar.value.logoSvgUrl || '')
 const bookingPath = computed(() => pageLink(cmsNavbar.value.bookingLink) || '/bookexperience/')
 const booking = computed(() => pageLink(route.path) === '/bookexperience/')
 
-const primaryLinks = computed(() => (cmsNavbar.value.primaryLinks ?? []).map(link =>
-  isStudioLink(link.to) ? {to:'/studio/',label:'Design Studio'} : pageLink(link.to) === '/ouroffers/' ? { ...link, label:'Packages' } : link)
-  .filter(link => link.to !== '/custom-jewellery-sri-lanka/').concat({ label:'Custom jewellery',to:'/custom-jewellery-sri-lanka/' }))
+const bookingLabel = computed(() => {
+  const name = cmsNavbar.value.bookingLabel?.trim()
+  return !name || name === 'Check Availability' ? 'Check availability' : name
+})
+
+// Keep four stable primary actions. Additional CMS links remain in the menu.
+const primaryLinks = [
+  { label:'Workshops',to:'/ouroffers/' },
+  { label:'Design Studio',to:'/studio/' },
+  { label:'Custom jewellery',to:'/custom-jewellery-sri-lanka/' },
+  { label:'FAQs',to:'/faq/' }
+]
 const studioLinks = computed(() => {
-  const links = cmsNavbar.value.studioLinks ?? []
-  return primaryLinks.value.some(link => isStudioLink(link.to))
-    ? links.filter(link => !isStudioLink(link.to))
-    : links
+  const seen = new Set(primaryLinks.map(link => link.to))
+  return [...(cmsNavbar.value.primaryLinks ?? []), ...(cmsNavbar.value.studioLinks ?? [])].filter(link => {
+    const url = pageLink(link.to)
+    if (!url || seen.has(url) || isStudioLink(url)) return false
+    seen.add(url)
+    return true
+  })
 })
 function closeMenu() {
   if (!isMobileOpen.value) return
@@ -115,29 +126,36 @@ onMounted(async () => {
 <style scoped>
 .site-mast {
   position:fixed; z-index:50; inset:0 0 auto; color:var(--color-darkbrown);
-  background:var(--color-lightbeige); border-bottom:1px solid var(--color-border);
+  background:var(--color-lightbeige); border-bottom:1px solid #e9dfd2;
 }
-.mast-inner { width:min(92%,82.5rem); margin-inline:auto; height:var(--mast-height); display:flex; align-items:center; gap:clamp(18px,2.4vw,44px); }
-.brand-link { display:flex; align-items:center; gap:10px; flex:none; margin-right:auto; font:400 24px/1.1 var(--atelier-serif); letter-spacing:-.04em; }
-.brand-link small { display:block; font:600 9px/1.4 var(--atelier-sans); text-transform:uppercase; letter-spacing:.23em; color:var(--color-action); margin-top:4px; }
-.brand-mark { display:block; height:44px; width:49px; overflow:hidden; mix-blend-mode:multiply; }
+.mast-inner { width:min(92%,1320px); margin-inline:auto; height:var(--mast-height); display:flex; align-items:center; gap:clamp(30px,4.4vw,64px); }
+.brand-link { display:flex; align-items:center; gap:10px; flex:none; margin-right:auto; font:400 27px/1 var(--atelier-serif); letter-spacing:-.04em; }
+.brand-link small { display:block; font:600 9px/1.25 var(--atelier-sans); text-transform:uppercase; letter-spacing:.23em; color:var(--color-action); margin-top:5px; }
+.brand-mark { display:block; height:42px; width:47px; overflow:hidden; mix-blend-mode:multiply; }
 .brand-mark img { width:100%; height:100%; object-fit:contain; }
 .studio-mark img { width:166%; height:auto; max-width:none; margin:-16% 0 0 -33%; }
-.desktop-links { display:flex; align-items:center; column-gap:clamp(20px,2.3vw,38px); }
-.nav-link,.booking-help { font-size:14px; font-weight:500; display:inline-flex; align-items:center; min-height:44px; position:relative; }
+.desktop-links { display:flex; align-items:center; column-gap:clamp(21px,2.7vw,44px); }
+.nav-link,.booking-help { font-size:14px; line-height:1.2; font-weight:400; display:inline-flex; align-items:center; min-height:44px; position:relative; }
 .nav-link::after { content:""; position:absolute; inset:auto 0 1px; background:var(--color-action); height:1.5px; transform:scaleX(0); transform-origin:left; transition:transform .22s; }
 .nav-link:hover,.nav-link[aria-current],.booking-help { color:var(--color-action); }
 .nav-link:hover::after,.nav-link[aria-current]::after { transform:scaleX(1); }
-.booking-link,.booking-help { gap:9px; }
-.booking-link { padding:.65rem 1.15rem; }
+.booking-link,.booking-help { gap:10px; }
+.booking-link { padding:0 21px; border-radius:11px; color:#fffaf0; line-height:1.2; }
 .booking-help { font-weight:600; }
 .booking-help:hover { text-decoration:underline; text-underline-offset:.25em; }
 .menu-toggle,.short-label,#mobile-navigation,.menu-shade { display:none; }
-@media(max-width:1079px) {
-  .mast-inner { gap:8px; width:92%; }
+@media(max-width:1080px) {
+  .mast-inner { gap:24px; }
+  .brand-link { font-size:24px; }
+  .desktop-links { gap:20px; }
+  .nav-link { font-size:13px; }
+}
+@media(max-width:960px) {
+  .booking-link { font-size:13px; padding:0 16px; min-height:41px; }
+  .mast-inner { gap:12px; }
   .desktop-links { display:none; }
   :global(body:has(#mobile-navigation)) { overflow:hidden; }
-  .menu-toggle { display:grid; place-items:center; width:44px; height:44px; margin-right:-8px; cursor:pointer; }
+  .menu-toggle { display:grid; place-items:center; width:42px; height:42px; margin-right:-10px; cursor:pointer; }
   .menu-shade { display:block; position:fixed; inset:0; z-index:49; background:#271d1847; }
   #mobile-navigation { display:block; max-height:calc(100dvh - var(--mast-height) - var(--consent-height,0px) - 1px); overflow-y:auto; overscroll-behavior:contain; border-top:1px solid var(--color-border); }
   #mobile-navigation nav { padding:10px 0 max(12px,env(safe-area-inset-bottom)); }
@@ -152,28 +170,26 @@ onMounted(async () => {
   .nav-fade-enter-active,.nav-fade-leave-active { transition:opacity .15s ease; }
   .nav-fade-enter-from,.nav-fade-leave-to { opacity:0; }
 }
-@media(max-width:620px) {
-  .mast-inner { width:91%; gap:6px; }
+@media(max-width:799px) {
+  .mast-inner { width:min(91%,620px); gap:7px; }
   .brand-mark { width:37px; height:33px; }
-  .brand-link { font-size:clamp(17px,5.05vw,21px); gap:7px; }
-  .brand-link small { margin-top:3px; font-size:8px; letter-spacing:.18em; }
-  .booking-link,.booking-help { gap:6px; font-size:.83rem; }
-  .booking-link { min-height:40px; padding:8px 12px; }
+  .brand-link { font-size:clamp(20px,5.65vw,25px); gap:7px; white-space:nowrap; }
+  .brand-link small { margin-top:4px; font-size:8px; letter-spacing:.19em; }
+  .booking-link,.booking-help { gap:6px; font-size:13px; }
+  .booking-link { min-height:39px; padding:0 13px; }
   .booking-link svg { width:16px; }
   .long-label { display:none; }
   .short-label { display:inline; }
 }
-@media(max-width:365px) {
-  .brand-link { gap:5px; }
-  .brand-mark { width:32px; height:29px; }
-  .booking-link svg,.booking-help svg { display:none; }
-  .booking-link { padding:8px 10px; }
-  .mast-inner { width:93%; gap:3px; }
+@media(max-width:375px) {
+  .brand-link { gap:4px; font-size:19px; }
+  .brand-mark { width:31px; height:28px; }
+  .booking-link { min-height:36px; padding:0 11px; }
+  .mast-inner { gap:3px; }
+  .menu-toggle { width:38px; }
 }
-@media (max-width:1180px) and (min-width:1080px) {
- .desktop-links { gap:14px; }
- .nav-link { font-size:13px; }
- .brand-link { font-size:20px; }
- .booking-link { padding:.55rem .65rem; }
+@media(max-width:345px) {
+  .brand-link { font-size:18px; }
+  .brand-link small { font-size:7px; }
 }
 </style>

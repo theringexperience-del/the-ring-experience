@@ -18,6 +18,14 @@
           <p v-if="stones" class="hint">Gem Lab reference with your design · {{ stones }}. We’ll check availability and price.</p>
           <p class="hint">{{ attach ? 'Your design will be included. Your reference photo stays on this device.' : 'Only your written enquiry will be sent.' }}</p>
         </div>
+        <div v-else-if="piece" class="design-attachment">
+          <label class="check">
+            <input type="checkbox" v-model="attach">
+            <span>Include an editable link to this design in my enquiry.</span>
+          </label>
+          <p class="hint"><a :href="piece.path" target="_blank" rel="noopener noreferrer">{{ piece.name }} · View in 3D</a></p>
+          <p class="hint">Anyone with the link can edit a copy. It contains the design settings only.</p>
+        </div>
         <p v-else-if="missing" role="status" class="design-attachment">
           We couldn’t bring your design into this tab. <a href="/studio/designer#resume">Return to Design Studio</a> to try again or send a written enquiry below.
         </p>
@@ -57,10 +65,12 @@ import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 
 import { useRoute } from 'vue-router'
 import { createLeadSender } from '../utils/leads.js'
 import { clearStudioNotes, readStudioDesign, readStudioStones } from '../utils/workshopDesigns.js'
+import { pieces, pieceToken, readPiece } from '../../public-studio/showroom/piece-model.js'
 
 const route = useRoute()
 const sender = createLeadSender()
 const design = shallowRef(null)
+const piece = shallowRef(null)
 const stones = ref('')
 const attach = ref(false)
 const ready = ref(false)
@@ -71,20 +81,34 @@ const state = ref('editing')
 const form = reactive({ notes: '', handover: 'Help me choose', destination: '', name: '', email: '', phone: '' })
 const pending = computed(() => state.value === 'pending')
 const delivery = computed(() => form.handover === 'Ask about delivery')
-const included = computed(() => attach.value && !!design.value)
+const included = computed(() => attach.value && !!(design.value || piece.value))
+
+// Only accept a canonical stock piece from Design Studio. Never forward
+// arbitrary query text, a caller-provided URL or a previous ring draft.
+function selectedPiece(token) {
+  const item = readPiece(token)
+  if (!item) return null
+  const category = pieces[item.type]
+  return {
+    name: category.name + ' · ' + category.styles[item.style],
+    path: '/studio/#piece=' + pieceToken(item)
+  }
+}
 
 function loadDesign() {
   attach.value = false
-  const expected = route.query.from === 'studio'
+  const hasPiece = Object.hasOwn(route.query, 'piece')
+  const expected = !hasPiece && route.query.from === 'studio'
+  piece.value = hasPiece ? selectedPiece(route.query.piece) : null
   design.value = expected ? readStudioDesign() : null
   stones.value = design.value ? readStudioStones() : ''
-  missing.value = expected && !design.value
+  missing.value = (expected && !design.value) || (hasPiece && !piece.value)
 }
 onMounted(() => {
   loadDesign()
   ready.value = true
 })
-watch(() => route.query.from, loadDesign)
+watch([() => route.query.from, () => route.query.piece], loadDesign)
 
 async function send() {
   if (!ready.value || state.value !== 'editing') return
@@ -104,7 +128,8 @@ async function send() {
     return
   }
   // Do not attach a stale draft if the tab has been open for a long time.
-  if (included.value && (JSON.stringify(readStudioDesign()) !== JSON.stringify(design.value) || stones.value !== readStudioStones())) {
+  const attachRings = included.value && !!design.value
+  if (attachRings && (JSON.stringify(readStudioDesign()) !== JSON.stringify(design.value) || stones.value !== readStudioStones())) {
     loadDesign()
     error.value = 'Your design changed or expired. Please check what you want to share and send again.'
     return
@@ -114,6 +139,7 @@ async function send() {
     form.handover,
     delivery.value ? form.destination.trim() : '',
     included.value && stones.value ? 'The Gem Lab · ' + stones.value + ' · Confirm price and availability' : '',
+    included.value && piece.value ? piece.value.name + '\nhttps://www.theringexperience.lk' + piece.value.path : '',
     form.notes.trim()
   ].filter(Boolean).join('\n')
   state.value = 'pending'
@@ -121,11 +147,11 @@ async function send() {
     const result = await sender({
       kind: 'commission', source: 'custom-jewellery', name: form.name.trim(),
       email: form.email.trim(), phone, message,
-      ...(included.value ? { design: design.value, designConsent: true } : {})
+      ...(attachRings ? { design: design.value, designConsent: true } : {})
     })
     if (result === 'sent') {
       state.value = 'sent'
-      if (included.value) clearStudioNotes()
+      if (attachRings) clearStudioNotes()
       await nextTick()
       confirmation.value?.focus()
       return

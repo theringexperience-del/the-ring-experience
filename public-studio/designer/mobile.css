@@ -145,3 +145,75 @@
  #design #gallery #workStage :is(.workTitle,.workTools){position:relative;z-index:1;pointer-events:none}
  #design #gallery #workStage button{pointer-events:auto}
 }
+
+/* Match the collection across guided, detailed and on-hand views.
+   Keep these colours off gem swatches and the rendered model itself. */
+@media screen{
+ body[data-client],body:has(> #design){
+  --ink:#40291f;--brown:#40291f;--gold:#925c31;--teal:#925c31;
+  --accent:#925c31;--brass:#925c31;--light:#fcf9f3;--paper:#fffcf7;
+  --muted:#705b49;--line:#e4d7c7;--stroke:var(--line);--tile:#f4eadc;
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:'DM Sans',Arial,sans-serif;
+  --seven-paper:#f4eadc;
+  --studio-stage:radial-gradient(ellipse at 48% 41%,#fffdf8 6%,#fcf9f3 47%,var(--seven-paper) 100%);
+  background:var(--light);color:var(--ink);font-family:var(--sans);accent-color:var(--accent)
+ }
+ /* Band choices keep their text and editable 3D preview while loading. */
+ body[data-client] .styleMark{display:none}
+ body #edClient #edWizard #edFoot{background:var(--paper)}
+ body[data-client][data-light=daylight]{--seven-paper:#f8f3eb}
+ body[data-client][data-light=evening]{--seven-paper:#ead7c1}
+ body[data-client] .bar,body #design #panel,body #design #gallery #edTray,
+ body #edClient #edWizard,body #edClient #edTotals,body #design #edRail,
+ body #modal.vWear{background:var(--paper);border-color:var(--stroke);color:var(--ink)}
+ body[data-client] .bar .brand,body #design h1,body #design h2,
+ body #edClient #edContent h2,body #edHero #workStage #workName,
+ body #modal :is(h1,h2,h4),body .edTheatreHead strong{
+  font-family:var(--serif);letter-spacing:-.025em
+ }
+ body #edClient #edHero #workStage,body #design #gallery #workStage,
+ body #modal.vWear #vHand,body #modal.edTheatre[open],
+ body #modal .sevenStage,body #sevenPackage{
+  background:var(--studio-stage);color:var(--ink);border-color:var(--stroke)
+ }
+ body #edClient #edHero #workStage #vTry,body #edClient #edFoot .primary,
+ body #modal.vWear .primary,body #modal #vAppointment,body #modal.rqDialog .primary,
+ body #edAsk,body #pmUseStarter,body #edRail button[aria-pressed=true]{
+  background:var(--ink);border-color:var(--ink);color:var(--paper)
+ }
+ body #edClient #edHero #workStage #vTry:hover,body #edClient #edFoot .primary:hover,
+ body #modal.vWear .primary:hover,body #modal #vAppointment:hover,
+ body #modal.rqDialog .primary:hover,body #edAsk:hover{background:var(--accent);color:var(--paper)}
+ body #modal.vWear::backdrop{background:#40291f77;backdrop-filter:blur(5px)}
+ body #modal.vWear #vFocus,body #modal.vWear .secondary{
+  background:var(--paper);color:var(--ink);border-color:var(--stroke)
+ }
+ body #modal.vWear #vModes,body #edClient .edProgress i:not(.edPast){background:var(--tile)}
+ body #modal.vWear #vModes button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+ body #edClient .edProgress .edPast{background:var(--accent)}
+ body #edClient .edPicks button[aria-pressed=true],body #edClient .edOptions button[aria-pressed=true],
+ body #edClient .edStyles button[aria-pressed=true]{background:var(--tile);color:var(--ink);border-color:var(--accent)}
+
+ /* Measurements, shaping tools and reference-photo controls. */
+ body #vMeter,body .readout,body .bandEditors #shapeBand.zEdited,body #sculptBand,
+ body #sculptLook,body .scMass,body .zPlan,body #brushChanges[aria-pressed=true],
+ body #zonePins :is(.zMarked,.zLinked) span,body #pmOptions #pmRefine{
+  background:var(--tile);color:var(--ink);border-color:#d4b891
+ }
+ body dialog#modal.sculptDialog{--b:var(--accent)}
+ body #sculptBand:is(:hover,.scEdited),body #brushMirror[aria-pressed=true],
+ body #pmViewTabs [aria-pressed=true],body #pmViews #pmApplyView,
+ body #pmFoot #pmApplyView,body .photoEdges .switch button[aria-pressed=true]{
+  background:var(--ink);border-color:var(--ink);color:var(--paper)
+ }
+ body .scMass>div+div,body #pmViews :is(#pmTurn,#pmUndoFit){border-color:var(--stroke)}
+ body #shapeBand.zEdited #zoneStatus,body .scMass span,body .zCtrl label svg,
+ body #brushDelta[data-change=gain],body .review .stoneReading output,
+ body .zChange,body #pmViews,body #pmViewTabs button,
+ body #pmViews :is(#pmAnglePhoto,#pmTurn,#pmAngleTip,#pmUndoFit),
+ body .photoMatch[aria-busy=true] #pmStatus{color:var(--accent)}
+ body #brushChanges i{background:linear-gradient(115deg,#875c33 48%,#fff 48% 53%,#b35029 53%)}
+ body #zonePins button.zMarked[aria-pressed=true] span{box-shadow:0 0 0 3px #be9465}
+ body #zoneMirror{accent-color:var(--accent)}
+ body .photoMatch[aria-busy=true] #pmStatus:before{border-color:var(--stroke);border-top-color:var(--accent)}
+}

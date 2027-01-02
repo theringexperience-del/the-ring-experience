@@ -783,7 +783,7 @@ onMounted(async () => {
   display: block;
   margin-bottom: 0.45rem;
   color: var(--color-brown);
-  font-family: 'Playfair Display', serif;
+  font-family: var(--atelier-serif);
   font-size: 1.5rem;
   font-weight: 400;
 }
