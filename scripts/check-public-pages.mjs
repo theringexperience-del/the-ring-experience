@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { pricePerPerson, formatLkr } from '../src/content/workshopPackages.js';
 import { DESIGN_STUDIO_URL, isStudioLink, pageLink } from '../src/utils/pageLinks.js';
 import { readFile } from 'node:fs/promises';
+import workshopDesigns from '../src/content/studio-catalog.json' with { type: 'json' };
 
 const dist = new URL('../dist/', import.meta.url);
 const { SITE_APPEARANCE_QUERY: { contactLinks }, JOURNAL_POSTS_QUERY: journalPosts, OFFERS_PAGE_QUERY: { packages } } = JSON.parse(await readFile(new URL('cms-snapshot.json', dist), 'utf8'));
@@ -63,6 +64,21 @@ assert.deepEqual(actions.slice(0, 3), [
 ]);
 assert.equal([...hero.matchAll(/<img\b/g)].length, 3, 'Keep all three workshop photos in the homepage carousel');
 assert.ok(hero.includes('guests-take-rings-home.webp'));
+// A working hero can mask a missing set of ring images further down the page.
+if (home.includes('id="packages"')) {
+  const preview = home.match(/<section id="packages"[^>]*>([\s\S]*?)<\/section>/)?.[1] || '';
+  const cards = [...preview.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map(match => match[1]);
+  for (const pkg of packages.filter(pkg => pkg.isVisible !== false)) {
+    const ring = workshopDesigns.find(item => item.package === pkg.key);
+    if (!ring) continue;
+    const target = `/ouroffers/?tier=${pkg.key}`;
+    const card = cards.find(markup => markup.includes(`href="${target}"`));
+    const imageLink = [...(card || '').matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+      .find(([, attrs, content]) => attrs.includes(`href="${target}"`) && content.includes(`src="${ring.image}"`));
+    assert.ok(imageLink && /<img\b[^>]*\balt="[^"]+"/.test(imageLink[2]), `Missing linked ${pkg.key} ring preview`);
+    assert.ok(card.includes('href="/bookexperience/?package='), `Missing booking link for ${pkg.key}`);
+  }
+}
 for(const source of ['sawing-silver-ring-negombo.jpeg','negombo-ring-making-bench.webp','shaping-a-band-negombo.jpeg']){
   assert.ok(home.includes('<img src="/uploads/'+source+'"') && !hero.includes(source), 'Show supplied workbench images below the original carousel');
 }
