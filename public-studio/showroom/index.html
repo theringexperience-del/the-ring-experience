@@ -29,7 +29,7 @@
 </div></header>
 <dialog id="studioMenu" aria-labelledby="menuTitle">
  <div><h2 id="menuTitle">Design Studio</h2><button id="dismissMenu" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
- <div id="moreLinks"><a href="/studio/client">Guided editor</a><a href="/studio/designer">Advanced editor</a><a href="/studio/client?ideas=1">Describe your ring</a></div>
+ <div id="moreLinks"><a href="/studio/client">Guided editor</a><a href="/studio/designer">Advanced Designer</a><a href="/studio/client?ideas=1">Describe your ring</a></div>
 </dialog>
 <dialog id="studioShare" aria-labelledby="shareTitle">
  <button aria-label="Close" id="closeShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
@@ -63,7 +63,10 @@
 <div class="lr"><button class="round" id="previous" data-action="prev" aria-label="Previous design"><i data-i="left"></i></button><div class="headwrap"><h1 id="ringTitle" class="headline">Lagoon</h1><p id="ringMetal" class="meta">18K yellow gold · 2.6 mm</p></div><button class="round" id="next" data-action="next" aria-label="Next design"><i data-i="right"></i></button></div>
 <div class="swatches" id="coats"></div>
 <div class="actions"><button class="solid" id="choose" data-action="edit"><span id="edittext">Edit this ring</span><i data-i="arrow"></i></button><button class="line" id="describeRing" data-action="describe"><i data-i="stars"></i>Describe yours</button></div>
-<button id="makeForMe" data-action="contact" class="inline under">Have it made for me <i data-i="diagonal"></i></button></div>
+<div class="under">
+  <button class="inline" id="advanced" data-action="advanced"><i data-i="adjust"></i>Advanced Designer</button>
+  <button id="makeForMe" data-action="contact" class="inline">Have it made for me <i data-i="diagonal"></i></button>
+</div></div>
 <div id="editPanel" hidden></div>
 </section></section>
 <nav class="foot" aria-label="Studio tools"><button class="ftbtn" data-action="design" aria-pressed="true"><i data-i="design"></i>Design</button><button class="ftbtn" data-action="collection"><i data-i="grid"></i>Collection</button><button class="ftbtn" data-action="saved"><i data-i="heart"></i>Saved</button><button class="ftbtn" data-action="book"><i data-i="date"></i>Book a visit</button></nav>

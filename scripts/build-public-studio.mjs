@@ -71,8 +71,15 @@ const style=async source=>(await transform(source,{loader:'css',minify:true,lega
 save(out+'editor.css',await style(studioCSS));
 const samples=clean(S('samples.js'))+'\n;samples.push(...'+JSON.stringify(catalog)+');';
 const shared=js('collection-model').replace('export function collectionModel(','window.collectionModel=function(');
+// Exclude stale visual matches if the public photography changes.
+const previews=JSON.parse(D('preview-index.json')).filter(([id,metal,path,hash])=>{
+ const file='public/studio/'+path;
+ return existsSync(file)&&blob(read(file))===hash
+}).map(([id,metal,path,hash,data])=>[id,metal,data]);
+const previewMatch=js('preview-match').replace('/* preview-index */[]',()=>JSON.stringify(previews));
 const scripts=[
- js('setting-picker'),join('reference-rim reference-pair outline-mesh outline-band outline-segment outline-accents outline-model outline-editor band-contour catalogue-fit photo-match drawing resize accents'),
+ clean(js('preview-pose')),previewMatch,
+ js('setting-picker'),join('reference-rim reference-pair outline-mesh outline-band outline-segment outline-accents outline-model outline-editor reference-focus band-contour catalogue-fit photo-match drawing resize accents'),
  clean(js('pass').replace(/^import .*;$/m,'const collectionModel=window.collectionModel;')),
  join('consult-plan consult-tools consult locales assistant certificate try-labels try-track try-on six duet creation'),
  js('offline').replace('/* sample-source */',()=>samples),join('seven edition')

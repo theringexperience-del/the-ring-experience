@@ -62,7 +62,7 @@ function shell(){
   <div class="olPanel">
    <div class="olTabs"></div><div class="olControls"></div>
    <p class="olStatus" role="status"></p>
-   <div class="olBottom">${control('export','Export')}${control('save','Save editable design','olPrimary')}</div>
+   <div class="olBottom">${control('export','Export')}${control('save','Save editable design','olPrimary')}<button type="button" data-act="ringPreview" class="olPrimary" hidden>Edit as ring</button></div>
   </div>
  </div>`;
  document.body.append(dialog);dialog.showModal();
@@ -80,6 +80,72 @@ function sampleFace(image,box,s){
  q.translate(w/2,h/2);q.scale(w/g.width,h/g.length);q.rotate(-g.angle*Math.PI/180);
  q.drawImage(image,box.x*iw,box.y*ih,box.w*iw,box.h*ih,-g.x,-g.y,s.w,s.h);
  return {shape:g.shape,color:g.color,texture:q.getImageData(0,0,w,h)}
+}
+// A fitted outline traces two separate ends. The ring editor instead needs
+// a continuous profile. Join the ends behind the centre, preserve the two
+// measured shoulders, and leave the unobserved back of the band neutral.
+function ringFit(s){
+ if(s?.type!=='ring'||!s.band||s.gems.length!==1||!window.collectionModel)return;
+ const [l,r,yl,yr,top,breadth,dir]=s.band,g=s.gems[0],k=s.unit;
+ const mm=v=>+v.toFixed(2),width=mm(breadth*k),thickness=mm(s.depth);
+ const diameter=mm((r-l)*k-2*thickness),R=(diameter+thickness)/2;
+ const mid=(yl+yr)/2,dx=(g.x-(l+r)/2)*k;
+ if(R<=0||Math.abs(dx)>.23*R||Math.abs(g.y-mid)*k>.65*R||g.lift<0||g.lift>3)return;
+ const roll=Math.atan2(yr-yl,r-l);
+ const elev=-Math.asin(clamp(((mid-top)*k-width*.5)/(.84*R),.035,.57));
+ const v=g.setting==='claw'?1:0;
+ const stone={shape:g.shape,width:mm(g.width*k),length:mm(g.length*k),color:g.color,
+  angle:mm((g.angle-roll*180/Math.PI+360)%360),mountScale:.92,rise:g.lift};
+ if(g.edge)stone.edge=g.edge;
+ const base={...M.config(s),bare:false,gems:[stone],diameter,width,thickness,profile:s.round<.25?'flat':'round'};
+ if(g.setting==='half')base.setting='half';
+ if(!window.collectionModel({c:base,variant:v}))return;
+ const seat=window.gemMounts(base,v)[0];
+ // Project the stone centre and each shoulder from photo to band axes.
+ const unproject=(x,y,z)=>((mid-y)*k+x*Math.sin(roll)-z*Math.sin(elev))/Math.cos(elev);
+ const centre=unproject(dx,g.y,seat.z),anchor=Math.asin(dx/seat.z);
+ stone.offset=mm(anchor*(diameter/2+thickness));
+ function side(sign){
+  const arm=sign>0?10:7;
+  const nodes=[[0,centre]];
+  if(dir){
+   const tip=-sign*dir;
+   const reach=clamp(stone.width*.48/R,.17,.41);
+   const peak=centre+tip*(stone.length*(tip>0?.355:.525));
+   nodes.push([reach*.33,peak],[reach*.78,centre+(peak-centre)*(tip>0?.67:.88)])
+  }
+  for(const [q,i] of [[.45,2],[.55,1],[.75,0],[.94,-1]]){
+   const a=Math.asin(q)-sign*anchor;
+   if(a<nodes.at(-1)[0]+.055)continue;
+   const y=i<0?(sign>0?yr:yl):s.band[arm+i]-breadth*.53;
+   nodes.push([a,unproject(sign*q*R,y,R*Math.sqrt(1-q*q))])
+  }
+  nodes.push([Math.PI/2-sign*anchor,0],[Math.PI,0]);
+  return a=>{
+   const i=nodes.findIndex(n=>n[0]>=a);
+   if(i<=0)return i===0?centre:0;
+   const [x,y]=nodes[i-1],[end,z]=nodes[i];
+   const t=(a-x)/(end-x);
+   return y+(z-y)*t
+  }
+ }
+ const left=side(-1),right=side(1);
+ const angle=(i,n)=>Math.atan2(Math.sin(2*Math.PI*i/n-anchor),Math.cos(2*Math.PI*i/n-anchor));
+ base.nestCurve=Array.from({length:128},(_,i)=>{
+  const a=angle(i,128);return +(a<0?left(-a):right(a)).toFixed(3)
+ });
+ // Smooth the measured stations in angle space to remove pixel-scale
+ // kinks without swapping which shoulder approaches the stone tip.
+ for(let pass=0;pass<2;pass++){
+  base.nestCurve=base.nestCurve.map((v,i,a)=>+((a[(i+126)%128]+4*a[(i+127)%128]+6*v+4*a[(i+1)%128]+a[(i+2)%128])/16).toFixed(3))
+ }
+ base.widthCurve=Array.from({length:32},(_,i)=>{
+  const t=clamp(Math.abs(angle(i,32))/.97,0,1);
+  return +(.72+.28*t*t*(3-2*t)).toFixed(3)
+ });
+ const clean=window.collectionModel({c:base,variant:v});
+ if(!clean||window.seatConcerns?.(clean.c,v)?.length)return;
+ return {cfg:clean.c,v,pose:{az:0,elev,roll}}
 }
 function open(opts={}){
  let {file,image,box=M.full,type='ring'}=opts;
@@ -215,7 +281,51 @@ function open(opts={}){
   frame=requestAnimationFrame(()=>paint(quick));
   if(quick)settle=setTimeout(()=>schedule(),170)
  }
+ function editable(){
+  if(!opts.onDesign||!s?.band)return;
+  try{return ringFit(s)}catch{return}
+ }
+ function refreshBridge(){
+  if(!opts.onDesign)return;
+  const ready=!!editable();
+  btn('ringPreview').hidden=!ready;
+  btn('save').classList.toggle('olPrimary',!ready);
+  btn('save').textContent=ready?'Save project':'Save editable design'
+ }
+ function previewRing(){
+  const design=editable();
+  if(!design)return;
+  const {cfg,v,pose}=design;
+  const preview=document.createElement('dialog');
+  preview.className='olBridge';
+  preview.setAttribute('aria-label','Editable ring preview');
+  preview.innerHTML='<h3>Editable ring preview</h3><canvas aria-label="Drag to rotate this approximation"></canvas>'+
+   '<p>'+cap(cfg.gems[0].shape)+' · '+cap(cfg.metal)+' · '+cfg.width+' mm band · '+cfg.diameter+' mm inside</p>'+
+   '<p>This is an approximation. The shoulders join beneath the stone. Check the size and setting with your jeweller. Save the fitted project separately to keep its exact outline.</p>'+
+   '<div>'+control('ringBack','Back')+control('ringUse','Use this ring','olPrimary')+'</div>';
+  document.body.append(preview);preview.showModal();
+  const spin=window.StudioDisplay.rotate(preview.querySelector('canvas'),{cfg,v},{...pose,zoom:1});
+  preview.onclose=()=>{spin.dispose();preview.remove()};
+  preview.querySelector('[data-act=ringBack]').onclick=()=>preview.close();
+  preview.querySelector('[data-act=ringUse]').onclick=()=>{
+   // Only a local comparison canvas travels with the edit. The transferable
+   // project contains the validated geometry, never sampled pixels.
+   let photo;
+   if(image){
+    const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+    const w=iw*box.w,h=ih*box.h,scale=Math.min(1,760/Math.max(w,h));
+    photo=document.createElement('canvas');
+    photo.width=Math.round(w*scale);photo.height=Math.round(h*scale);
+    photo.getContext('2d').drawImage(image,iw*box.x,ih*box.y,w,h,0,0,photo.width,photo.height)
+   }
+   try{
+    opts.onDesign(cfg,v,photo,pose);
+    preview.close();d.close()
+   }catch{preview.close();say('Could not open the ring. Save the fitted project or check the dimensions.')}
+  }
+ }
  function display(){
+  refreshBridge();
   $('.olModes').innerHTML=buttons('view',image?['turn','compare','photo']:['turn','front','side'],view);
   stage.dataset.light=light.mode;
   compare.hidden=view!=='compare';
@@ -362,11 +472,12 @@ function open(opts={}){
  function action(k,v){
   if(k==='close'){if(safeExit())d.close();return}
   if(k==='new'){
-   choose(file=>{if(safeExit()){d.close();open({file,type})}},true);return
+   choose(file=>{if(safeExit()){d.close();open({file,type,onDesign:opts.onDesign})}},true);return
   }
   if(!s)return;
   say();
   if(['obj','png','save'].includes(k)){save(k);return}
+  if(k==='ringPreview')return previewRing();
   if(k==='undo')return restore(undo,redo);
   if(k==='redo')return restore(redo,undo);
   if(k==='reset'){record();scan(type==='ring'&&window.OutlineBand?.panel(image)||M.full);return}
@@ -450,6 +561,7 @@ function open(opts={}){
   heads=null;
   if(key!=='edge'&&view==='photo')mode('turn');
   if(complete&&key==='custom')options();
+  if(complete)refreshBridge();
   schedule(!complete)
  }
 
@@ -507,6 +619,7 @@ function open(opts={}){
  };
  function end(e){
   if(!active||active.id!==e.pointerId)return;
+  if(active.changed&&s.band)refreshBridge();
   const r=dragBox;
   mouse=active=dragBox=null;
   if(e.type!=='pointercancel'&&r){

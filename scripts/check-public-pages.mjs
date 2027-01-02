@@ -62,6 +62,7 @@ assert.deepEqual(actions.slice(0, 3), [
   ['/bookexperience/', 'Book a workshop'],
   [home.includes('id="packages"') ? '/#packages' : '/ouroffers/', 'See packages'],
 ]);
+assert.ok(actions.some(([href,text])=>href==='/studio/designer'&&text.includes('Advanced Designer')), 'Link directly to the public Advanced Designer in the homepage hero');
 assert.equal([...hero.matchAll(/<img\b/g)].length, 3, 'Keep all three workshop photos in the homepage carousel');
 assert.ok(hero.includes('guests-take-rings-home.webp'));
 // A working hero can mask a missing set of ring images further down the page.

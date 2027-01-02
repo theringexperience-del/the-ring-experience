@@ -28,7 +28,7 @@ function shelf(){
  }
  return groups
 }
-const icons={heart:'M12 20.5C9 18 2.3 13.8 2.3 8.5a5.2 5.2 0 0 1 9.7-2.7 5.2 5.2 0 0 1 9.7 2.7c0 5.3-6.7 9.5-9.7 12Z',back:'M20 12H4m6-6-6 6 6 6',more:'M4.5 11.15a.85.85 0 1 0 .01 0m7.49 0a.85.85 0 1 0 .01 0m7.49 0a.85.85 0 1 0 .01 0',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',arrow:'M3 12h17m-7-7 7 7-7 7',diagonal:'M5 19 19 5M6 5h13v13',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',stars:'M10 3q.7 8 8 9-7.3 1-8 9-.7-8-8-9 7.3-1 8-9ZM19 2v6m-3-3h6m-2 12v4m-2-2h4',date:'M7 2v5m10-5v5M3 10h18m-16-6h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Zm4 11 2 2 4-4',expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',close:'M5 5l14 14M5 19 19 5',reset:'M4 9V3m0 6h6m-6 0a8.5 8.5 0 1 1 .6 8',orbit:'M8 8a10 4.5 0 1 0 8 0m-2 5 3 3-3 3M8 7h8m-4-3 4 3-4 3',design:'M12 8a7 7 0 1 0 .01 0M8 4l2-2h4l2 2-4 4zM8 4h8',tick:'M4 12l5 5 11-11'}
+const icons={adjust:'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',heart:'M12 20.5C9 18 2.3 13.8 2.3 8.5a5.2 5.2 0 0 1 9.7-2.7 5.2 5.2 0 0 1 9.7 2.7c0 5.3-6.7 9.5-9.7 12Z',back:'M20 12H4m6-6-6 6 6 6',more:'M4.5 11.15a.85.85 0 1 0 .01 0m7.49 0a.85.85 0 1 0 .01 0m7.49 0a.85.85 0 1 0 .01 0',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',arrow:'M3 12h17m-7-7 7 7-7 7',diagonal:'M5 19 19 5M6 5h13v13',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',stars:'M10 3q.7 8 8 9-7.3 1-8 9-.7-8-8-9 7.3-1 8-9ZM19 2v6m-3-3h6m-2 12v4m-2-2h4',date:'M7 2v5m10-5v5M3 10h18m-16-6h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Zm4 11 2 2 4-4',expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',close:'M5 5l14 14M5 19 19 5',reset:'M4 9V3m0 6h6m-6 0a8.5 8.5 0 1 1 .6 8',orbit:'M8 8a10 4.5 0 1 0 8 0m-2 5 3 3-3 3M8 7h8m-4-3 4 3-4 3',design:'M12 8a7 7 0 1 0 .01 0M8 4l2-2h4l2 2-4 4zM8 4h8',tick:'M4 12l5 5 11-11'}
 const svg=n=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'
 const drawings={
  ring:'<ellipse cx="16" cy="19.5" rx="10.2" ry="9.2"/><path d="m10 9 3-4h6l3 4-6 6zM10 9h12m-8-4 2 10 2-10"/>',
@@ -208,7 +208,8 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
   $('tag').textContent=c.item?.package?c.item.package+' collection':'The '+names[c.type]+' collection';
   $('ringMetal').textContent=metals[c.metal]+' · '+fmt(c.width);
   $('edittext').textContent='Edit this '+names[c.type];
-  $('describeRing').innerHTML=r?svg('stars')+'Describe yours':svg('design')+'Full editor';
+  $('advanced').hidden=!r;
+  $('describeRing').innerHTML=r?svg('stars')+'Describe yours':svg('adjust')+'Advanced Designer';
   $('coats').innerHTML=fonts();
   $('intro').hidden=edit;$('editPanel').hidden=!edit;
   if(edit){
@@ -253,6 +254,7 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
   edit:()=>{undo={...current};edit=true;refresh()},
   cancel:()=>choose(undo||current),revert:()=>{current={...orig()};reset();refresh()},
   done:()=>{edit=false;refresh()},detail:()=>open('client'),
+  advanced:()=>open('designer'),
   describe:()=>current.type==='ring'?location.assign(editor('client',{ideas:1})):open('designer'),
   saved:()=>box.open(),light:pickLight,design:()=>{edit=false;refresh()},
   contact:()=>open(website?'commission':'designer'),book:()=>open(website?'book':'plan'),
@@ -277,7 +279,7 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
   pointer=null
  };
  refresh();
- return {surprise,updateHeart,advanced:()=>open('designer'),restart:()=>choose(orig()),
+ return {surprise,updateHeart,advanced:actions.advanced,restart:()=>choose(orig()),
   lightLabel:()=>light.name,light:pickLight,
   dispose(){signal.abort();cancelAnimationFrame(frame);clearTimeout(timer);clearTimeout(post);layout.disconnect();shot.onload=shot.onerror=null}
  }

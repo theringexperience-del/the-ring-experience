@@ -143,3 +143,4 @@ dialog.photoEdges[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:10p
 .photoMatch[aria-busy=true] #pmStatus:before{content:"";display:block;width:14px;height:14px;border:2px solid #d0dfd6;border-top-color:#28473f;border-radius:50%;animation:pmScan .85s linear infinite}
 @keyframes pmScan{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.photoMatch[aria-busy=true] #pmStatus:before{animation:none}}
+#pmOptions .pmIdentified{padding:13px;background:#f4ebdd;color:#40291f;font-weight:600;border-radius:12px;line-height:1.45}

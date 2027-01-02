@@ -1637,11 +1637,14 @@ function review(img,modal,$,model,commit,code){
  const changed=new Set();
  // The independent outline editor uses the same in-memory original and
  // crop. Keep this dialog beneath it so the browser retains the image.
+ function onDesign(cfg,variant,reference,angle){
+  modal.close();commit(cfg,variant,reference,angle)
+ }
  function editOutline(parent){
   if(!window.PhotoOutline?.open||!parent)return;
   const b=document.createElement('button');
   b.className='link';b.id='pmOutline';b.type='button';b.textContent='Relief editor';b.title='Trace the silhouette as a raised surface';
-  b.onclick=()=>{if(!busy)window.PhotoOutline.open({image:img,box:{...(crop||full)},model:{...model}})};
+  b.onclick=()=>{if(!busy)window.PhotoOutline.open({image:img,box:{...(crop||full)},model:{...model},onDesign})};
   parent.append(b)
  }
  // Hold the band fixed while moving or replacing its central stone.
@@ -2452,7 +2455,10 @@ function review(img,modal,$,model,commit,code){
   if(prev===undefined&&a.stones.length===7){say('Seven stones marked. Remove one first.');paint();return}
   const id=prev??a.stones.length,prior=a.stones[id];
   if(id===0&&prior)holdOrigin();
-  try{a.stones[id]=boxStone(img,b)}
+  try{
+   const face=tap&&window.ReferenceFocus?.pickStone(img,view,x,y);
+   a.stones[id]=face||boxStone(img,b)
+  }
   catch{say('Please draw a larger box around this stone.');paint();return}
   selected=id;tool='move';
   if(prior?.dome)a.stones[selected].dome=true;
@@ -2470,7 +2476,33 @@ function review(img,modal,$,model,commit,code){
   options.oninput=null;next.disabled=false;
   focus()
  };
- function scan(initial=false){
+ function showKnown(item,box){
+  const {c,variant}=item.model,pose=item.pose;
+  const cfg=structuredClone(c);
+  if(cfg.bare&&!cfg.gems.length)cfg.gems=[{name:'Diamond',shape:'round',width:3,length:3,color:'#e8eef4'}];
+  zoom(box);t.hidden=true;
+  step=2;resetUI();
+  $('Title').textContent=item.title;
+  const n=c.bare?0:c.gems.length;
+  caption.textContent='This looks like a Studio preview. Compare it with the original editable design.';
+  const source=document.createElement('div');
+  source.className='pmSource';
+  source.append(original,document.createTextNode('Your photo'));
+  $('Stage').prepend(source);$('Stage').classList.add('pmTogether');
+  orbit=window.StudioDisplay.rotate($('Preview'),{cfg,v:variant},pose);
+  options.innerHTML='<div class="pmIdentified"></div><p class="pmNote">Drag the ring to rotate. The dimensions belong to the Studio design. You can change them in the editor.</p>';
+  options.firstChild.textContent=({silver:'Sterling silver',yellow:'Yellow gold',rose:'Rose gold',white:'White gold',red:'Red gold'})[c.metal]+' · '+c.width+' mm · '+(n?n+' stone'+(n===1?'':'s'):'Plain band');
+  const pick=next.onclick,ret=back.onclick;
+  next.textContent='Use this design';back.textContent='Fit from photo';
+  next.onclick=()=>{
+   modal.close();commit(cfg,variant,original,pose)
+  };
+  back.onclick=()=>{
+   orbit?.dispose();orbit=null;next.onclick=pick;back.onclick=ret;
+   step=0;focus();scan(false,true)
+  }
+ }
+ function scan(initial=false,skipLibrary=false){
    if(busy)return;
    busy=true;next.disabled=back.disabled=true;say('Finding the ring in your photo…');
    modal.setAttribute('aria-busy','true');
@@ -2478,6 +2510,10 @@ function review(img,modal,$,model,commit,code){
    requestAnimationFrame(async()=>{
     try{
      if(!modal.open)return;
+     if(!code&&!skipLibrary&&window.PreviewMatch){
+      const known=window.PreviewMatch.find(img,crop||full);
+      if(known){showKnown(known,crop||full);return}
+     }
      // Prefer the actual shoulder paths over a catalogue ring when both
      // arcs and the clear centre are supported. Keep the normal matching
      // controls underneath, including crop, manual trace and Use this ring.
@@ -2485,20 +2521,27 @@ function review(img,modal,$,model,commit,code){
       const box=crop||window.OutlineBand.panel(img)||full;
       const sample=pixelsFrom(img,box,320);
       const centre=window.OutlineAccents?.centre?.(sample);
-      if(centre&&lastFit!==JSON.stringify(box)){
-       const result=window.OutlineModel.fromPhoto(img,box,'ring',sample,centre);
-       if(result.model.band){
+      if(lastFit!==JSON.stringify(box)){
+       const direct=centre&&window.OutlineModel.fromPhoto(img,box,'ring',sample,centre);
+       const aligned=window.ReferenceFocus?.fit(img,box,direct,sample);
+       if(aligned){
+        const {image,box:frame,result}=aligned;
         lastFit=JSON.stringify(box);crop={...box};paint();
-        say('Fitted the band and centre. Choose Relief editor to reopen, or crop to match another ring.');
-        window.PhotoOutline.open({image:img,box,result,model:{...model}});
-        return
+        say('Both shoulders and the centre were found. Reopen the fit or select a different area.');
+        const show=()=>window.PhotoOutline.open({image,box:frame,result:structuredClone(result),model:{...model},onDesign});
+        if($('Outline')){$('Outline').textContent='Reopen fit';$('Outline').onclick=show}
+        show();return
        }
       }
      }
      // Check a single product panel before treating toolbar icons, text or
      // colour swatches in a phone screenshot as part of the jewellery.
      const panel=initial&&!crop&&photoPanel(img,model.diameter);
-     if(panel)crop=panel.box;
+     if(panel){
+      crop=panel.box;
+      const known=!code&&!skipLibrary&&window.PreviewMatch?.find(img,crop);
+      if(known){showKnown(known,crop);return}
+     }
      let candidate=panel?.match;
      if(!candidate){
       const work=analyse(img,crop||full,model.diameter);
@@ -2511,6 +2554,29 @@ function review(img,modal,$,model,commit,code){
       }
      }
      if(!modal.open)return;
+     if(!crop&&!candidate.multiple&&(candidate.unclear||candidate.busy||!candidate.detected)){
+      const hint=window.ReferenceFocus?.detailBox(pixelsFrom(img,full,384));
+      if(hint){
+       crop=hint.box;paint();
+       caption.textContent='Is this your ring? Adjust the corners to include both edges.';
+       say('Check the selection before fitting. The hidden side will be estimated.');
+       const band=document.createElement('button');
+       band.className='secondary';band.id='pmBandHint';band.textContent='Fit band without stones';
+       options.prepend(band);
+       band.onclick=()=>{
+        if(busy||!crop)return;
+        const local=crop===hint.box?hint:window.ReferenceFocus.detailBox(pixelsFrom(img,crop,320))||hint;
+        a={detected:true,manual:true,bandOnly:true,checkBand:true,busy:true,bandAngle:local.angle,
+          metal:local.warm?'yellow':'silver',finish:local.texture>.4?'hammered':'polished',
+          profile:'round',style:'classic',tilt:.025,variant:0,thickness:model.thickness,stones:[],
+          width:+clamp(local.ratio*(model.diameter+2*model.thickness),1.2,12).toFixed(2)};
+        changed.clear();other=null;selected=0;measured='';tool='move';preparePhoto();preview('3d');
+        say('Front view estimate. Check the metal and width before continuing.')
+       };
+       $('Full').onclick=()=>{if(!busy){crop=null;focus()}};
+       return
+      }
+     }
      if(candidate.unclear){say('The background blends into the ring. Crop closer or use a contrasting surface.');return}
      if(candidate.multiple){say('More than one ring may be visible. Draw a box around one ring.');return}
      if(!crop&&candidate.busy){say('Several details overlap. Draw a box around just one ring.');return}
@@ -2521,7 +2587,7 @@ function review(img,modal,$,model,commit,code){
      say('Preparing your editable ring…');
      await yieldFrame();
      if(!modal.open)return;
-     if(!a.busy&&!a.checkHead&&!a.stones.length&&window.CatalogueFit){
+     if(!skipLibrary&&!a.busy&&!a.checkHead&&!a.stones.length&&window.CatalogueFit){
       try{starter=window.CatalogueFit.find(img,crop||full,a)}catch{/* A catalogue miss never blocks fitting. */}
      }
      // A busy background gives no evidence for a particular setting or width.

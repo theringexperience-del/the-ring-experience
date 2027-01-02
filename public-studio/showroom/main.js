@@ -198,7 +198,7 @@ $('moreStudio').onclick=()=>{
  if(atelier){
   row('My Jewellery Box',()=>box.open());
   row('Surprise me',atelier.surprise);
-  row('Edit all details',atelier.advanced);
+  row('Advanced Designer',atelier.advanced);
   row('Share Design Studio',()=>share());
   row('Showroom lighting · '+atelier.lightLabel(),atelier.light);
  }
@@ -212,7 +212,7 @@ $('moreStudio').onclick=()=>{
  row('Browse 3D designs','#collection');
  if(waveSession)row('Start with a single ring','#tools');
  row('Guided editor',editor('client'));
- row('Advanced editor',editor('designer'));
+ row(atelier?'Start a new ring':'Advanced Designer',editor('designer'));
  row('Gold mix','#gold');
  row('Silver guide','#silver');
  if(atelier)row('Reset this design',atelier.restart);

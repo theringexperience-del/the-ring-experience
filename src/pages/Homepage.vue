@@ -5,7 +5,10 @@
                 <div class="hero-copy">
                     <p class="kicker">{{ heroLabel }}</p>
                     <h1 class="hero-heading">Make your own <br>ring in <em>Negombo.</em></h1>
-                    <p class="hero-description">{{ heroDescription }}</p>
+                    <p class="hero-description">
+                        {{ heroDescription }}
+                        <span v-if="fromPrice">From <b>{{ fromPrice }}</b> per person.</span>
+                    </p>
                     <div class="hero-actions">
                         <a :href="DESIGN_STUDIO_URL" class="hero-cta">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 5 2-2.5h5L16.5 5 12 9.5zM7.5 5h9"/><circle cx="12" cy="14.5" r="7"/></svg>
@@ -14,11 +17,14 @@
                         <RouterLink to="/bookexperience/" class="hero-cta hero-outline">Book a workshop</RouterLink>
                     </div>
                     <div class="session-link">
-                        <span v-if="fromPrice">From <b>{{ fromPrice }}</b> per person</span>
                         <RouterLink class="text-link" :to="packagesPreviewContent.enabled ? '/#packages' : '/ouroffers/'">
                             See packages
                             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
                         </RouterLink>
+                        <a href="/studio/designer" class="text-link advanced-link">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z"/></svg>
+                            Advanced Designer
+                        </a>
                     </div>
                 </div>
                 <figure class="hero-gallery" aria-label="At our Negombo workbench" aria-roledescription="carousel"
@@ -607,13 +613,16 @@ onBeforeUnmount(() => {
 .hero-copy h1 { font-size:clamp(50px,6.08vw,88px); line-height:.98; letter-spacing:-.042em; margin:.26em 0 .28em -0.025em }
 .welcome h1 em { font-weight:400; color:#915c31 }
 .hero-description { font-size:clamp(16px,1.23vw,18px); line-height:1.58; letter-spacing:-.012em; max-width:39ch; color:var(--color-mutedbrown); text-wrap:pretty }
-.hero-actions { display:flex; gap:12px; margin-top:clamp(25px,2.4vw,36px) }
+.hero-actions { display:flex; gap:12px; margin-top:clamp(19px,2vw,28px) }
 .hero-actions svg { width:21px; height:21px }
-.session-link { display:flex; align-items:center; gap:20px; flex-wrap:wrap; row-gap:0; font-size:14px; color:var(--color-mutedbrown); margin:13px 0 -10px }
-.session-link b { color:var(--color-darkbrown); font-weight:600 }
+.session-link { display:flex; align-items:center; gap:clamp(18px,2.5vw,42px); flex-wrap:wrap; row-gap:0; font-size:14px; color:var(--color-mutedbrown); margin:6px 0 -10px }
+.hero-description span { display:block; margin-top:.35em; font-size:.91em }
+.hero-description b { color:var(--color-darkbrown); font-weight:600 }
 .text-link { color:var(--color-action); font-weight:600; display:inline-flex; align-items:center; gap:8px; min-height:44px }
 .text-link svg { width:17px; height:17px; transition:transform .2s }
 .text-link:hover svg { transform:translateX(3px) }
+.session-link .advanced-link { order:-1 }
+.session-link .advanced-link:hover svg { transform:none }
 .hero-gallery { position:relative; overflow:hidden; isolation:isolate; touch-action:pan-y pinch-zoom; background:#eee2ce }
 .hero-gallery img { position:absolute; inset:0; display:block; object-fit:cover; height:100%; width:100%; transition:opacity .42s; opacity:0; user-select:none; -webkit-user-drag:none }
 .hero-gallery img[aria-hidden="false"] { opacity:1 }
@@ -680,10 +689,10 @@ onBeforeUnmount(() => {
   .hero-copy .kicker:before { width:22px }
   .hero-copy h1 { font-size:clamp(37px,12.85vw,68px); margin:.28em 0 .27em -.025em }
   .hero-description { max-width:48ch; font-size:15px; line-height:1.5 }
-  .hero-actions { width:100%; margin-top:22px; gap:9px }
+  .hero-actions { width:100%; margin-top:16px; gap:9px }
   .hero-actions .hero-cta { flex:1; padding:0 6px; font-size:clamp(12px,3.52vw,15px); border-radius:10px; min-height:48px; gap:7px }
   .hero-actions svg { width:18px; height:18px }
-  .session-link { font-size:13px; margin:10px 0 -10px; width:100%; justify-content:space-between; gap:5px }
+  .session-link { font-size:13px; margin:5px 0 -10px; width:100%; justify-content:space-between; gap:5px }
   .session-link .text-link { gap:6px }
   .workshop-preview { padding-top:45px }
   .preview-head { margin-top:10px }
@@ -774,5 +783,30 @@ onBeforeUnmount(() => {
   #reviews,#followus,#resources,#planYourVisit { padding-block:2.6rem; }
   .moment-photo { max-height:18rem; }
   .craft-atmosphere { height:17rem; }
+}
+
+/* Keep both ways into the Studio within reach when a phone is horizontal. */
+@media(orientation:landscape) and (min-width:550px) and (max-height:610px) {
+  .welcome { --wrap:93% }
+  .home-hero { grid-template-columns:51.5% 48.5%; min-height:0; margin-top:9px }
+  .hero-gallery { grid-row:auto; height:auto; min-height:0 }
+  .hero-copy { padding:clamp(12px,3.6vh,24px) clamp(13px,2.8vw,30px) }
+  .hero-copy h1 { font-size:clamp(32px,min(5.4vw,10svh),58px); margin-block:.24em }
+  .hero-copy .kicker { font-size:9px; gap:8px }
+  .hero-copy .kicker::before { width:20px }
+  .hero-description { font-size:clamp(13px,1.6vw,15px);line-height:1.4 }
+  .hero-description span {display:inline;white-space:nowrap}
+  .hero-actions { margin-top:12px; gap:8px; width:100% }
+  .hero-actions .hero-cta { flex:1;min-height:42px;padding:0 4px;gap:5px;font-size:clamp(11px,1.6vw,14px) }
+  .session-link { margin:3px 0 -8px;gap:4px;justify-content:space-between;width:100%;font-size:clamp(11px,1.55vw,13px) }
+  .session-link .text-link { gap:5px }
+}
+@media(orientation:landscape) and (min-width:550px) and (max-height:370px) {
+  .hero-copy { padding:10px 12px }
+  .hero-copy h1 { font-size:30px; margin-block:.18em }
+  .hero-description { font-size:12px;line-height:1.33 }
+  .hero-actions { margin-top:8px }
+  .hero-actions .hero-cta { min-height:38px }
+  .session-link .text-link { min-height:36px }
 }
 </style>

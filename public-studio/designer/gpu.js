@@ -123,6 +123,8 @@ void main(){
    if(dot(wall,wall)>.001)reflected=ringPanel(reflect(R,normalize(wall))).g;
   }
  }
+ float gap=projected.y-foot;
+ if(gap<.7)ao*=1.-.39*clamp(.53-R.y,0.,1.)/(1.+17.*gap*gap);
  ao*=1.-.17*clamp((1.6+foot-projected.y)*.625,0.,1.)*clamp(.5-R.y,0.,1.);
  float rim=pow(max(0.,1.-abs(dot(V,N))),4.);
  float pDot=dot(p,R);
@@ -136,9 +138,9 @@ void main(){
  val=(val-.58)*levels.x+.58+levels.y;
  float k=clamp((dot(R,keyLight.xyz)-.979)*48.,0.,1.);
  val+=(.78-val)*.36*rim+7.*keyLight.w*k*k*(1.-soft);
- if(val>.865)val=.865+.194*(val-.865)/(val-.671);
- float shine=clamp((val-.711)*2.77+.47*rim,0.,1.);
- float back=clamp(-depth*.1,0.,1.)*.075*(1.-shine);
+ if(val>.87)val=.87+.228*(val-.87)/(val-.642);
+ float shine=clamp((val-.713)*2.57+.41*rim,0.,1.);
+ float back=clamp(-depth*.1,0.,1.)*.055*(1.-shine);
  float energy=clamp(val*ao*(1.-back)+.055*rim,0.,1.12);
  float low=1.-clamp((val-.1)*1.2,0.,1.);
  vec3 base=tint;
@@ -158,9 +160,10 @@ void main(){
  float cool=chill?(.48+.52*R.y)*low:0.;
  vec3 albedo=vec3(1.+.016*low-.102*cool,mix(base.gb,vec2(1.),shine-vec2(.37)*bounce));
  albedo.b+=chill?.22*cool-.083*low:-.065*low;
- float sky=keyLight.w*(1.-.6*shine)*(R.y-.28*R.x);
+ float sky=(keyLight.w+.017)*(1.-.6*shine)*(R.y-.28*R.x);
  albedo+=sky*vec3(-1.,0.,1.33);
- vec3 rgb=lightTint*energy*albedo+(grain+jitter*2.4)/255.;
+ float polish=abs(material)==1&&soft==0.?sin(uv.y*17.3+.15*uv.x)*sin(1.67*uv.x-2.7*uv.y):0.;
+ vec3 rgb=lightTint*energy*albedo+(grain+jitter*4.3+polish*1.6)/255.;
  if(engraving.x>0.&&material==1){
   vec2 size=vec2(textureSize(lettering,0));
   float u=uv.x-(uv.x>0.?1.:-1.)*engraving.y;
@@ -310,11 +313,14 @@ function initialize(gl,plane){
   const x=[cos(az),0,-sin(az)],y=[sin(elev)*sin(az),cos(elev),sin(elev)*cos(az)];
   const r=x.map((a,i)=>a*cos(roll)+y[i]*sin(roll)),u=y.map((a,i)=>a*cos(roll)-x[i]*sin(roll));
   let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity,footX=0;
+  const floorLine=window.ringFloor();
   // Match the fitted silhouette even on asymmetric shoulder profiles.
   for(let i=0;i<verts.length;i+=11){
    const a=verts[i],b=verts[i+1],c=verts[i+2];
    const q=1/(1-(a*z[0]+b*z[1]+c*z[2])/90);
    const sx=(a*r[0]+b*r[1]+c*r[2])*q,sy=(a*u[0]+b*u[1]+c*u[2])*q;
+   const bin=32+Math.round(sx);
+   if(-sy<floorLine[bin])floorLine[bin]=-sy;
    if(sy<bottom)footX=sx;
    left=Math.min(left,sx);right=Math.max(right,sx);bottom=Math.min(bottom,sy);top=Math.max(top,sy)
   }
@@ -347,7 +353,7 @@ function initialize(gl,plane){
   // Upload directly into the matching tile. Small accents keep a smaller
   // ray field; sampling from texel centres avoids bleeding between stones.
   for(const [i,f] of faces.entries()){
-   const face=window.ringFace(f.mat.gem,az+f.mat.angle+profile.angle,elev,profile.rig);
+   const face=window.ringFace(f.mat.gem,az-(f.mat.angle||0)+profile.angle,elev,profile.rig,window.ringFacetView(f.mat,az,elev));
    if(f.face===face)continue;
    gl.texSubImage2D(gl.TEXTURE_2D,0,i*128,0,face.width,face.height,gl.RGBA,gl.UNSIGNED_BYTE,bytes(face.data));
    sizes[i]=face.width;f.face=face
@@ -358,7 +364,7 @@ function initialize(gl,plane){
   const ctx=t.getContext('2d');
   if(t.width!==w||t.height!==h){t.width=w;t.height=h}else ctx.clearRect(0,0,w,h);
   ctx.drawImage(plane,0,0);
-  window.ringShadow(ctx,profile,dx+(left+right)*.5*scale,dy-bottom*scale,(right-left)*scale,scale,footX*scale+dx);
+  window.ringShadow(ctx,profile,dx+(left+right)*.5*scale,dy-bottom*scale,(right-left)*scale,scale,footX*scale+dx,floorLine,dx,dy);
   const time=performance.now()-start;
   slow=time>18?slow+1:0;
   fast=time<9?fast+1:0;

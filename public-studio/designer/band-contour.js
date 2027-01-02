@@ -62,7 +62,13 @@ function surface(src,soft=false,alloy,fine=false,suppliedMask){
  // A rectangular opening with four square corners is inconsistent
  // with a round finger bore, even when the outer edges look ring-like.
  if(hole?.density>.953&&hole.size>n*.035)return {rectangular:true};
- const axis=principalAxis(body,w),cs=cos(axis),sn=sin(axis);
+ // A broad band seen from above can project farther in the direction
+ // of the finger than across it. Its metal then has the wrong major axis.
+ // Use the opening when the two axes strongly disagree and the opening
+ // is large enough to provide an independent direction.
+ const outside=principalAxis(body,w);
+ const inside=hole?.size>n*.065&&hole.size>body.size*.42?principalAxis(hole,w):outside;
+ const axis=abs(sin(outside-inside))>.76?inside:outside,cs=cos(axis),sn=sin(axis);
  let lo=Infinity,hi=-lo,top=lo,bottom=hi;
  const u=i=>(i%w+.5-body.x)*cs+(Math.floor(i/w)+.5-body.y)*sn;
  const v=i=>(Math.floor(i/w)+.5-body.y)*cs-(i%w+.5-body.x)*sn;
@@ -96,9 +102,15 @@ function surface(src,soft=false,alloy,fine=false,suppliedMask){
  // shaped and narrow. Do not wrap an arbitrary block into a ring.
  if(!bore){
   const widths=centre.map(([t,b])=>b-t+1),line=centre.map(([t,b])=>(t+b)*.5);
-  if(max(...widths)>min(...widths)*3.9||hole?.size>n*.01||base>span*.32||min(...widths)<.035*span||
-   max(...widths)>.48*span||max(...line)-min(...line)<.054*span&&
-   max(...widths)-min(...widths)<span*.07)return
+  // A wide wave viewed almost edge-on can hide the whole opening.
+  // Require variation in both edges, a curved centre and tapering ends.
+  // Uniform badges and straight strips are deliberately left for cropping.
+  const curve=max(...line)-min(...line),variation=max(...widths)-min(...widths);
+  const tapers=[sections.slice(0,3),sections.slice(-3)].every(end=>end.some(([t,b])=>b>t&&b-t<base*.85));
+  const wide=curve>.048*span&&variation>.11*span&&tapers&&bottom-top<span*.65;
+  if(max(...widths)>min(...widths)*3.9||hole?.size>n*.01||base>span*(wide ? .52 : .32)||min(...widths)<.035*span||
+   max(...widths)>(wide ? .63 : .48)*span||curve<.054*span&&variation<span*.07&&
+   !(curve>.021*span&&variation>.048*span&&tapers))return
  }
  const targets=sections.map(([t,b,l,r])=>[t-.5,b+.5,...(bore&&r>l+1?[l-.5,r+.5]:[])]);
  const x=body.x+mid*cs,y=body.y+mid*sn;
@@ -364,7 +376,11 @@ function fit(src,diameter,a){
   if(!best||err<best.score)best={m,score:err}
  }
  const divided=['double','rope','twist'].includes(a.style);
- if(divided&&(!bore||!a.checkBand||!obs.shadow&&(a.style!=='double'||a.fitError<.017&&a.metal!=='silver')))return;
+ // A single shoulder crossing the far edge can look like a twist from
+ // a shallow angle. Keep an actual divided band unless the proposed rail
+ // shape has a poor fit and an independent single sweep matches the photo.
+ const ambiguous=a.style==='twist'&&bore&&a.checkBand&&a.fitError>.027&&height/span<.34;
+ if(divided&&!ambiguous&&(!bore||!a.checkBand||!obs.shadow&&(a.style!=='double'||a.fitError<.017&&a.metal!=='silver')))return;
  if(a.camera&&a.tilt!=null&&!divided){
   const dx=a.camera.x*w-x,dy=a.camera.y*h-y;
   const m={...plain,style:a.style,profile:a.profile,thickness:a.thickness,width:a.width,
@@ -420,15 +436,16 @@ function fit(src,diameter,a){
  const {m}=best;
  if(![best.score,m.width,m.thickness,m.tilt,m.scale,m.dx,m.dy,m.az,m.roll].every(Number.isFinite))return;
  if(best.score>prior*.92||(!bore&&!m.nestCurve))return;
- if(best.score>.021){
+ if(ambiguous&&(best.score>.017||!m.nestCurve))return;
+ if(ambiguous||best.score>.021){
   // A shallow view may hide most of the opening. Accept a wider band
   // only when the projected solid closely matches the entire foreground.
-  if(best.score>.04||a.camera||!bore||height/span>.30||mm/span<.12)return;
+  if(!ambiguous&&(best.score>.04||a.camera||!bore||height/span>.30||mm/span<.12))return;
   const pose={...m,roll:axis+m.roll,dx:x+m.dx*cs-m.dy*sn,dy:y+m.dy*cs+m.dx*sn,
    widthCurve:row(controls,()=>1)};
   const [both,count]=silhouette(geometry(pose),w,h,false,()=>{},obs.mask);
   const union=obs.mask.reduce((p,q)=>p+q,0)+count-both;
-  if(both<.80*union||edgeSupport(src,obs.mask)<.53)return
+  if(both<(ambiguous ? .82 : .80)*union||edgeSupport(src,obs.mask)<.53)return
  }
  if(prior<.04&&m.nestCurve&&a.camera&&!divided&&!a.curve&&m.style==='classic'&&
     max(...m.nestCurve)-min(...m.nestCurve)<.6&&max(...m.outline)-min(...m.outline)<.25)return;
@@ -600,7 +617,9 @@ function polish(src,diameter,a){
  if(![diameter,width,thickness,tilt,bandAngle,az,scale,camera.x,camera.y].every(Number.isFinite)||
     width<1.2||scale<1||thickness<.9||diameter<10||diameter>35)return a;
  const obs=readSurface(src,a.metal,true);
- if(!obs||!obs.bore)return a;
+ // The outside edges still constrain a low-angle sculpted band.
+ // Keep the viewing angle and gauge fixed where the bore is hidden.
+ if(!obs?.mask||!obs.bore&&(!a.fittedContour||!a.curve))return a;
  const {mask,w,h,span}=obs,distance=distanceField(mask,w,h);
  const area=mask.reduce((s,v)=>s+v,0);
  const start=6,spread=start+controls,wall=spread+controls,size=wall+8;
@@ -637,6 +656,8 @@ function polish(src,diameter,a){
  }
  const unit=row(controls,()=>1),ratio=breadths.map(x=>x/width);
  let best,baseline=0,score=0,merit=-Infinity;
+ const saved=p.slice();
+ let damping=1;
  for(let pass=0;pass<=10;pass++){
   const m=pass?model():initial,mesh=geometry(m);
   gram.fill(0);rhs.fill(0);
@@ -651,7 +672,13 @@ function polish(src,diameter,a){
   const custom=!!a.curve||baseline<.944;
   const broad=custom&&['classic','taper','flow','wave','melt','tide','pebble','chevron'].includes(a.style);
   const prior=broad?.007*(m.thickness-gauge)**2:0;
-  if(iou-prior>merit){score=iou;best=m;merit=iou-prior}
+  if(iou-prior>merit){score=iou;best=m;merit=iou-prior;saved.set(p)}
+  // When an edge jumps to the other shoulder, backtrack to the best
+  // projection. Smaller steps let the local controls refine that edge
+  // without permanently shifting the camera away from the photo.
+  else if(iou<score-.012&&score<.945&&pass<8){
+   p.set(saved);damping=max(.28,damping*.55);continue
+  }
   if(pass===10||iou<score-.072||!custom&&pass>=3&&score>.971||score>.995)break;
   silhouette(mesh,w,h,true,edge,mask);
   // Regularise the curvature of the finished band instead of repeatedly
@@ -666,7 +693,7 @@ function polish(src,diameter,a){
   if(walls)smooth(wall,Array(8).fill(0),unit,1.2);
   for(let i=0;i<size;i++){
    const reg=i<5?.16:i===5?broad?.28:3:i<wall?.075:3;
-   const lock=i>=wall?!walls:i>=start&&!free;
+   const lock=(!obs.bore&&(i===4||i===5||i>=wall))||(i>=wall?!walls:i>=start&&!free);
    gram[i*size+i]+=lock?1e7:reg+(pass<3?.6:.16);
    rhs[i]-=reg*p[i]
   }
@@ -676,7 +703,7 @@ function polish(src,diameter,a){
   const delta=solve(gram,rhs);
   for(let j=0;j<size;j++){
    const limit=cap[j]??(j<spread?3:j<wall?width*.9:.44);
-   p[j]=clamp(p[j]+.82*delta[j],-limit,limit)
+   p[j]=clamp(p[j]+.82*damping*delta[j],-limit,limit)
   }
  }
  if(!best||score<baseline+.001||score<.70)return baseline<.90?{...a,checkBand:true}:a;

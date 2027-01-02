@@ -1,5 +1,6 @@
 // Run after build-workshop-catalog.mjs with local Playwright and Chromium available.
 // Pass a list of design IDs to update only those thumbnails.
+import {previewPose} from '../public-studio/designer/preview-pose.js'
 import { catalog } from '../public-studio/catalog.js'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -21,29 +22,11 @@ try {
   for (const file of ['facets', 'render']) await page.addScriptTag({ path: resolve(root, 'public-studio/designer', file + '.js') })
   let bytes = 0
   for (const { id, model } of designs) {
-    const data = await page.evaluate(({ model: { c, variant }, id }) => {
+    const data = await page.evaluate(({ model: { c, variant }, id, pose }) => {
       const [scene, tile] = document.querySelectorAll('canvas')
       const index = Number(id.slice(-2)) - 1
-      const signed = [1, -1, 1, -1, 1, 1, -1, -1][index % 8]
-      const angle = signed * [0.24, 0.16, 0.38, 0.27, 0.33][index % 5]
-      const az = c.bare ? angle * 1.45 : angle
-      const elev = (c.bare ? 0.59 : 0.46) + [0.00, 0.04, -0.04, 0.02][index % 4]
-      const roll = -signed * [0.16, 0.1, 0.2, 0.14, 0.08][index % 5]
       const light = { mode: 'boutique', angle: -0.12 + 0.07 * (index % 5) }
-      // Keep both shoulders visible on split shanks and the tips visible on pointed cuts.
-      const poses = {
-        'essential-02': [-0.2, 0.53, 0.1], 'essential-04': [0.01, 0.53, -0.04],
-        'essential-08': [0.14, 0.45, -0.08], 'essential-14': [0.13, 0.4, -0.04],
-        'essential-16': [-0.22, 0.5, 0.13], 'essential-20': [-0.14, 0.49, 0.12],
-        'signature-05': [-0.22, 0.49, 0.12], 'signature-12': [-0.24, 0.5, 0.12],
-        'signature-16': [0.02, 0.4, -0.05], 'signature-20': [-0.2, 0.51, 0.1],
-        'ceremony-01': [0.15, 0.45, -0.09], 'ceremony-03': [-0.18, 0.39, 0.05],
-        'ceremony-07': [-0.22, 0.5, 0.12], 'ceremony-10': [0.15, 0.45, -0.09],
-        'ceremony-12': [-0.18, 0.39, 0.05], 'ceremony-13': [0.13, 0.38, -0.05],
-        'ceremony-14': [0.15, 0.45, -0.09], 'ceremony-19': [-0.18, 0.39, 0.05],
-        'ceremony-20': [0.13, 0.38, -0.05]
-      }
-      const [yaw, pitch, tilt] = poses[id] || [az, elev, roll]
+      const {az:yaw,elev:pitch,roll:tilt} = pose
       const result = window.drawRing(scene, c, variant, { az: yaw, elev: pitch, roll: tilt, light, quick: false, zoom: 0.93 })
       if (result.clipped) throw Error('Ring extends beyond the image')
       const ctx = tile.getContext('2d')
@@ -58,7 +41,7 @@ try {
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(scene, 0, 0, w, h)
       return tile.toDataURL('image/webp', 0.88)
-    }, { model, id })
+    }, { model, id, pose:previewPose(id,model.c.bare) })
     assert.ok(data.startsWith('data:image/webp;base64,'))
     const webp = Buffer.from(data.split(',')[1], 'base64')
     await writeFile(resolve(output, id + '.webp'), webp)

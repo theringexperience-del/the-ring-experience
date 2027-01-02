@@ -148,16 +148,28 @@ function filterFacets(face){
   }
  }
 }
-function face(gem,az,quick,elev=0,rig='softbox'){
+// Resolve the camera ray in the actual setting's frame. Inverse seat
+// angle, stone turn and lean are independent of the selected light.
+function facetView(mat,az,elev){
+ const a=az-(mat.angle||0),turn=mat.turn||0,pitch=mat.pitch||0;
+ const x=sin(a)*cos(elev),y=-sin(elev),z=cos(a)*cos(elev);
+ const u=x*cos(turn)-y*sin(turn),v=x*sin(turn)+y*cos(turn);
+ return [u,v*cos(pitch)+z*sin(pitch)]
+}
+window.ringFacetView=facetView;
+function face(gem,az,quick,elev=0,rig='softbox',view){
  // Use the same lighting for a pose regardless of which design was
  // visited first. Small accents never need the centre stone's full atlas.
  const small=gem.length<=4&&gem.width<=4;
  const size=quick?(small?72:128):small?144:320;
- const step=Math.round(principal(az)*52),pitch=Math.round(elev*52);
- const key=JSON.stringify([gem.color,gem.shape,gem.rough,gem.ridge,gem.dome,gem.name,size,step,pitch,rig,cropId(gem)]);
+ const step=Math.round(principal(az)*116),pitch=Math.round(elev*116);
+ const a=step/116,b=pitch/116;
+ const vx=view?Math.round(view[0]*128)/128:sin(a)*cos(b);
+ const vy=view?Math.round(view[1]*128)/128:-sin(b);
+ const key=JSON.stringify([gem.color,gem.shape,gem.rough,gem.ridge,gem.dome,gem.name,size,step,pitch,rig,vx,vy,cropId(gem)]);
  if(!faces.has(key)){
    if(faces.size>22)faces.delete(faces.keys().next().value);
-   const tile=window.gemFace(gem,size,step/52,pitch/52,rig);
+   const tile=window.gemFace(gem,size,a,b,rig,vx,vy);
    if(!quick&&!small&&!gem.texture&&!gem.dome&&!gem.rough)filterFacets(tile);
    faces.set(key,tile);
  }
@@ -441,7 +453,7 @@ function beginStroke(c,v,options={}){
 // piece. Exclude every shank vertex, including the shoulders and supports.
 window.pieceHead=(c,v,quick=false)=>geometry(c,v,quick,false,false,false,1,1,true).filter(mesh=>mesh.seat===0);
 window.ringMeshData=(c,v,explode)=>geometry(c,v,true,!!explode,false,false);
-window.ringFace=(gem,az,elev=0,rig)=>face(gem,az,true,elev,rig);
+window.ringFace=(gem,az,elev=0,rig,view)=>face(gem,az,true,elev,rig,view);
 window.ringPicker=(hits,w,h,c,v,scale)=>picker(hits,w,h,bandModel(c,v),scale,c.style,c.profile);
 window.hasSculpt=hasSculpt;
 window.Sculpt={begin:beginStroke,valid:validSculpt,has:hasSculpt,across:acrossWall};
@@ -1011,7 +1023,7 @@ function geometry(c,v,quick,explode,pick,changes,form=1,assembly=1,headOnly=fals
      const side=abs(dy-seat.centre)-seat.across;
      occluded=max(occluded,smooth(clip((1.9-max(da,side))/2.45)))
     }
-    const ao=1-occluded*assembly*(explode?.1:.42)*(.74+.26*r)-.085*max(0,-r);
+    const ao=1-occluded*assembly*(explode?.1:.38)*(.74+.26*r)-.053*max(0,-r);
     if(form<1)return [stations[i].x+(rr-R)*sa,dy,stations[i].z+(rr-R)*ca,a*R,dy,ao];
     return [rr*sa,dy,rr*ca,a*R,dy,ao]
   },1,!split&&form===1);
@@ -1322,7 +1334,7 @@ function geometry(c,v,quick,explode,pick,changes,form=1,assembly=1,headOnly=fals
     }
     const sy=rows[j][2]??scale;
     return [x*a*scale,y*b*sy,level+free,.5+.5*a*scale,.5-.5*b*sy,j<2?.34:j===2?.6:1];
-  },{gem:g,angle},true,false);
+  },{gem:g,angle,turn:degrees*PI/180,pitch:mounts[index].pitch},true,false);
   if(claw&&!liquid){
     const twin=kind==='twin',petal=kind==='petal',prongs=prongAngles(g,kind);
     const size=scale*(index?clip(.123*x,.135,.34):kind?clawSize(g):clip(.135*x,.26,.43));
@@ -1499,8 +1511,11 @@ const boxes=[
  return b
 });
 function tent(x,y,z,soft){
- const blur=.045+.30*soft;
- let value=.61,near=Infinity;
+ const blur=.028+.35*soft;
+ // A neutral sweep with the falloff of the key light across the floor.
+ // Flat fills between panels turn a broad convex band into a cartoon.
+ const horizon=y-.16*x+.06*z;
+ let value=.56+.077*x+.052*z+.19*horizon*horizon-.16/(1+88*(horizon+.14)**2),near=Infinity;
  for(let i=0;i<boxes.length;i++){
   const b=boxes[i];
   const dot=x*b[0]+y*b[1]+z*b[2];
@@ -1509,7 +1524,13 @@ function tent(x,y,z,soft){
   if(u<-blur)continue;
   const v=b[7]*dot-abs(x*b[10]+y*b[11]+z*b[12]);
   if(v<-blur)continue;
-  const light=1.10*sqrt(b[9]/(b[9]+.69));
+  // Feather the actual diffuser towards the hem, keeping a crisp edge
+  // between it and the adjacent flag. The broad under-card is warm.
+  const diffuse=b[9]>.3;
+  const glow=.10*x+.08*z-.10*y;
+  const extent=max(0,1-min(u/b[6],v/b[7])/dot);
+  const light=diffuse?1.10*sqrt(b[9]/(b[9]+.69))+.30*glow-.092*extent*extent:
+    .035+.79*sqrt(b[9]/(b[9]+.69))+.35*glow+.075*extent;
   const a=smooth(.5+.5*min(1,min(u,v)/blur));
   value+=a*(light-value);
   if(a>.5)near=b[8]/dot
@@ -1595,11 +1616,21 @@ function studio(x,y,z,soft,rig){
  // A soft white shoulder retains hue in the broad cards and lets the
  // hottest strip lights desaturate without clipping whole faces to white.
  val=val>.845?1.12-.075625/(val-.57):val<.2?.074+.015876/(.326-val):val;
- const boxes=val+(.77-.58*soft)*(tent(x,y,z,soft)-val);
+ const box=tent(x,y,z,soft);
+ const fill=val+(.855-.51*soft)*(box-val);
+ // Rim diffusers give rounded rails and bezel lips a fine specular
+ // return. Vary the beam width with roughness before caching the map.
+ const specLine=h-.34*x+.055*z;
+ const w=.026+soft*.17;
+ const accent=(.64/(1+((specLine+.29)/w)**2)*edge(z-.42,.12) +
+   .43/(1+((a-.29)/w)**2)*edge(.63-y,.25)*edge(.57+y,.12)+
+   .55/(1+((specLine-.49)/w)**2)*edge(-.2-z,.15) -
+   .24/(1+((specLine-.55)/(w*1.75))**2)*edge(-.1-z,.18))*(1-soft)**2;
+ const boxes=clip(fill+accent,.045,1.1199);
  if(rig==='softbox')return boxes;
  const blend=rig==='sunlight'?.68:.69;
  const room=surroundings(x,y,z,soft,rig);
- return clip(boxes+blend*(room-boxes),.035,1.12)
+ return clip(boxes+blend*(room-boxes),.035,1.1199)
 }
 // The lighting changes with the surface finish, not with the camera.
 // Cache an octahedral map of the sphere. Interpolate across neighbouring
@@ -1651,7 +1682,7 @@ window.ringLights=[
 ];
 window.ringLight={mode:'softbox',angle:-.062};
 const lights={
- softbox:{rig:'softbox',tint:[1.017,.997,.989],contrast:1.184,exposure:.026,shadow:.82,radius:43,key:[-.528,.84,.12],bias:.011},
+ softbox:{rig:'softbox',tint:[1.017,.997,.989],contrast:1.21,exposure:.044,shadow:.91,radius:43,key:[-.528,.84,.12],bias:.011},
  sunlight:{rig:'sunlight',tint:[1.015,1.014,1.035],contrast:1.115,exposure:.039,shadow:1.11,radius:560,key:[-.52,.78,.347],bias:.034},
  indoor:{rig:'indoor',tint:[1.061,.979,.89],contrast:1.094,exposure:.018,shadow:1.02,radius:105,key:[.423,.808,.41],bias:.024}
 };
@@ -1666,7 +1697,10 @@ window.ringLightProfile=function(light=window.ringLight){
 };
 // The drop shadow is registered to the projected silhouette, including
 // cropped high-resolution views. A side key light pushes it off axis.
-window.ringShadow=function(ctx,profile,center,foot,bw,scale,contact=center){
+// A one-millimetre lower envelope is small enough to rebuild for every
+// pose. Measure it before fitting so zooming keeps the same contact area.
+window.ringFloor=()=>new Float32Array(65).fill(Infinity);
+window.ringShadow=function(ctx,profile,center,foot,bw,scale,contact=center,floor,dx,dy){
  const sun=profile.rig==='sunlight',indoor=profile.rig==='indoor';
  const drift=bw*(sun?.102*profile.cs+.035*profile.sn:indoor?-.047*profile.cs+.035*profile.sn:.033*profile.cs+.065*profile.sn);
  ctx.save();ctx.globalCompositeOperation='destination-over';
@@ -1678,10 +1712,25 @@ window.ringShadow=function(ctx,profile,center,foot,bw,scale,contact=center){
   g.addColorStop(1,'rgba(41,32,26,0)');
   ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
- shadow(center+drift*1.65,foot-scale*.92,bw*.58,scale*2.45,.103*profile.shadow);
+ shadow(center+drift*1.65,foot-scale*.92,bw*.57,scale*2.45,.085*profile.shadow);
  if(sun)shadow(center+drift*1.42,foot-scale*.15,bw*.49,scale*.89,.17);
  shadow((center+contact)*.5+drift,foot-scale*.05,bw*.43,scale*1.15,.17*profile.shadow);
- shadow(contact,foot+scale*.05,bw*.235,scale*.58,.30*profile.shadow);
+ // Project the low points of a bent band onto the surface. The shadow
+ // spreads and softens with separation, including a second contact on
+ // a sculpted ring. The broad bounce remains independent of this pass.
+ if(floor){
+  for(let i=0;i<floor.length;i++){
+   const gap=floor[i]-(foot-dy)/scale;
+   if(gap>=2.5)continue;
+   const x=dx+scale*(i-32)+gap*.24*drift;
+   const alpha=.31*profile.shadow*(1-gap*.4)/(1+gap*2.8);
+   shadow(x,foot+scale*(gap*.024-.018),scale*(1.52+gap*.74),scale*(.16+gap*.52),alpha)
+  }
+ }
+ shadow(contact,foot+scale*.025,bw*.225,scale*.55,.25*profile.shadow);
+ // Narrow contact umbra inside the broad penumbra. Its height is
+ // measured in the same world units as the jewellery.
+ shadow(contact,foot-scale*.032,min(bw*.125,scale*2.65),scale*.20,(floor?.15:.32)*profile.shadow);
  ctx.restore()
 };
 window.ringTint=c=>{
@@ -1944,13 +1993,20 @@ function shade(w,pixels,normals,uv,mats,ids,depth,scale,quick,changes,railPos,pr
   value+=(.78-value)*.36*rim+7*bias*h*h*(1-soft);
   // A soft shoulder keeps bright studio strips from burning through
   // the underlying metal colour, especially at grazing angles.
-  if(value>.865)value=.865+.194*(value-.865)/(value-.671);
-  let shine=clip((value-.711)*2.77+.47*rim);
+  if(value>.87)value=.87+.228*(value-.87)/(value-.642);
+  // The underside is close enough to the stage to mask reflected
+  // light. The return contracts to the support as the ring turns.
+  const gap=bottom+py;
+  if(gap<.7)ao*=1-.39*clip(.53-ry)/(1+17*gap*gap);
+  let shine=clip((value-.713)*2.57+.41*rim);
   // A small amount of negative fill inside the ring separates its far
   // shoulder from the front edge without dulling the strongest glints.
-  const back=clip(-depth[k]*.10)*.075*(1-shine);
+  const back=clip(-depth[k]*.10)*.055*(1-shine);
   let f=clip(value*ao*(1-back)+.055*rim,0,1.12)*255;
-  let grain=variation+q*2.4;
+  // Stable undulation of hand-polished metal in its own coordinates.
+  // Avoid adding structure to settings or overwriting a chosen finish.
+  const polish=band&&!soft?sin(v*17.3+.15*u)*sin(1.67*u-2.7*v):0;
+  let grain=variation+q*4.3+polish*1.6;
   let tone=clip((value-.1)*1.2);
   let r=rr,g=gg,b=bb,chill=silver;
   if(trim&&exterior){
@@ -1963,7 +2019,7 @@ function shade(w,pixels,normals,uv,mats,ids,depth,scale,quick,changes,railPos,pr
    }
   }
   // Retain a cool ceiling and a warm work surface in broad silver bands.
-  const sky=bias*(1-.6*shine)*(y-.28*x);
+  const sky=(bias+.017)*(1-.6*shine)*(y-.28*x);
   const cool=chill?(.48+.52*y)*(1-tone):0;
   pixels[o]=f*tint[0]*(r+.016*(1-tone)-.102*cool-sky)+grain;
   pixels[o+1]=f*tint[1]*(g+(1-g)*shine-(1-g)*.37*bounce)+grain;
@@ -2102,6 +2158,7 @@ window.drawRing=function(canvas,c,variant,opts={}){
  // Fit the set as a whole, but ground each earring independently. An
  // untagged pendant can hang between the two earrings in a matching set.
  const contacts=opts.meshes?[]:null;
+ const floorLine=contacts||wear||opts.noShadow||parts?null:window.ringFloor();
  let left=Infinity,top=Infinity,bottom=-Infinity,rightMost=-Infinity,footX=0;
  for(let {p,source=p,offset=0,pairSide=0} of meshes){
   let lo=Infinity,hi=-Infinity,foot=-Infinity,at=0;
@@ -2109,6 +2166,10 @@ window.drawRing=function(canvas,c,variant,opts={}){
    const raw=source[i],a=p[i];
    const z=dot(raw,front)+offset*front[1],s=1/(1-z*lens);
    const x=(dot(raw,right)+offset*right[1])*s,y=-(dot(raw,up)+offset*up[1])*s;
+   if(floorLine){
+    const bin=32+Math.round(x);
+    if(y<floorLine[bin])floorLine[bin]=y
+   }
    if(y>foot){foot=y;at=x}
    lo=min(lo,x);hi=max(hi,x);top=min(top,y);
    const nx=raw[3],ny=raw[4],nz=raw[5];
@@ -2146,6 +2207,8 @@ window.drawRing=function(canvas,c,variant,opts={}){
  const coverage=!quick&&!wear&&!parts&&!hits&&!opts.changes?new Uint8Array(size):null;
  // Also admit mathematically coincident seam vertices rounded to opposite
  // sides of a pixel, or a front-on ring can show a one-pixel vertical slit.
+ // Sample the same half-pixel centres as WebGL and the perspective
+ // camera ray. Keep the projected vertices exact for hit tests and shadows.
  const margin=coverage?.375:.000001;
  let track=0;
  depth.fill(-100);ids.fill(0);
@@ -2153,9 +2216,10 @@ window.drawRing=function(canvas,c,variant,opts={}){
  function tri(a,b,c,id){
   let ax=a[0],ay=a[1],bx=b[0]-ax,by=b[1]-ay,cx=c[0]-ax,cy=c[1]-ay,den=bx*cy-by*cx;
   if(abs(den)<.000001)return;
-  const x1=max(0,Math.ceil(min(ax,b[0],c[0])-margin)),x2=min(w-1,floor(max(ax,b[0],c[0])+margin));
-  const y1=max(0,Math.ceil(min(ay,b[1],c[1])-margin)),y2=min(h-1,floor(max(ay,b[1],c[1])+margin));
+  const x1=max(0,Math.ceil(min(ax,b[0],c[0])-margin-.5)),x2=min(w-1,floor(max(ax,b[0],c[0])+margin-.5));
+  const y1=max(0,Math.ceil(min(ay,b[1],c[1])-margin-.5)),y2=min(h-1,floor(max(ay,b[1],c[1])+margin-.5));
   if(x1>x2||y1>y2)return;
+  ax-=.5;ay-=.5;
   const vx=cy/den,vy=-cx/den,tx=-by/den,ty=bx/den;
   // Barycentric offsets for (+3,+1), (-1,+3) and their opposites in eighths.
   const v0=(3*vx+vy)/8,v1=(3*vy-vx)/8,t0=(3*tx+ty)/8,t1=(3*ty-tx)/8,u0=-v0-t0,u1=-v1-t1;
@@ -2199,7 +2263,7 @@ window.drawRing=function(canvas,c,variant,opts={}){
    material=mat===1?1:(mat.gem?10:2)+seat;
    parts[material]={part:mat===1?'band':mat.gem?'gem':'setting',index:mat===1?-1:seat}
   }else{
-   material=mat.gem?mats.push(face(mat.gem,az+(mat.angle??0)+profile.angle,quick,elev,profile.rig)):mat===1?surface.band:surface.setting
+   material=mat.gem?mats.push(face(mat.gem,az-(mat.angle||0)+profile.angle,quick,elev,profile.rig,facetView(mat,az,elev))):mat===1?surface.band:surface.setting
   }
   // The middle half of each cross-section runs around the inside wall.
   // Its UVs coincide with the outside. Tag the triangles at the edges
@@ -2243,7 +2307,7 @@ window.drawRing=function(canvas,c,variant,opts={}){
   const width=(hi-lo)*scale;
   window.ringShadow(ctx,profile,(hi+lo)*.5*scale+dx,foot*scale+dy,width,min(scale,width*.1),at*scale+dx)
  });
- else window.ringShadow(ctx,profile,(rightMost+left)*.5*scale+dx,bottom*scale+dy,(rightMost-left)*scale,scale,footX*scale+dx);
+ else window.ringShadow(ctx,profile,(rightMost+left)*.5*scale+dx,bottom*scale+dy,(rightMost-left)*scale,scale,footX*scale+dx,floorLine,dx,dy);
  return result
 };
 function picker(hits,w,h,model,scale,style,profile){

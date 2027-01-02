@@ -274,7 +274,7 @@
       data[p+j]+=amount*light*colour+alpha*(glint-data[p+j])
     }
   }
-  window.gemFace=function gemFace(gem,size=320,angle=0,elev=0,rig='softbox') {
+  window.gemFace=function gemFace(gem,size=320,angle=0,elev=0,rig='softbox',viewX=Math.sin(angle)*Math.cos(elev),viewY=-Math.sin(elev)) {
     const environment=rig==='sunlight'?sunlight:rig==='indoor'?indoor:studio;
     const body=rig==='sunlight'?.38:rig==='indoor'?.52:0;
     const data=new Uint8ClampedArray(size*size*4);
@@ -339,6 +339,12 @@
     // little coloured fill. Fade it out before the side lights take over.
     const fill=.115*(1-clear)*clip(1-6.5*D*D)**2;
     const ior=indexFor(gem,clear),{P,map,poly}=field(shape,ior);
+    // The crown is fixed on the setting. The pavilion appears to move
+    // behind its table as the viewing ray refracts. Constrain its offset
+    // by the refractive index and fade it at the edge of the stone.
+    // Use the offset from the ray field's reference incidence. Uploaded
+    // tables retain the measured colour at their original coordinates.
+    const lateral=tex?0:-.41*(viewX+ix)/ior,vertical=tex?0:.41*(viewY-iy)/ior;
     const contour=window.stoneOutline&&(poly||['trillion','halfmoon','heart','freeform'].includes(shape))?radii(shape):null;
     const entry=new Float64Array(P.length/4*2);
     for(let j=0,k=0;j<P.length;j+=4,k+=2) {
@@ -399,8 +405,12 @@
           const m=Math.min(.982,r)/Math.sqrt(x*x+y*y+1e-16);
           x*=m; y*=m;
         } else if(r>.998) {x*=.998/r;y*=.998/r;}
-        const q=(((x+1)*.5*side|0)+((y+1)*.5*side|0)*side)*stride;
-        const e=map[q]*2;
+        const crown=(((x+1)*.5*side|0)+((y+1)*.5*side|0)*side)*stride;
+        const e=map[crown]*2;
+        const pathDepth=clip(1-r*r);
+        const tx=Math.min(side-1,Math.max(0,(x+1+pathDepth*lateral)*(.5*side)|0));
+        const ty=Math.min(side-1,Math.max(0,(y+1+pathDepth*vertical)*(.5*side)|0));
+        const q=(tx+ty*side)*stride;
         const ux=map[q+2],uy=map[q+3],uz=map[q+4],px=map[q+5],py=map[q+6],dist=map[q+7];
         const v0=ux*S+uy*A;
         const lx=ux*A-uy*S,ly=v0*E-uz*D,lz=v0*D+uz*E;
@@ -419,9 +429,9 @@
         }
         // Light returning from the pavilion carries the body colour.
         // A longer path absorbs more light, especially near the girdle.
-        const focus=clip(1-r*r);
-        const gain=albedo*(1.16+.23*clear-.096*Math.min(7,dist))*(.70+.30*focus);
-        const m=gain*intensity+albedo*(.078*focus+fill)+blueBody*(.106*focus+.035);
+        const focus=pathDepth;
+        const gain=albedo*(1.22+.17*clear-.103*Math.min(7,dist))*(.67+.33*focus);
+        const m=gain*intensity+albedo*(.058*focus+fill)+blueBody*(.097*focus+.031);
         const path=3*Math.min(192,(dist*32+.5)|0);
         // White reflections lie above the coloured interior. A graduated
         // edge across the table and a narrow rim follow the key light.
@@ -429,17 +439,21 @@
         const glint=clip(1-3*Math.abs(sy+.10*sx+.65+.37*D))*clip(1-2*Math.abs(sx+.32));
         const line=sy-.5*sx+.21+.22*S+.27*D;
         const flash=clip(1-9*Math.abs(line))*clip(1.35-3.7*Math.abs(sx+.4));
-        const white=.052*entry[e]*(1.26-.42*sx-.48*sy)+entry[e+1]*(1.22-.52*sx-.39*sy)
+        // The narrow return from a polished crown moves across a much
+        // broader reflector. Use the environment seen by each facet,
+        // so even very small accents catch light as the camera moves.
+        const flare=tex?0:.41*clip((entry[e]-1.43)*1.93)**2*clip(1.24-r);
+        const white=flare+.051*entry[e]*(1.26-.42*sx-.48*sy)+entry[e+1]*(1.22-.52*sx-.39*sy)
           +.95*(1-clear)*Math.max(0,m-1.08)+1.04*flash*flash*clip(entry[e]+.19)
-          +.23*map[q+1]*(1-.42*sy)+.33*clip(1-65*Math.abs(r-.985))
+          +.164*map[crown+1]*(1-.42*sy)+.33*clip(1-65*Math.abs(r-.985))
           +.18*gleam**2*clip(1.13-r)+.62*glint*clip(entry[e]*.98)
           // Diffuse studio fill transmitted through clear facets keeps
           // a colourless stone bright beside a dark one.
-          +clear*(.036+.014*focus)+(tex?0:clear*clear*(.047+.04*focus));
+          +clear*(.031+.013*focus)+(tex?0:clear*clear*(.015+.031*focus));
         // A warm sweep and a cool overhead strip are most apparent
         // through clear facets and remain fixed to the light rig.
         const cast=clear*(.14*ly-.18*lx+.012);
-        const deep=blueBody*clip(.35-.7*sy);
+        const deep=blueBody*clip(.40-.8*sy);
         // Deep corundum attenuates the red end of the spectrum on long
         // paths. The short crown reflection returns white at high energy.
         const pigment=white*(1+.075*blueBody-.39*deep);

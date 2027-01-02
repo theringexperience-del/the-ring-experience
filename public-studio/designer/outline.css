@@ -103,3 +103,14 @@ dialog.olDialog[open]{display:flex;flex-direction:column}
 .olDemo .olTitle span{display:inline-block}
 @media(max-width:420px){.olDemo .olTitle span{font-size:9px;letter-spacing:.06em;margin-right:2px}.olDemo .olTitle strong{font-size:20px}}
 @media(max-width:355px){.olDemo .olTitle span{display:none}}
+
+.olBottom:has([data-act=ringPreview]:not([hidden])) button{font-size:13px;padding-inline:10px;flex-shrink:0}
+dialog.olBridge{position:fixed;inset:0;margin:auto;width:min(96vw,480px);max-width:none;max-height:95dvh;overflow:auto;padding:20px;background:#fcf9f3;color:#40291f;border:none;border-radius:20px;font:14px/1.45 "DM Sans",sans-serif}
+.olBridge::backdrop{background:#37241499}
+.olBridge h3{margin:0;font:normal 27px/1.1 "Cormorant Garamond",Georgia,serif}
+.olBridge canvas{display:block;width:100%;height:min(35dvh,270px);margin:10px 0;border-radius:12px;background:#f7efe2;touch-action:none;cursor:grab}
+.olBridge p{margin:9px 0;color:#67503e;font-size:13px}
+.olBridge p:first-of-type{font-weight:600;color:#40291f}
+.olBridge div{display:flex;gap:8px;margin-top:16px}
+.olBridge button{font:600 14px/1.3 "DM Sans",sans-serif;min-height:44px;cursor:pointer;flex:1;border-radius:11px;border:1px solid #b39b80;color:#40291f;background:transparent}
+.olBridge button.olPrimary{background:#40291f;color:#fffaf4}
