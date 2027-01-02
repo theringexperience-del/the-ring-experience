@@ -57,12 +57,14 @@ for (const path of ['/ring-making-guide/', '/gemstones/', DESIGN_STUDIO_URL, '/d
 const hero = home.match(/<section id="hero"[^>]*>([\s\S]*?)<\/section>/)?.[1] || '';
 const actions = Array.from(hero.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ([, href, content]) => [href, content.replace(/<[^>]*>/g, '').trim()]);
-assert.deepEqual(actions.slice(0, 3), [
+assert.deepEqual(actions, [
   [DESIGN_STUDIO_URL, 'Design a ring'],
   ['/bookexperience/', 'Book a workshop'],
   [home.includes('id="packages"') ? '/#packages' : '/ouroffers/', 'See packages'],
 ]);
-assert.ok(actions.some(([href,text])=>href==='/studio/designer'&&text.includes('Advanced Designer')), 'Link directly to the public Advanced Designer in the homepage hero');
+assert.doesNotMatch(home, /Advanced Designer|href="\/studio\/designer(?:[?#"])/i, 'Keep Advanced Designer inside Design Studio');
+const studioHome = await readFile(new URL('studio/index.html', dist), 'utf8');
+assert.match(studioHome, /<button[^>]*data-action="advanced"[^>]*>[^]*?Advanced Designer<\/button>/, 'Keep Advanced Designer on the Studio home screen');
 assert.equal([...hero.matchAll(/<img\b/g)].length, 3, 'Keep all three workshop photos in the homepage carousel');
 assert.ok(hero.includes('guests-take-rings-home.webp'));
 // A working hero can mask a missing set of ring images further down the page.
