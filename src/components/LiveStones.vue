@@ -25,7 +25,7 @@
         </div>
         <p>{{ weight(stone.carats) }} ct · {{ stone.shape }} · {{ [stone.length,stone.width,stone.depth].filter(Boolean).join(' × ') }} mm</p>
         <p class="price">{{ dollars.format(stone.price / 100) }} <small>{{ stone.code }}</small></p>
-        <a :href="preview(stone)" :aria-label="'Try ' + stone.color + ' ' + stone.species + ', ' + stone.code + ', in Design Studio'">Try in Design Studio <span aria-hidden="true">→</span></a>
+        <a class="ui-button ui-button-solid" :href="preview(stone)" :aria-label="'Try ' + stone.color + ' ' + stone.species + ', ' + stone.code + ', in Design Studio'">Try in Design Studio <span aria-hidden="true">→</span></a>
       </li>
     </ul>
     <div class="actions">
@@ -85,22 +85,22 @@ onBeforeUnmount(() => controller?.abort())
 </script>
 
 <style scoped>
-#live-stones { margin-block:2.4rem; padding:clamp(1.15rem,3.5vw,3rem); background:#f4ecdf; color:#412a20; border-block:1px solid #d9cbb9; }
+#live-stones { margin-block:2.4rem; padding:clamp(1.15rem,3.5vw,3rem); background:var(--color-panel); color:var(--color-darkbrown); border-block:1px solid var(--color-border); }
 .head,.title,.actions,.price { display:flex; align-items:center; gap:.75rem; }
 .head,.price { justify-content:space-between; flex-wrap:wrap; }
 h2 { font:400 clamp(2rem,4vw,3.4rem)/1.12 var(--atelier-serif); letter-spacing:-.04em; margin-top:.45rem; }
-.description,.status { max-width:76ch; font-size:1rem; line-height:1.6; color:#665444; margin-top:1rem; }
+.description,.status { max-width:76ch; font-size:1rem; line-height:1.6; color:var(--color-mutedbrown); margin-top:1rem; }
 .status { color:var(--color-brown); }
 button,a { display:inline-flex; align-items:center; gap:.55rem; min-height:44px; font-size:.94rem; text-decoration:underline; text-underline-offset:.23rem; cursor:pointer; }
 button:disabled { opacity:.6; cursor:wait; }
 .stones { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); margin-top:1.4rem; }
-li { min-width:0; padding:1.25rem; background:#fffaf2; border:1px solid #ddcfbf; display:flex; flex-direction:column; gap:.6rem; }
+li { min-width:0; padding:1.25rem; background:white; border:1px solid var(--color-border); display:flex; flex-direction:column; gap:.6rem; }
 h3 { font:400 1.52rem/1.22 var(--atelier-serif); letter-spacing:-.025em; overflow-wrap:anywhere; }
 .swatch { display:block; width:1.5rem; height:1.5rem; flex-shrink:0; box-shadow:inset 0 0 0 1px #281a1225; border-radius:50%; }
 li p { font-size:.93rem; color:var(--color-mutedbrown); }
 .price { color:var(--color-brown); margin-top:auto; font-weight:600; }
 small { font-weight:400; }
-li a { justify-content:center; background:#40200e; color:#fffaf0; text-decoration:none; border-radius:.4rem; margin-top:.35rem; }
+li a { justify-content:center; text-decoration:none; margin-top:.35rem; }
 li a:hover { background:var(--color-action-hover); }
 .actions { flex-wrap:wrap; gap:.3rem 1.5rem; margin-top:1rem; }
 @media(max-width:580px) { .head { gap:.2rem; } .description { margin-top:.35rem; } li { padding:1rem; } }

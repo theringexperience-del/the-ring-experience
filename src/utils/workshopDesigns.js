@@ -1,12 +1,7 @@
 import { cleanPass } from '../../public-studio/designer/pass.js'
 import models from '../content/studio-catalog.json' with { type: 'json' }
-import { printRings } from '../../public-studio/showroom/print-rings.js'
-export { printStyle } from '../../public-studio/showroom/print-rings.js'
-
-// A sheet reference retains its printed code. Only measured 3D designs have
-// an editor model and a calculated silver estimate.
-export const catalog = [...printRings, ...models]
-export const isPrint = item => Number.isInteger(item.stones)
+// Only editable models can be selected, booked or linked from the workshop site.
+export const catalog = models
 
 // Look up public identifiers in the catalogue. Never put arbitrary query
 // text in a lead, a link or a studio preview.
@@ -23,7 +18,6 @@ export function workshopSelection(query, packages, catalog) {
 }
 
 export function studioModel(item) {
-  if (isPrint(item)) return '/studio/#print-' + encodeURIComponent(item.id)
   return '/studio/client?id=' + encodeURIComponent(item.id)
 }
 

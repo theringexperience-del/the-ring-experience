@@ -31,10 +31,9 @@
       <p v-else class="intro">Ask about a design, pricing or a visit. No date needed.</p>
 
       <div v-if="design" class="design">
-        <span v-if="isPrint(design)" class="ring-art" :style="printStyle(design)" role="img" :aria-label="design.name + ' ring'"></span>
-        <img v-else :src="design.image" :alt="design.name + ' model preview'" width="78" height="60">
-        <div><span class="muted">Ring reference{{ isPrint(design) ? ' · ' + design.id : '' }}</span><h3>{{ design.name }}</h3></div>
-        <a :href="studioModel(design)" target="_blank" rel="noopener noreferrer" class="text-link">{{ isPrint(design) ? 'View ring' : 'View in 3D' }}</a>
+        <img :src="design.image" :alt="design.name + ' model preview'" width="78" height="60">
+        <div><span class="muted">Ring reference</span><h3>{{ design.name }}</h3></div>
+        <a :href="studioModel(design)" target="_blank" rel="noopener noreferrer" class="text-link">View in 3D</a>
         <button type="button" :disabled="busy" @click="design = null" class="remove" aria-label="Remove ring reference">×</button>
       </div>
       <div v-if="snapshot && !details" class="snapshot">
@@ -69,7 +68,6 @@
           <div><strong>{{ total || chosen.tag }}</strong><span>{{ total ? ' for ' + makerLabel : '' }}</span></div>
           <span>{{ duration(chosen) }}</span>
           <p v-if="snapshot">Base price for {{ packageName }}{{ snapshot.rings.length === 2 ? ' for all makers' : '' }}. We’ll confirm any extras or a different package for each ring.</p>
-          <p v-if="design && isPrint(design)">Gold, extra silver, additional stones and extra or advanced settings are quoted separately.</p>
           <p v-if="design && design.package !== tier">We’ll check whether your design suits this workshop.</p>
         </div>
         <p v-else-if="!enquiry && !group" class="hint">Pick a time. We’ll help you choose a package that fits.</p>
@@ -138,7 +136,7 @@ import { useRoute } from 'vue-router'
 import WorkshopCalendar from './WorkshopCalendar.vue'
 import { useBusinessLinks } from '../composables/useBusinessLinks.js'
 import { pricePerPerson, formatLkr } from '../content/workshopPackages.js'
-import { catalog, isPrint, printStyle, clearStudioNotes, designReference, duration, readStudioDesign, readStudioNotes, studioModel, workshopSelection } from '../utils/workshopDesigns.js'
+import { catalog, clearStudioNotes, designReference, duration, readStudioDesign, readStudioNotes, studioModel, workshopSelection } from '../utils/workshopDesigns.js'
 import { clearRingBrief, readRingBrief } from '../utils/ringBrief.js'
 import { createLeadSender } from '../utils/leads.js'
 import { colomboDate, displayDay, displayTime, visitPayload } from '../utils/visit.js'
@@ -344,7 +342,6 @@ async function send() {
 .progress.complete { background:#2c493f; }
 .design { display:flex; gap:.65rem; align-items:center; border-top:1px solid var(--color-border); padding:.9rem 0; }
 .design img { width:16%; border-radius:8px; }
-.design .ring-art { flex:none; width:21%; aspect-ratio:5/3; border-radius:6px; }
 .design > div { min-width:0; overflow-wrap:anywhere; }
 .design h3, .groups h3 { font:400 1.26rem/1.15 var(--atelier-serif); }
 .design a { margin-left:auto; flex-shrink:0; }

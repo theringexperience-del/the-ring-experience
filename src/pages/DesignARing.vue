@@ -5,8 +5,8 @@
       eyebrow="Design Studio · Negombo, Sri Lanka" title="Design a ring" accent="online.">
       Sketch a curve, start with a photo or describe the ring you imagine. See it in 3D, then make it in our Negombo workshop or ask our jewellers for a quote.
       <template #links>
-        <a href="/studio/">Design my ring <span aria-hidden="true">→</span></a>
-        <RouterLink to="/custom-jewellery-sri-lanka/#enquire">Ask a jeweller</RouterLink>
+        <a class="ui-button ui-button-solid min-h-12 gap-3 px-6" href="/studio/">Design my ring <span aria-hidden="true">→</span></a>
+        <RouterLink class="ui-button ui-button-outline min-h-12 px-6" to="/custom-jewellery-sri-lanka/#enquire">Ask a jeweller</RouterLink>
       </template>
     </JewelleryIntro>
 
@@ -59,6 +59,7 @@
 import JewelleryIntro from '../components/JewelleryIntro.vue'
 
 const entries = [
+  { title: 'We’re designing together', href: '/studio/?mode=client#together', note: 'Shape a pair of rings together. Invite someone to join a private 30-minute design session.' },
   { title: 'I have an idea', href: '/studio/client?ideas=1', note: 'Try “a slim silver wave with a round blue stone” for up to five editable suggestions.' },
   { title: 'I have a reference photo', href: '/studio/client?reference=1', note: 'Start with a clear view of the ring. Check the estimated outline against the photo and adjust it.' },
   { title: 'I want to sketch', href: '/studio/client?draw=1', note: 'Draw the edges of a band to shape curves and changes in width.' },
@@ -72,7 +73,7 @@ const examples = [
 </script>
 
 <style scoped>
-.online-design { background:var(--color-lightbeige); color:var(--color-brown); }
+.online-design { background:#faf7f1; color:var(--color-darkbrown); }
 section { padding-block:clamp(2.5rem,6vw,5rem); }
 .split { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0,1fr); gap:8%; }
 h2 { max-width:15ch; margin-top:.8rem; }
@@ -81,10 +82,10 @@ nav a::after { content:'→'; position:absolute; right:.2rem; top:1rem; font:1.6
 nav a:hover { color:var(--color-action); }
 nav strong, h3 { font:400 clamp(1.4rem,2vw,1.87rem)/1.17 var(--atelier-serif); letter-spacing:-.02em; }
 nav span,.examples p,.guidance p { margin-top:.42rem; color:var(--color-mutedbrown); font-size:1rem; line-height:1.65; }
-.presets { background:#f2e9dc; }
-.examples { margin-top:2rem; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1.4rem,4vw,4rem); }
-.examples>div { display:flex; flex-direction:column; border-top:1px solid #cbb9a5; padding-top:1.5rem; }
-.examples a { margin-top:auto; gap:.7rem; }
+.presets { background:var(--color-panel); }
+.examples { margin-top:2rem; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; }
+.examples>div { display:flex; flex-direction:column; border:1px solid var(--color-border); background:white; padding:clamp(1.25rem,2.3vw,2rem); }
+.examples a { margin-top:auto; gap:.7rem; font-size:.94rem; }
 .examples p { padding-bottom:.7rem; }
 .guidance h3:not(:first-child) { margin-top:1.8rem; }
 .guidance a { color:var(--color-action); text-decoration:underline; text-underline-offset:.2em; }

@@ -104,7 +104,6 @@ const workshopPackages=[
  {id:'ceremony',name:'The Ceremony'}
 ];
 function workshopSource(id){
- if(id&&printRings.some(r=>r.id===id))return id;
  return typeof id==='string'&&/^(essential|signature|ceremony)-\d{2}$/.test(id)&&window.starterDesign?.(id)?id:''
 }
 function workshopStone(g){
@@ -121,7 +120,7 @@ function workshopStone(g){
 function workshopRing(model,index,pair){
  const {c:cfg,variant:v}=model;
  const slot=slots[index],source=workshopSource(slot.source);
- const pkg=designPackage(workshopPackages,model.package||slot.pkg||printRings.find(r=>r.id===source)?.package||source.split('-')[0],cfg)
+ const pkg=designPackage(workshopPackages,model.package||slot.pkg||source.split('-')[0],cfg)
    ||designPackage(workshopPackages,null,cfg);
  // Use the same estimate and preparation allowance shown in Metal needed.
  const plan=metalFor(slot.model.c,v);

@@ -45,7 +45,7 @@
         </label>
         <p class="hint">We’ll use your details to respond. <RouterLink to="/privacy-policy/" target="_blank" rel="noopener">Privacy policy</RouterLink></p>
         <p v-if="error" role="alert" class="error">{{ error }}</p>
-        <button type="submit" :disabled="pending || !ready">{{ pending ? 'Sending…' : 'Send enquiry' }} <span v-if="!pending" aria-hidden="true">→</span></button>
+        <button type="submit" class="ui-button ui-button-solid" :disabled="pending || !ready">{{ pending ? 'Sending…' : 'Send enquiry' }} <span v-if="!pending" aria-hidden="true">→</span></button>
       </fieldset>
       <noscript><p>Please enable JavaScript to send this form or <a href="mailto:theringexperience@gmail.com">email the workshop</a>.</p></noscript>
     </form>
@@ -137,22 +137,22 @@ async function send() {
 </script>
 
 <style scoped>
-.brief { scroll-margin-top:calc(var(--mast-height) + 1.4rem); min-width:0; }
+.brief { scroll-margin-top:calc(var(--mast-height) + 1.4rem); min-width:0; align-self:start; background:#fff; border:1px solid var(--color-border); padding:clamp(1rem,3vw,2rem); }
 h2 { font:400 clamp(2rem,3.1vw,2.9rem)/1.1 var(--atelier-serif); letter-spacing:-.035em; overflow-wrap:anywhere; }
 .note, .received p:not(.atelier-label) { margin-top:.5rem; color:var(--color-mutedbrown); font-size:1rem; }
 fieldset { margin-top:1.5rem; display:grid; gap:1.05rem; min-width:0; }
 label { display:grid; gap:.38rem; font-size:.93rem; line-height:1.45; }
 input:not([type=checkbox]), select, textarea {
-  border:1px solid #cbb9a5; border-radius:.4rem; padding:.72rem .9rem;
+  border:1px solid var(--color-border); border-radius:.25rem; padding:.72rem .9rem;
   font:400 1rem/1.45 var(--atelier-sans); width:100%; min-width:0;
-  color:var(--color-darkbrown); background:#fffdf9;
+  color:var(--color-darkbrown); background:#fff;
 }
 textarea { resize:vertical; }
 input::placeholder, textarea::placeholder { color:#77695f; }
 .contacts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:.8rem; }
 a { text-decoration:underline; text-underline-offset:.2em; }
 button {
-  cursor:pointer; background:#40200e; border-radius:.45rem; color:#fffaf0;
+  width:100%; font-size:1rem;
   display:flex; align-items:center; justify-content:center; gap:1rem; min-height:54px;
 }
 button:disabled { opacity:.65; cursor:wait; }
@@ -160,7 +160,7 @@ button:not(:disabled):hover { background:var(--color-action-hover); }
 .check { display:flex; align-items:flex-start; gap:.7rem; cursor:pointer; }
 .check input { width:1.22rem; height:1.22rem; flex-shrink:0; margin-top:.1rem; accent-color:var(--color-brown); }
 .hint { color:var(--color-mutedbrown); font-size:.86rem; line-height:1.5; }
-.design-attachment { background:#f1e7d9; padding:1rem; font-size:.94rem; border-radius:.45rem; }
+.design-attachment { background:var(--color-panel); padding:1rem; font-size:.94rem; border-radius:.45rem; }
 .design-attachment .hint { margin:.55rem 0 0 1.92rem; }
 .error { color:#8b3424; font-size:.95rem; }
 .received { padding:2rem 0; scroll-margin-top:calc(var(--mast-height) + 1rem); }

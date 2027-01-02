@@ -88,7 +88,7 @@ export function mountWave(root,{editor,scope,share,openMenu,liveWave}){
  const hasInvite=location.hash.startsWith('#together=');
  const previous=history.state?.wave;
  let rings=first||(Date.now()-previous?.time<2700000&&readWave(previous?.rings))||defaults();
- if(first||hasInvite)history.replaceState({...history.state,wave:{rings,time:Date.now()}},'',location.pathname+location.search);
+ if(first||hasInvite)history.replaceState({...history.state,wave:{rings,time:Date.now()}},'',location.pathname+location.search+'#together');
  root.innerHTML=markup(scope);
  const dialog=$('wDialog'),panel=dialog.querySelector('section'),message=$('wMessage');
  if((!first&&location.hash.startsWith('#wave='))||(hasInvite&&!invite))message.textContent='This link is incomplete. Showing the original pair.';
@@ -98,7 +98,7 @@ export function mountWave(root,{editor,scope,share,openMenu,liveWave}){
  let active=0,frame,timer,session,disposed=false,fast=false,pending=false;
  const selected=()=>active?[active-1]:[0,1];
  const label=()=>active?'Ring '+active:'Both rings';
- const remember=()=>history.replaceState({...history.state,wave:{rings,time:Date.now()}},'',location.pathname+location.search);
+ const remember=()=>history.replaceState({...history.state,wave:{rings,time:Date.now()}},'',location.pathname+location.search+'#together');
  const persist=()=>{remember();session?.changed()};
  const clear=()=>{dialog.close();panel.replaceChildren()};
  dialog.querySelector('button').onclick=clear;

@@ -110,37 +110,36 @@ test('stone-free suggestions respect strict silver limits and stop when supersed
  assert.deepEqual(await pending,[]);
 });
 
-import {printRings} from '../public-studio/showroom/print-rings.js';
+import {catalog as studioModels} from '../public-studio/catalog.js';
 import {bookingLink,catalog,designReference,studioModel,workshopSelection} from '../src/utils/workshopDesigns.js';
 
-test('every half-sheet ring keeps its own artwork, printed code and workshop tier',()=>{
+test('all workshop choices open a matching editable 3D model and preserve their tier',()=>{
  const packages=['essential','signature','ceremony'].map(key=>({key,name:key}));
- const cells=new Set();
- for(const [prefix,first,last,width] of [['',1,10,2],['S',1,150,2],['G',1,150,2],['F',1,200,3]]){
-  for(let n=first;n<=last;n++){
-   const code=prefix+String(n).padStart(width,'0');
-   const item=printRings.find(r=>r.id===code);
-   assert.ok(item?.name&&item.series,code);
-   const cell=[item.image,item.row,item.col].join('/');
-   assert.ok(!cells.has(cell)&&item.col<5&&item.row<item.rows,code);
-   cells.add(cell);
-   const key=item.stones===0?'essential':item.stones===1?'signature':'ceremony';
-   if(prefix==='S'||prefix==='F'&&n<=100)assert.equal(key,'essential');
-   if(prefix==='G'||prefix==='F'&&n>100)assert.notEqual(key,'essential');
-   const url=studioModel(item);
-   assert.equal(url,'/studio/#print-'+code);
-   assert.ok(designReference(item).includes(url));
-   const link=bookingLink(packages.find(pkg=>pkg.key===key),item,2);
-   const selection=workshopSelection(link.query,packages,catalog);
-   assert.equal(selection.pkg.key,key);
-   assert.equal(selection.design,item);
-   assert.equal(selection.makers,'2');
-  }
+ assert.equal(catalog.length,60);
+ assert.equal(new Set(catalog.map(item=>item.id)).size,catalog.length);
+ assert.deepEqual(packages.map(p=>catalog.filter(r=>r.package===p.key).length),[20,20,20]);
+ for(const item of catalog){
+  const live=studioModels.find(r=>r.id===item.id);
+  assert.ok(live&&collectionModel(live.model));
+  assert.equal(live.package,item.package);
+  const url=studioModel(item);
+  assert.equal(url,'/studio/client?id='+item.id);
+  assert.ok(designReference(item).includes(url));
+  const link=bookingLink(packages.find(pkg=>pkg.key===item.package),item,2);
+  const selection=workshopSelection(link.query,packages,catalog);
+  assert.equal(selection.pkg.key,item.package);
+  assert.equal(selection.design,item);
+  assert.equal(selection.makers,'2')
  }
- assert.equal(cells.size,510);
- assert.equal(new Set(catalog.map(item=>item.id)).size,570);
- assert.deepEqual(packages.map(p=>printRings.filter(r=>r.package===p.key).length),[255,86,169]);
- assert.equal(workshopSelection({design:'../../wrong'},packages,catalog).design,null);
+ for(const code of ['../../wrong','01','F185','G15','S75'])assert.equal(workshopSelection({design:code},packages,catalog).design,null)
+});
+
+test('the published app offers editable designs only and never precaches old sheets',{skip:!existsSync('dist/studio/client.html')},()=>{
+ assert.equal(existsSync('dist/studio/inspiration'),false);
+ for(const file of ['index.html','client.html','designer.html','sw.js']){
+  const content=readFileSync('dist/studio/'+file,'utf8');
+  assert.doesNotMatch(content,/SAVE_PRINTS|printRings|Printed designs|Design illustrations|\/studio\/inspiration\//i)
+ }
 });
 
 test('every organic proposal accepts independent follow-ups without replacing design details',async()=>{

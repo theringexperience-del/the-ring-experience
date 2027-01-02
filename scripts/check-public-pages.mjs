@@ -46,8 +46,7 @@ const missing = await readFile(new URL('404.html', dist), 'utf8');
 assert.ok(missing.includes('name="robots" content="noindex, follow"'), 'Missing pages must be noindex');
 assert.ok(missing.includes('Explore ring-making workshops'), '404 must help visitors find real pages');
 const home = await readFile(new URL('index.html', dist), 'utf8');
-assert.match(home, /<h1[^>]*>Made by hand\.[\s\S]*?Yours\.<\/em><\/h1>/);
-assert.ok(home.includes('Make Your Own Ring in Negombo, Sri Lanka'));
+assert.match(home, /<h1[^>]*>Make Your Own Ring in Negombo, Sri Lanka<\/h1>/);
 // Google must be able to discover important workshop pages through real HTML links, not only the sitemap.
 for (const path of ['/ring-making-guide/', '/gemstones/', DESIGN_STUDIO_URL, '/design-a-ring/', '/custom-jewellery-sri-lanka/', '/faq/', '/gallery/']) {
   assert.ok(home.includes(`href="${path}"`), `Homepage must link to ${path} in its static HTML`);
@@ -55,15 +54,16 @@ for (const path of ['/ring-making-guide/', '/gemstones/', DESIGN_STUDIO_URL, '/d
 const hero = home.match(/<section id="hero"[^>]*>([\s\S]*?)<\/section>/)?.[1] || '';
 const actions = Array.from(hero.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ([, href, content]) => [href, content.replace(/<[^>]*>/g, '').trim()]);
-assert.deepEqual(actions.slice(0, 2), [
-  ['/bookexperience/', 'Find a time'],
-  [DESIGN_STUDIO_URL, 'Design my ring'],
+assert.deepEqual(actions.slice(0, 3), [
+  [DESIGN_STUDIO_URL, 'Design Ring'],
+  ['/ouroffers/', 'Explore Packages'],
+  ['/bookexperience/', 'See times'],
 ]);
 for (const network of ['Instagram', 'TikTok']) {
   const profile = contactLinks[network.toLowerCase() + 'Url'];
-  const link = [...home.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+  const link = [...hero.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
     .find(([, attrs]) => attrs.includes(`href="${profile?.replaceAll('&', '&amp;')}"`));
-  assert.ok(link, `The homepage needs a direct ${network} profile link`);
+  assert.ok(link, `The homepage gallery needs a direct ${network} profile link`);
   assert.ok(link[1].includes(`aria-label="${network}`) && link[2].includes('<svg'), 'Social icons need an accessible name');
   assert.match(link[1], /target="_blank"/);
   assert.match(link[1], /rel="[^"]*noopener/);
