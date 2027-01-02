@@ -161,8 +161,8 @@
  /* Band choices keep their text and editable 3D preview while loading. */
  body[data-client] .styleMark{display:none}
  body #edClient #edWizard #edFoot{background:var(--paper)}
- body[data-client][data-light=daylight]{--seven-paper:#f8f3eb}
- body[data-client][data-light=evening]{--seven-paper:#ead7c1}
+ body[data-client]:is([data-light=daylight],[data-light=sunlight]){--seven-paper:#f8f3eb}
+ body[data-client]:is([data-light=evening],[data-light=indoor]){--seven-paper:#ead7c1}
  body[data-client] .bar,body #design #panel,body #design #gallery #edTray,
  body #edClient #edWizard,body #edClient #edTotals,body #design #edRail,
  body #modal.vWear{background:var(--paper);border-color:var(--stroke);color:var(--ink)}

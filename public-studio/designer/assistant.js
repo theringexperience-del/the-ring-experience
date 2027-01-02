@@ -63,7 +63,64 @@ function parseBrief(text,model){
  const stone=plain?undefined:(colorCenter?colorStone:mentions[0]?.name||colorStone)||(noDiamonds?'Blue sapphire':'Diamond');
  const accentCount=plain||single||!wantsSides?0:perSide*2||specified||(total?total-1:sameSpecies?namedCount-1:namedCount>1?Math.min(6,namedCount):setting==='channel'?4:2);
  const accentStone=(colorCenter?mentions.find(m=>m.name!==stone):mentions[1])?.name||(noDiamonds||sameSpecies||setting==='channel'?stone:'Diamond');
- return {target,setting,strict:/\b(?:under|below|less than)\s*\d/.test(words),diameter,metal,secondary,karat,theme,plain,stone,cut,finish,profile,head,style,family,weightStyle,width,thickness,accents:accentCount>0,accentCount,accentStone,sides:Math.ceil(accentCount/2),length,across}
+ const occasion=/engagement|proposal|propos(?:e|ing)/.test(words)?'engagement':/wedding|marriage|bridal/.test(words)?'wedding':
+  /anniversary/.test(words)?'anniversary':/gift|birthday|present/.test(words)?'gift':/everyday|every day|daily/.test(words)?'daily':'';
+ return {target,setting,strict:/\b(?:under|below|less than)\s*\d+(?:\.\d+)?\s*(?:g|grams?)\b/.test(words),diameter,metal,secondary,karat,theme,plain,stone,cut,finish,profile,head,style,family,weightStyle,width,thickness,accents:accentCount>0,accentCount,accentStone,sides:Math.ceil(accentCount/2),length,across,occasion,
+  stoneChosen:!!(noStones||wantsGem||noDiamonds||/\bplain\b/.test(words)),metalChosen:!!(palette.length||target||/\b\d+\s*(?:k|kt|karat)\b/.test(words))}
+}
+
+// Only an amount in the dedicated budget control is a spending preference.
+// A karat, ring size, engraving date or weight in the brief is never a price.
+function ideaBudget(text){
+ const raw=text.trim().normalize('NFKC');
+ if(!raw)return null;
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw))return NaN;
+ const amount=Number(raw.replaceAll(',',''));
+ return amount>0&&amount<=1e10?amount:NaN
+}
+function personalBrief(parsed,prefs,menu){
+ const q={...parsed},occasion=prefs.occasion||parsed.occasion,budget=prefs.budget;
+ q.occasion=occasion;
+ if(prefs.mood){
+  if(prefs.mood!==parsed.theme){q.style=undefined;q.weightStyle=undefined}
+  q.family=undefined;
+  q.theme=prefs.mood
+ }
+ if(prefs.metal)q.metal=prefs.metal;
+ else if(budget&&!parsed.metalChosen)q.metal='silver';
+ const workshop=menu?.packages||[];
+ const stoneTier=workshop.find(x=>x.id==='signature');
+ if(prefs.gem!=null&&prefs.gem!=='auto'){
+  q.stone=prefs.gem||undefined;q.plain=!q.stone
+ }else if(!q.stoneChosen&&occasion){
+  const favourite={engagement:'Blue sapphire',anniversary:'Ruby',gift:'Moonstone'}[occasion];
+  q.stone=budget&&stoneTier?.price>budget?undefined:favourite;
+  q.plain=!q.stone
+ }
+ if(occasion==='wedding'||occasion==='daily'){
+  q.profile??='round';
+  if(occasion==='daily'&&!q.plain&&q.head==null&&!q.setting)q.head=0
+ }
+ if(occasion==='wedding'&&q.theme==='fine'&&!q.style&&!q.family)q.family='simple';
+ if(occasion==='engagement'&&!q.plain)q.cut??='oval';
+ if(occasion==='gift'&&q.theme==='fine'&&!q.style&&!q.family&&!prefs.mood)q.family='floral';
+ if(occasion==='anniversary'&&q.theme==='fine'&&!q.style&&!q.family&&!prefs.mood)q.family='vintage';
+ const selected=prefs.pkg&&(q.plain||prefs.pkg!=='essential')?prefs.pkg:null;
+ const pkg=workshop.find(x=>x.id===(selected||(q.plain?'essential':'signature')));
+ // A money target may guide proportions. Explicit dimensions and the user's
+ // own gram limit always win, even if that requires a separate quotation.
+ if(budget&&q.metal==='silver'&&pkg?.silver>0&&!q.target&&(q.width==null||q.thickness==null)){
+  q.autoStock=true;
+  q.target=pkg.silver;
+  if(q.plain&&menu.extraSilverRate>0&&pkg.price>0&&budget>pkg.price)
+   q.target+=Math.min(500-pkg.silver,(budget-pkg.price)/menu.extraSilverRate)
+ }
+ return q
+}
+function ideaRank(quote,budget){
+ if(!quote||!Number.isFinite(quote.cost))return 1;
+ if(budget&&quote.cost>budget)return 2;
+ return quote.unknown?1:0
 }
 function edStone(name,shape='oval',length=5,width=3.5){
  const color=stones.find(x=>x[0]===name)?.[1]||stones[0][1];
@@ -80,7 +137,9 @@ const edMounts={
 async function suggestedDesigns(brief,base,isCurrent){
  const maxStock=brief.target&&brief.strict?num(brief.target-.01,3):brief.target;
  const out=[],seen=new Set(),family=brief.theme==='fine'&&brief.family||brief.theme;
- const size=brief.weightStyle==='slim'?[1.65,2,1.8,1.45,2.15]:brief.weightStyle==='bold'||brief.theme==='bold'?[7,6,5.5,8,5]:brief.theme==='fine'?[2.3,1.9,2.6,3.2,2.1]:[3.1,4.2,2.6,3.6,2.3];
+ const size=brief.weightStyle==='slim'?[1.65,2,1.8,1.45,2.15]:brief.weightStyle==='bold'||brief.theme==='bold'?[7,6,5.5,8,5]:
+  brief.occasion==='wedding'?[3.25,3.7,4.1,2.6,2.95]:brief.occasion==='engagement'?[2,1.85,2.4,2.25,2.1]:
+  brief.theme==='fine'?[2.3,1.9,2.6,3.2,2.1]:[3.1,4.2,2.6,3.6,2.3];
  const bare=brief.plain||!brief.stone;
  for(let i=0;i<5&&isCurrent();i++){
   const style=brief.style||edStyles[family][i];
@@ -302,42 +361,56 @@ function designBrief(resume){
   ['Rose & ruby','Thin 18K rose gold with a pear ruby and two diamond accents','classic','rose',edStone('Ruby','pear'),'half'],
   ['Satin twist','Twisted silver band with a satin finish, no stones','twist','silver']
  ];
- const canAsk=typeof commissionIdea==='function'&&!deskRole;
- show(title(tr('ideas'))+'<p class="edPrompt">'+tr('describe')+'</p>'+
+ const canAsk=typeof commissionIdea==='function'&&typeof workshopBooking==='function'&&!deskRole;
+ const options=names=>names.map(x=>'<option value="'+x+'">'+esc(tr(x))+'</option>').join('');
+ show(title(tr('ideas'))+'<div id="edPreferences"><p class="edPrompt">'+tr('describe')+'</p>'+
+  '<div class="edPersonal">'+
+   '<label>'+tr('occasion')+'<select id="edOccasion"><option value="">'+tr('any')+'</option>'+options(['daily','engagement','wedding','anniversary','gift'])+'</select></label>'+
+   '<label>'+tr('style')+'<select id="edMood"><option value="">'+tr('any')+'</option>'+options(['fine','fluid','twist','bold','vintage','floral','geometric'])+'</select></label>'+
+   '<label>'+tr('perMaker')+'<input type="text" id="edSpend" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="'+tr('any')+'"></label>'+
+  '</div>'+
   '<div class="edCompose"><textarea id="edBrief" aria-label="'+esc(tr('ideas'))+'" rows="2" maxlength="320" placeholder="A delicate gold ring with an oval sapphire…"></textarea>'+
   '<button class="primary" id="edGenerate">'+tr('create')+I('arrow')+'</button></div>'+
-  '<button type="button" id="edCurrentText" class="link">Refine my current ring in words</button>'+
-  '<details id="edRefine"><summary>'+tr('refine')+'</summary><div class="vRow"><label>'+tr('style')+'<select id="edMood">'+['fine','fluid','twist','bold'].map(x=>'<option value="'+x+'">'+tr(x)+'</option>').join('')+'</select></label><label>'+tr('metal')+'<select id="edBase">'+Object.keys(metals).map(x=>'<option value="'+x+'">'+tr(x)+'</option>').join('')+'</select></label>'+
-  '<label>'+tr('stone')+'<select id="edGem"><option value="">'+tr('plain')+'</option>'+stones.map(x=>'<option>'+esc(x[0])+'</option>').join('')+'</select></label><label id="edLimitLabel">'+tr('silver')+' (g)<input type="text" inputmode="decimal" min=".1" max="500" step=".001" placeholder="Optional" id="edLimit"></label></div></details>'+
+  '<details id="edRefine"><summary>'+tr('refine')+'</summary><div class="vRow"><label>'+tr('metal')+'<select id="edBase"><option value="">'+tr('autoIdea')+'</option>'+options(Object.keys(metals))+'</select></label>'+
+  '<label>'+tr('stone')+'<select id="edGem"><option value="auto">'+tr('autoIdea')+'</option><option value="">'+tr('plain')+'</option>'+stones.map(x=>'<option>'+esc(x[0])+'</option>').join('')+'</select></label><label id="edLimitLabel">'+tr('silver')+' (g)<input type="text" inputmode="decimal" min=".1" max="500" step=".001" placeholder="Optional" id="edLimit"></label></div></details>'+
   '<div class="edExamples">'+examples.map(([name,prompt])=>'<button title="'+esc(prompt)+'"><canvas width="340" height="216"></canvas><strong>'+name+'</strong></button>').join('')+'</div>'+
+  '<button type="button" id="edCurrentText" class="link">Refine my current ring in words</button></div>'+
+  '<button type="button" id="edChangeBrief" class="link" hidden></button>'+
   '<div id="edResults" aria-live="polite"></div>','vDialog edIdeas');
  const text=$('edBrief'),mood=$('edMood'),base=$('edBase'),gem=$('edGem'),limit=$('edLimit'),results=$('edResults'),generate=$('edGenerate'),refine=$('edRefine'),samples=modal.querySelector('.edExamples');
- let ticket=0,timer,spin;
- base.value=c.metal;gem.value=c.bare?'':c.gems[0].name;limit.value=currentSlot().goal??'';
+ const occasion=$('edOccasion'),spend=$('edSpend'),preferences=$('edPreferences'),change=$('edChangeBrief');
+ const fields=[text,occasion,mood,spend,gem,base,limit];
+ const readFields=()=>fields.map(el=>el.value);
+ let ticket=0,timer,spin,priceRefresh,activeQuote;
+ limit.value=currentSlot().goal??'';
  function reset(){
-  if(!text.value.trim())results.style.removeProperty('--previous');
-  else if(results.querySelector('.edStrip'))results.style.setProperty('--previous',results.offsetHeight+'px');
-  clearTimeout(timer);ticket++;
-  spin?.dispose();spin=null;
+  clearTimeout(timer);clearTimeout(priceRefresh);ticket++;
+  spin?.dispose();spin=null;activeQuote=null;
   results.replaceChildren();generate.disabled=false;
-  $('edLimitLabel').hidden=base.value!=='silver';
-  samples.hidden=!!text.value.trim()&&!!results.style.getPropertyValue('--previous');
+  $('edLimitLabel').hidden=!!base.value&&base.value!=='silver';
+  samples.hidden=!!text.value.trim();
+  spend.removeAttribute('aria-invalid');
   results.removeAttribute('aria-busy')
  }
- reset();disposeGuide=()=>{clearTimeout(timer);ticket++;spin?.dispose()};
+ function refreshPrice(){if(activeQuote)activeQuote()}
+ window.addEventListener('studio-rates',refreshPrice);
+ window.addEventListener('offline',refreshPrice);
+ reset();disposeGuide=()=>{
+  clearTimeout(timer);clearTimeout(priceRefresh);ticket++;spin?.dispose();
+  window.removeEventListener('studio-rates',refreshPrice);
+  window.removeEventListener('offline',refreshPrice)
+ };
  function interpret(){
   const q=parseBrief(text.value,c);
-  limit.value=q.target??currentSlot().goal??'';
-  base.value=q.metal;mood.value=q.theme;
-  gem.value=q.plain?'':q.stone||'';
+  if(limit.dataset.manual!=='yes')limit.value=q.target??currentSlot().goal??'';
   reset()
  }
  function schedule(){
-  reset();timer=setTimeout(create,650)
+  reset();timer=setTimeout(()=>create(false),650)
  }
  text.oninput=e=>{
   interpret();
-  if(!e.isComposing&&text.value.trim().length>1)timer=setTimeout(create,650)
+  if(!e.isComposing&&text.value.trim().length>1)timer=setTimeout(()=>create(false),650)
  };
  text.onkeydown=e=>{
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();generate.click()}
@@ -349,22 +422,42 @@ function designBrief(resume){
   if(i===1){cfg.karat=18;cfg.width=1.65;cfg.gems.push(...['left','right'].map(side=>({...edStone('Diamond','round',1.8),side})))}
   if(i===2){cfg.finish='satin';cfg.width=3.1}
   renderTile(b,cfg,stone?RS.find(setting).v:0,()=>b.isConnected);
-  b.onclick=()=>{text.value=prompt;interpret();generate.click()}
+  b.onclick=()=>{text.value=prompt;gem.value='auto';base.value=mood.value='';interpret();generate.click()}
  });
- base.onchange=gem.onchange=mood.onchange=limit.oninput=schedule;
- generate.onclick=()=>{text.blur();refine.open=false;create()};
- async function create(){
-  reset();
-  if(!samples.hidden)results.style.setProperty('--previous',samples.offsetHeight+'px');
-  samples.hidden=true;
-  const target=base.value==='silver'?RingDecimal.read(limit):null;
-  if(base.value==='silver'&&!limit.validity.valid){refine.open=true;results.textContent=limit.validationMessage;return}
+ base.onchange=gem.onchange=mood.onchange=occasion.onchange=spend.oninput=schedule;
+ limit.oninput=()=>{limit.dataset.manual='yes';schedule()};
+ generate.onclick=()=>{text.blur();refine.open=false;create(true)};
+ change.onclick=()=>{
+  reset();preferences.hidden=false;change.hidden=true;modal.scrollTop=0;
+  occasion.focus({preventScroll:true})
+ };
+ function price(model,goal){
+  if(!rates||expiredRates()||navigator.onLine===false)return null;
+  const chosen=goal&&rates.packages.find(pkg=>pkg.silver===goal);
+  const quote=retail({pkg:chosen?.id||currentSlot().pkg},model.c,model.variant);
+  return quote&&quote.pkg.price>0&&Number.isFinite(quote.cost)?quote:null
+ }
+ async function create(collapse){
+  reset();samples.hidden=true;
+  const budget=ideaBudget(spend.value);
+  if(Number.isNaN(budget)){
+   spend.setAttribute('aria-invalid','true');results.textContent=tr('wholeLkr');return
+  }
   const parsed=parseBrief(text.value,c);
-  if(base.value!=='silver'&&parsed.target!==null){
+  const metal=base.value||(budget&&!parsed.metalChosen?'silver':parsed.metal);
+  const target=metal==='silver'?RingDecimal.read(limit):null;
+  if(metal==='silver'&&!limit.validity.valid){refine.open=true;results.textContent=limit.validationMessage;return}
+  if(metal!=='silver'&&parsed.target!==null){
    results.textContent='Silver limits apply to sterling silver. For gold, remove the weight and check the final grams with your jeweller.';return
   }
-  const q={...parsed,theme:mood.value,metal:base.value,target,plain:!gem.value,stone:gem.value};
-  if(q.theme!==parsed.theme)q.style=q.family=q.weightStyle=undefined;
+  const id=ticket,current=()=>modal.open&&results.isConnected&&id===ticket;
+  if(budget&&(!rates||expiredRates())&&navigator.onLine!==false){
+   results.textContent=tr('working');await getRates();if(!current())return
+  }
+  const menu=!expiredRates()&&navigator.onLine!==false?rates:null;
+  const prefs={occasion:occasion.value,mood:mood.value,metal,gem:gem.value,budget,pkg:currentSlot().pkg};
+  if(!text.value.trim()&&!prefs.occasion&&!prefs.mood&&!budget&&prefs.gem==='auto'&&!c.bare) prefs.gem=c.gems[0].name;
+  const q=personalBrief({...parsed,target},prefs,menu);
   if(q.diameter<10||q.diameter>35||![9,10,14,18,22].includes(q.karat)){results.textContent='Use an inside diameter of 10–35 mm and 9, 10, 14, 18 or 22K gold.';return}
   for(const [name,measurement,min,max,digits] of [['Band width',q.width,1.2,30,2],['Thickness',q.thickness,.9,8,2],['Gem length',q.length,1,18,2],['Gem width',q.across,1,18,2],['Diameter',q.diameter,10,35,3]]){
    if(measurement!=null&&(measurement<min||measurement>max||num(measurement,digits)!==measurement)){
@@ -372,13 +465,17 @@ function designBrief(resume){
    }
   }
   if(q.cut==='round'&&q.across&&q.across!==q.length){results.textContent='Use equal dimensions for a round stone or choose an oval.';return}
-  const id=ticket,current=()=>modal.open&&results.isConnected&&id===ticket;
   generate.disabled=true;results.setAttribute('aria-busy','true');results.textContent=tr('working');
   try{
-   const items=await suggestedDesigns(q,c,current);
+   let items=await suggestedDesigns(q,c,current);
+   if(!items.length&&q.autoStock&&current())items=await suggestedDesigns({...q,target},c,current);
+   if(budget&&current()){
+    for(const item of items)item.rank=ideaRank(price(item.model,target),budget);
+    items.sort((a,b)=>a.rank-b.rank)
+   }
    if(!current())return;
    if(!items.length){results.textContent=target?'These dimensions need more silver. Try a narrower band or increase your allowance.':'Check the stone and band dimensions.';return}
-   gallery(items,target,current)
+   gallery(items,target,current,0,{occasion:q.occasion,budget,collapse})
   }catch(err){if(current())results.textContent='Try another size or metal.'}
   finally{if(current()){generate.disabled=false;results.removeAttribute('aria-busy')}}
  }
@@ -387,9 +484,11 @@ function designBrief(resume){
   close();redraw();toast('Changes applied. Undo restores the previous design.')
  },currentSlot().goal);
  if(resume?.items){
-  text.value=resume.text;interpret();samples.hidden=true;
+  fields.forEach((el,i)=>el.value=resume.values[i]);
+  if(resume.manual)limit.dataset.manual=resume.manual;
+  reset();samples.hidden=true;
   const id=ticket;
-  gallery(resume.items,resume.target,()=>modal.open&&results.isConnected&&id===ticket,resume.selected)
+  gallery(resume.items,resume.target,()=>modal.open&&results.isConnected&&id===ticket,resume.selected,resume.prefs)
  }
  function renderTile(b,cfg,v,current){
   b.setAttribute('aria-busy','true');
@@ -397,13 +496,19 @@ function designBrief(resume){
    .catch(()=>{if(current())b.firstElementChild.replaceWith(styleName(cfg))})
    .finally(()=>b.removeAttribute('aria-busy'))
  }
- function gallery(items,target,current,first=0){
+ function gallery(items,target,current,first,prefs){
+  if(prefs.collapse){
+   preferences.hidden=true;change.hidden=false;
+   change.textContent=[tr('changeBrief'),prefs.occasion&&tr(prefs.occasion),mood.value&&tr(mood.value),prefs.budget&&cash(prefs.budget)].filter(Boolean).join(' · ');
+   modal.scrollTop=0;change.focus({preventScroll:true})
+  }
   results.innerHTML='<div class="edStrip">'+items.map(({model:{c:cfg,variant}},i)=>'<button data-proposal="'+i+'" aria-label="'+esc([i+1,styleName(cfg),cfg.bare?profileName(cfg):RS.label(cfg,variant),cfg.width+' mm',finishes[cfg.finish]].join(' · '))+'"><canvas width="312" height="210"></canvas><span>'+(i+1)+'</span></button>').join('')+'</div>'+
    '<div class="edFocus"><div class="edOrbit"><canvas id="edIdeaLook" tabindex="0" aria-label="'+esc(tr('rotateIdea'))+'"></canvas><span>'+tr('rotateIdea')+'</span></div>'+
-   '<div class="edCaption"><div id="edSpecs"></div><div class="edDecision">'+(canAsk?'<a class="primary" id="edAsk" target="_blank" rel="noopener noreferrer">'+tr('commission')+'</a>':'')+
-   '<button id="edIdeaEdit" class="'+(canAsk?'secondary':'primary')+'">'+tr('editIdea')+'</button></div>'+
-   '<button type="button" id="edProposalText" class="link">Refine this design in words</button>'+
-   (canAsk?'<small id="edAskNote">'+tr('reviewDraft')+'</small>':'')+'</div></div>';
+   '<div class="edCaption"><div id="edSpecs"></div><div id="edGuidePrice"></div><div class="edDecision">'+
+   '<button id="edIdeaEdit" class="primary">'+tr('editIdea')+'</button>'+
+   (canAsk?'<a class="secondary" id="edCustom">'+tr('requestQuote')+'</a>':'')+'</div>'+
+   '<div class="edAlternates"><button type="button" id="edProposalText" class="link">'+tr('wordEdit')+'</button>'+
+   (canAsk?'<a class="link" id="edAsk" target="_blank" rel="noopener noreferrer" aria-label="'+esc(tr('reviewDraft'))+'">WhatsApp ↗</a>':'')+'</div></div></div>';
   const buttons=Array.from(results.querySelectorAll('[data-proposal]')),ask=$('edAsk');
   let selected=-1;
   function select(index){
@@ -415,15 +520,32 @@ function designBrief(resume){
    const detail=cfg.bare?tr('plain'):[cutLabel(stone.shape)+' '+stone.name.toLowerCase(),accents.length?accents.length+' × '+accents[0].name.toLowerCase():''].filter(Boolean).join(' + ');
    const build=[profileName(cfg),finishes[cfg.finish],cfg.width+' × '+cfg.thickness+' mm','Ø '+cfg.diameter+' mm',plan?'≈ '+grams(plan.total)+(cfg.inlay?' before inlay':''):''].filter(Boolean).join(' · ');
    $('edSpecs').innerHTML='<span>'+esc(material)+'</span><h3>'+esc(styleName(cfg))+'</h3><div>'+esc(detail)+'</div>'+(cfg.bare?'':'<div>'+esc(RS.label(cfg,v))+'</div>')+'<small>'+esc(build)+'</small>';
+   activeQuote=()=>{
+    clearTimeout(priceRefresh);
+    if(!current())return;
+    const quote=price(model,target),rank=ideaRank(quote,prefs.budget);
+    const label=quote&&cfg.metal==='silver'?
+     quote.pkg.name+' · '+(quote.unknown?tr('from')+' ':'')+cash(quote.cost)+' '+tr('eachMaker'):tr('quoteOnly');
+    const note=rank===2?tr('overBudget'):quote?.unknown||!quote?tr('extras'):tr('estimateOnly');
+    $('edGuidePrice').innerHTML='<strong>'+esc(label)+'</strong><small>'+esc(note)+'</small>';
+    if(quote)priceRefresh=setTimeout(refreshPrice,Math.max(15,priceLifetime-(Date.now()-rateTime)+5))
+   };
+   activeQuote();
    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
    if(spin)spin.change({cfg,v},viewData[0]);
    else spin=StudioDisplay.rotate($('edIdeaLook'),{cfg,v},viewData[0]);
    if(ask){
-    ask.hidden=false;ask.removeAttribute('href');$('edAskNote').textContent=tr('reviewDraft');
+    ask.hidden=false;ask.removeAttribute('href');
+    const custom=$('edCustom'),proposal=structuredClone(model);
+    delete proposal.c.engraving;
+    const pkg=price(model,target)?.pkg||designPackage(workshopPackages,currentSlot().pkg,cfg);
+    proposal.package=pkg?.id;
+    const summary=[material,styleName(cfg),finishes[cfg.finish],cfg.width+' mm',detail].join(' · ');
+    workshopBooking(custom,[{pkg}],summary,cleanPass({rings:[proposal]}),true);
     commissionIdea(model).then(url=>{
      if(!current()||selected!==index)return;
      ask.href=url
-    }).catch(()=>{if(current()&&selected===index){ask.hidden=true;$('edAskNote').textContent='Open this design to share it with the workshop.'}})
+    }).catch(()=>{if(current()&&selected===index){ask.hidden=true}})
    }
   }
   select(first);
@@ -435,14 +557,14 @@ function designBrief(resume){
   $('edIdeaEdit').onclick=()=>{if(current())applyModel(items[selected].model)};
   $('edProposalText').onclick=()=>{
    if(!current())return;
-   const resume={items,target,selected,text:text.value};
+   const resume={items,target,selected,prefs:{...prefs,collapse:true},values:readFields(),manual:limit.dataset.manual};
    editInWords(items[selected].model,()=>designBrief(resume),applyModel,target)
   };
   function applyModel(model){
    placeRing(model);
    const slot=currentSlot();slot.goal=model.c.metal==='silver'?target:null;delete slot.source;
-   const pkg=slot.goal&&rates?.packages.find(x=>x.silver===slot.goal);
-   if(pkg)slot.pkg=pkg.id;
+   const pkg=slot.goal&&!expiredRates()&&rates?.packages.find(x=>x.silver===slot.goal);
+   if(pkg&&(model.c.bare||pkg.id!=='essential'))slot.pkg=pkg.id;
    close();redraw();if(guided)edShowStep(1);else showChosen()
   }
  }

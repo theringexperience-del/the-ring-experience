@@ -53,9 +53,18 @@
                         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
                     </RouterLink>
                 </div>
+                <div class="opening-filter">
+                    <p>Next openings <span>Sri Lanka time</span></p>
+                    <label>
+                        <select v-model.number="previewMakers" aria-label="Number of workshop makers">
+                            <option v-for="n in [1,2,3]" :key="n" :value="n">{{ n }} {{ n === 1 ? 'maker' : 'makers' }}</option>
+                        </select>
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+                    </label>
+                </div>
                 <div class="preview-grid">
                     <article v-for="pkg in homepagePackages" :key="pkg.key || pkg.name" class="workshop-card">
-                        <RouterLink v-if="pkg.designs.length" class="preview-image" :to="{path:'/ouroffers/',query:{tier:pkg.key}}"
+                        <RouterLink v-if="pkg.designs.length" class="preview-image" :to="previewCollection(pkg)"
                             :aria-label="'Explore ' + pkg.name + ' designs'">
                             <img :src="pkg.designs[0].image" :alt="pkg.designs[0].name + ' ring, 3D preview'" width="720" height="540" loading="lazy" decoding="async">
                         </RouterLink>
@@ -64,9 +73,10 @@
                             <p class="preview-price">{{ pricePerPerson(pkg) ? formatLkr(pricePerPerson(pkg)) + ' per person' : pkg.tag }}</p>
                             <p>{{ duration(pkg).replace('1.5–2 hours','1½–2 hours') }}</p>
                             <p class="preview-description">{{ pkg.summary || pkg.fullDescription }}</p>
+                            <UpcomingTimes :pkg="pkg" :makers="previewMakers" />
                             <div class="preview-links">
-                                <RouterLink :to="bookingLink(pkg)" class="preview-book" :aria-label="'Check times for ' + pkg.name">Check times</RouterLink>
-                                <RouterLink :to="{path:'/ouroffers/', query:{tier:pkg.key}}" :aria-label="'View ' + pkg.name + ' details'">
+                                <RouterLink :to="bookingLink(pkg, null, previewMakers)" class="preview-book" :aria-label="'Check times for ' + pkg.name">Check times</RouterLink>
+                                <RouterLink :to="previewCollection(pkg)" :aria-label="'View ' + pkg.name + ' details'">
                                     {{ pkg.designs.length ? pkg.designs.length + ' designs' : 'Details' }} →
                                 </RouterLink>
                             </div>
@@ -109,6 +119,10 @@
                 <RouterLink class="atelier-text-link" to="/custom-jewellery-sri-lanka/">Enquire about custom jewellery →</RouterLink>
             </div>
         </section>
+
+        <div class="atelier-wrap" v-if="packagesPreviewContent.enabled">
+            <WorkshopResults :packages="homepagePackages" :makers="previewMakers" />
+        </div>
 
         <section id="aMoment" class="w-full bg-(--color-panel) py-12 sm:py-20">
             <div class="mx-auto grid w-11/12 items-center gap-8 sm:w-10/12 lg:grid-cols-2 lg:gap-16">
@@ -244,6 +258,7 @@ import { useClientImage } from '../utils/contentFallback.js';
 import { initialContent, toWebImage } from '../utils/sanity.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { catalog, duration, bookingLink } from '../utils/workshopDesigns.js';
+import UpcomingTimes from '../components/UpcomingTimes.vue';
 import Card from '../components/Card.vue';
 import PageCtaSection from '../components/PageCtaSection.vue';
 import PreferredResourcesSection from '../components/PreferredResourcesSection.vue';
@@ -254,6 +269,7 @@ import WorkshopLink from '../components/WorkshopLink.vue';
 import { currentWorkshopPackages, formatLkr, pricePerPerson } from '../content/workshopPackages.js';
 import { mergeWorkshopFaqs } from '../content/workshopFaqs.js';
 import FaqPreviewSection from '../components/FaqPreviewSection.vue';
+import WorkshopResults from '../components/WorkshopResults.vue';
 import SocialSection from '../components/SocialSection.vue';
 import SocialLink from '../components/SocialLink.vue';
 import {
@@ -348,6 +364,12 @@ const packagesPreviewContent = computed(() => ({
     ctaLabel: cmsHomepageContent.value?.packagesPreview?.ctaLabel ?? 'Discover all offers',
     ctaLink: cmsHomepageContent.value?.packagesPreview?.ctaLink ?? '/ouroffers'
 }));
+const previewMakers = ref(1);
+function previewCollection(pkg) {
+    const query = { tier:pkg.key };
+    if (previewMakers.value > 1) query.makers = String(previewMakers.value);
+    return { path:'/ouroffers/', query };
+}
 const homepagePackages = computed(() => (
     currentWorkshopPackages(cmsOffersContent.value?.packages).map(pkg => ({ ...pkg, designs:catalog.filter(item => item.package === pkg.key) }))
 ));
@@ -606,7 +628,13 @@ onBeforeUnmount(() => {
 .preview-head { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-top:11px }
 .preview-head .text-link { font-size:14px }
 .preview-head h2 { font-size:clamp(42px,4vw,60px) }
-.preview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:32px; gap:clamp(26px,3vw,42px) }
+.opening-filter { margin-top:18px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:600; }
+.opening-filter span { font-weight:400; color:var(--color-mutedbrown); }
+.opening-filter span::before { content:'· '; }
+.opening-filter label { position:relative; flex-shrink:0; }
+.opening-filter select { min-height:44px; appearance:none; padding:0 34px 0 14px; background:#fffaf3; border:1px solid #d8c6b0; border-radius:12px; cursor:pointer; }
+.opening-filter svg { position:absolute; top:50%; right:10px; transform:translateY(-50%); pointer-events:none; }
+.preview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:16px; gap:clamp(26px,3vw,42px) }
 .workshop-card,.preview-detail { display:flex; flex-direction:column; }
 .preview-image { display:block; border-radius:18px; overflow:hidden; }
 .preview-image img { display:block; width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; }
@@ -617,8 +645,8 @@ onBeforeUnmount(() => {
 .preview-detail { flex:1; color:var(--color-mutedbrown); font-size:.92rem; }
 .workshop-card h3 { color:var(--color-darkbrown); font:400 clamp(1.65rem,2.28vw,2.2rem)/1.18 var(--atelier-serif); letter-spacing:-.03em; margin:1.2rem 0 .65rem; }
 .preview-price { font-weight:600; color:var(--color-brown); }
-.preview-description { margin:.7rem 0 1.1rem; }
-.preview-links { display:flex; align-items:center; gap:clamp(.7rem,1.4vw,1.4rem); margin-top:auto; }
+.preview-description { margin:.7rem 0; flex:1; }
+.preview-links { display:flex; align-items:center; gap:clamp(.7rem,1.4vw,1.4rem); margin-top:.6rem; }
 .preview-links a { display:inline-flex; align-items:center; min-height:44px; color:var(--color-action); font-size:.86rem; font-weight:600; }
 .preview-links .preview-book { justify-content:center; color:var(--color-brown); border:1px solid #aa917a; border-radius:11px; padding-inline:1rem; }
 .preview-links .preview-book:hover { background:var(--color-brown); border-color:var(--color-brown); color:white; }
@@ -661,18 +689,21 @@ onBeforeUnmount(() => {
   .preview-head { margin-top:10px }
   .preview-head h2 { font-size:clamp(33px,10.2vw,51px) }
   .preview-head .text-link { display:none }
-  .preview-grid { margin:1.25rem 0 0; grid-template-columns:1fr; gap:0; }
+  .opening-filter { margin-top:10px; font-size:.85rem; }
+  .preview-grid { margin:.7rem 0 0; grid-template-columns:1fr; gap:0; }
   .workshop-card { flex-direction:row; align-items:center; gap:1rem; padding:1rem 0; border-top:1px solid var(--color-border); }
   .preview-image { flex:none; width:35%; max-width:12rem; border-radius:12px; }
   .workshop-card h3 { font-size:clamp(1.25rem,5.8vw,1.75rem); margin:0 0 .3rem; }
   .preview-detail { font-size:.86rem; min-width:0; }
-  .preview-links { gap:0 1rem; flex-wrap:wrap; margin-bottom:-.5rem; }
+  .preview-links { gap:0 1rem; flex-wrap:wrap; margin:-.25rem 0 -.5rem; }
   .preview-links a { font-size:.82rem; }
   .preview-links .preview-book { border:0; padding-inline:0; text-decoration:underline; text-underline-offset:.26rem; }
   .preview-links .preview-book:hover { background:transparent; color:var(--color-action); }
   .preview-description { display:none; }
 }
 @media(max-width:375px){
+  .opening-filter span { display:block; }
+  .opening-filter span::before { content:none; }
   .workshop-card { gap:.8rem; }
   .preview-links { column-gap:.65rem; }
   .preview-links a { font-size:.78rem; }

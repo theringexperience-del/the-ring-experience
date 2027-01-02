@@ -19,10 +19,25 @@ function resume(){
  if(renderer&&active&&!active.current()){release();complete()}
 }
 if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',resume);
+// Only the environment name is shared with the showroom. The light
+// direction belongs to the current view, not the saved jewellery model.
+const lightKey='tre.public.lighting.v1';
+if(typeof location!=='undefined'){
+ let mode=new URLSearchParams(location.search).get('light');
+ if(!mode)try{mode=sessionStorage.getItem(lightKey)}catch{}
+ const option=window.ringLights.find(item=>item.mode===mode);
+ if(option){
+  window.ringLight={mode:option.mode,angle:option.angle};
+  if(document.body)document.body.dataset.light=mode
+ }
+}
 const getLight=()=>({...window.ringLight});
 function setLight(mode,angle=window.ringLight.angle){
- if(!['daylight','boutique','evening'].includes(mode)||!Number.isFinite(angle))return getLight();
+ const option=window.ringLights.find(item=>item.mode===mode);
+ if((!option&&!['daylight','boutique','evening'].includes(mode))||!Number.isFinite(angle))return getLight();
  if(mode!==window.ringLight.mode||angle!==window.ringLight.angle){
+  if(option&&mode!==window.ringLight.mode)try{sessionStorage.setItem(lightKey,mode)}catch{}
+  if(document.body)document.body.dataset.light=mode;
   window.ringLight={mode,angle};
   // The light dialog and main view share one WebGL context. Let the
   // foreground scrub continuously and update covered views on pause.

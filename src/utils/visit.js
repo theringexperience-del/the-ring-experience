@@ -11,7 +11,7 @@ export const displayTime = time => {
 
 // Studio sets the opening hours. Never round a gap in availability into
 // a new appointment, even when an older calendar supplies every minute.
-const isGuestStart = time => typeof time === 'string' &&
+export const isGuestStart = time => typeof time === 'string' &&
   /^(?:[01]\d|2[0-3]):(?:00|15|30|45)$/.test(time)
 
 export function availableTimes(data, date) {

@@ -106,10 +106,23 @@ body .jwStudio:before,body .jwStudio:after,body .jwCollection:before,body .jwCol
 body .jwCollection>div span,body .jwCollection a{color:#5e3a26}
 body .jwLayout{--pine:#492d1e}
 
-dialog.lxSaved{margin:auto;border:1px solid #dfcfb9;padding:20px;background:#fefaf3;color:#422c1f;width:min(440px,94vw);max-height:80dvh;overflow:auto;border-radius:18px;font:15px/1.4 "DM Sans",sans-serif}
-dialog.lxSaved::backdrop{background:#34231870;backdrop-filter:blur(5px)}
-dialog.lxSaved form{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-dialog.lxSaved h2{margin:0;font:500 30px/1.1 "Cormorant Garamond",serif}
-dialog.lxSaved form button{border:1px solid #dfcfb9;border-radius:50%;width:42px;height:42px;background:none;color:inherit;font-size:21px}
-dialog.lxSaved>a,dialog.lxSaved>button{display:block;text-decoration:none;padding:15px 3px;border:none;border-top:1px solid #e8dcca;text-align:left;font:inherit;width:100%;background:none;color:inherit}
-dialog.lxSaved>a:hover,dialog.lxSaved>button:hover{color:#994712}
+#stage #studio #switchLight{margin-left:auto;margin-right:9px;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px;background:#fffcf5da;border-radius:24px;border:1px solid #e4d8c6;color:#623e26;font-size:13px;touch-action:manipulation}
+#stage #studio #switchLight .icon{height:18px;width:18px}
+#stage #studio .stage[data-light=sunlight]{background:linear-gradient(126deg,#fffdf6,#f8f5ee 47%,#eee7dc)}
+#stage #studio .stage[data-light=indoor]{background:radial-gradient(ellipse at 46% 44%,#fff9ed,#efddc5)}
+#stage #studio .lxLights{margin:auto;padding:22px 22px 16px;width:min(355px,92vw);max-height:90dvh;border:1px solid #e7d9c8;border-radius:20px;background:#fcf9f3;color:#3c2418;text-align:left}
+#stage #studio .lxLights::backdrop{background:#301f164d;backdrop-filter:blur(3px)}
+#stage #studio .lxLights div{display:flex;align-items:center;justify-content:space-between}
+#stage #studio .lxLights h2{font:400 29px/1.05 'Cormorant Garamond',serif;letter-spacing:-.04em;margin:0}
+#stage #studio .lxLights p{font-size:14px;margin:8px 0 16px;color:#675044}
+#stage #studio .lxLights div button{font-size:22px;width:40px;height:40px;border-radius:30px;border:1px solid #dfd2c0}
+#stage #studio .lxLights>button{display:flex;align-items:center;width:100%;min-height:58px;gap:14px;border-top:1px solid #e8dac8;font-size:16px;color:#422a1c}
+#stage #studio .lxLights>button:before{content:'';width:28px;height:28px;border-radius:50%;border:1px solid #aa80514a;background:linear-gradient(142deg,#ffffff 35%,#cbb7a1)}
+#stage #studio .lxLights>[data-mode=sunlight]:before{background:linear-gradient(145deg,#fffef4 50%,#c6d4e3 51%,#fefbf2)}
+#stage #studio .lxLights>[data-mode=indoor]:before{background:radial-gradient(at 30% 12%,#fff7d6 12%,#eab77f 63%,#a5602b)}
+#stage #studio .lxLights [aria-pressed=true]:after{content:'✓';color:#955422;margin-left:auto}
+@media(max-width:650px),(max-height:520px){
+ #stage #studio #switchLight{min-height:36px;padding:0 10px;font-size:12px}
+ #stage #studio .lxLights{padding:16px}
+ #stage #studio .lxLights>button{min-height:50px}
+}

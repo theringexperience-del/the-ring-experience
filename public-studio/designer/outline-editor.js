@@ -52,7 +52,7 @@ function shell(){
  dialog.innerHTML=`<div class="olTitle"><div><span>RING STUDIO</span><strong>Photo to 3D</strong></div>
   <div>${control('undo','Undo')}${control('redo','Redo')}<button type="button" data-act="close" aria-label="Close photo editor">×</button></div></div>
  <div class="olMain">
-  <section class="olStage" data-light="velvet">
+  <section class="olStage" data-light="softbox">
    <div class="olModes"></div>
    <div class="olSpace"><canvas aria-label="Drag to rotate your jewellery" tabindex="0"></canvas>
     <div class="olCompare" hidden><span>Photo</span><span>3D</span>
@@ -95,7 +95,9 @@ function open(opts={}){
  let s,src,suspect=false,sensitivity=0,tab='shape',view='turn',tool='',brush=6,index=0;
  let sample,fit,useFacets=true;
  let body,heads,frame=0,settle=0,dirty=false,active,dragBox,mouse,renderError=false;
- let az=.18,elev=.09,zoom=1,light='velvet';
+ let az=.18,elev=.09,zoom=1;
+ const scenes=window.ringLights;
+ let light=scenes.find(scene=>scene.mode===window.ringLight.mode)||scenes[0];
  const undo=[],redo=[],clearMesh=()=>{body=null;heads=null};
  const b=()=>M.bounds(s),span=()=>s.band?s.band[1]-s.band[0]:b().size,len=()=>span()*s.unit;
  const pose=()=>{az=s.band?0:.18;elev=s.band?0:.09;zoom=1};
@@ -126,8 +128,7 @@ function open(opts={}){
   return body.concat(heads)
  }
  function lighting(){
-  return light==='velvet'?{mode:'boutique',angle:.13}:
-    s.band?{mode:'softbox',angle:-.065}:{mode:'daylight',angle:-.24}
+  return window.ringLight.mode===light.mode?window.ringLight:light
  }
  function render(target,quick,locked){
   const options={meshes:ringMeshes(),orthographic:true,quick,light:lighting(),roll:0};
@@ -216,14 +217,15 @@ function open(opts={}){
  }
  function display(){
   $('.olModes').innerHTML=buttons('view',image?['turn','compare','photo']:['turn','front','side'],view);
-  stage.dataset.light=light;
+  stage.dataset.light=light.mode;
   compare.hidden=view!=='compare';
   const hints={crop:'Draw a box around the whole piece',move:'Drag a stone to position it',stone:'Draw a box over a stone',add:'Brush to restore metal',erase:'Brush to remove metal',raise:'Brush to raise the surface',lower:'Brush to lower the surface',clear:'Brush to smooth the surface'};
   $('.olViews').innerHTML=tool?`<span>${hints[tool]}</span>${control('done','Done')}`:
    view==='compare'?'<span>Slide to compare the front outline</span>':
    view==='photo'?'<span>Reference on this device</span>':
-   `${control('light',light==='velvet'?'Velvet':'Daylight')}${control('front','Front')}${control('side','Side')}${control('minus','−')}${control('plus','+')}`;
+   `${control('light',light.name)}${control('front','Front')}${control('side','Side')}${control('minus','−')}${control('plus','+')}`;
   if(!tool&&view!=='photo'&&view!=='compare'){
+   btn('light').setAttribute('aria-label',light.name+' lighting. Switch to '+scenes[(scenes.indexOf(light)+1)%scenes.length].name);
    btn('plus').setAttribute('aria-label','Zoom in');btn('minus').setAttribute('aria-label','Zoom out')
   }
   canvas.setAttribute('aria-label',hints[tool]||'Drag to turn the model or use the arrow keys');
@@ -271,7 +273,7 @@ function open(opts={}){
     <div class="olMetals">${M.metals.map((k,i)=>`<button type="button" data-act="metal" data-value="${k}" aria-pressed="${k===s.metal}"><i style="--t:${['#e0b965','#c98568','#c6ccd1','#d4d0c8'][i]}"></i>${cap(k)}</button>`).join('')}</div>
     ${s.metal!=='silver'?buttons('karat',['9K','14K','18K','22K'],s.karat+'K'):''}
     ${select('finish','Surface',M.finishes,s.finish)}
-    <p>Switch between Velvet and Daylight to check reflections under different lighting.</p>`
+    <p>Tap the lighting button to compare studio, sunlight and indoor reflections.</p>`
   }else if(tab==='depth'){
    if(s.band){
     controls.innerHTML=`<h3>Band profile</h3>
@@ -313,7 +315,7 @@ function open(opts={}){
  function scan(rect,result=M.fromPhoto(image,rect,type)){
   ({src,model:s,suspect}=result);box=rect;index=0;tab='shape';sensitivity=0;tool='';
   sample=sampleFace(image,rect,s);useFacets=true;fit=s.band?.slice();
-  clearMesh();view=suspect||result.empty?'photo':'turn';pose();if(s.band)light='daylight';
+  clearMesh();view=suspect||result.empty?'photo':'turn';pose();
   say(result.empty?'No clear outline yet. Crop closer or try a plain background.':'');
   if(result.empty)tool='crop';
   if(opts.demo&&rect===M.full)view='compare';
@@ -382,7 +384,11 @@ function open(opts={}){
   if(k==='view'||k==='front'||k==='side'||k==='done'){
    mode(k==='view'?v:k==='done'?'turn':k);options();return
   }
-  if(k==='light'){light=light==='velvet'?'daylight':'velvet';display();schedule();return}
+  if(k==='light'){
+   light=scenes[(scenes.indexOf(light)+1)%scenes.length];
+   window.StudioDisplay?.setLight(light.mode,light.angle);
+   display();schedule();return
+  }
   if(k==='plus'||k==='minus'){zoom=clamp(zoom*(k==='plus'?1.2:1/1.2),.6,3);schedule();return}
   if(k==='tab'||k==='export'){
    if(tool||view==='photo'||view==='compare')mode('turn');
@@ -555,7 +561,7 @@ function open(opts={}){
    if(file&&/\.json$/i.test(file.name)){
     if(file.size>320000)throw Error('This project is too large.');
     s=M.read(await file.text());type=s.type;if(!d.open)return;
-    fit=s.band?.slice();pose();if(s.band)light='daylight';say('Editable project opened.');update()
+    fit=s.band?.slice();pose();say('Editable project opened.');update()
    }else{
     if(!image)image=await decode(file);
     if(!d.open)return;

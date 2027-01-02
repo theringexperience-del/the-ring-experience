@@ -72,6 +72,26 @@
   const ix=-.125,iy=-.154,iz=-Math.sqrt(1-ix*ix-iy*iy);
   // A tall key, a low strip and a ceiling card. Fade their edges so
   // tilting the piece never switches a whole facet on in one frame.
+  // Reflect the surround through the same pavilion paths as the studio.
+  // Keep the distant sun and the room window at different angular scales.
+  function sunlight(x,y,z,px,py){
+    const h=.022*px+x,v=.022*py-y;
+    const sun=clip(-.52*h+.78*v+.347*z);
+    const sky=clip(.6+1.7*v);
+    const wall=clip(.5+2*z)/(1+38*(h-.38)**2);
+    const horizon=clip(.7+z)/(1+270*(v+.11)**2);
+    return .07+.79*sky+.22*clip(-v)+.72*wall-.45*horizon+
+      3.9/(1+390*(1-sun))+.68/(1+33*(v+.31)**2)*clip(h+.35)
+  }
+  function indoor(x,y,z,px,py){
+    const u=x+.24*px,v=-y-.24*py;
+    const window=clip(.52+z)/(1+(16*(u+.51)**2)**2+(2.43*(v-.12)**2)**2);
+    const panes=1-.72/(1+750*(u+.51)**2)-.61/(1+750*(v-.16)**2);
+    const lamp=clip(.423*u+.808*v+.41*z),ceiling=clip(.25*u+.727*v-.64*z);
+    const shelf=clip(.67+z)/(1+215*(v+.35)**2);
+    return .056+.14*Math.abs(u-.45*v)+1.89*window*clip(panes)+1.47*shelf+
+      3.3/(1+83*(1-lamp))+2.7/(1+106*(1-ceiling))+.63*clip(-v-.12)
+  }
   function studio(x,y,z,px,py) {
     const u=x+.66*px, v=.85*y+.53*z+.63*py, w=.85*z-.53*y;
     const left=25*(u+.14*v+.55)**2,right=32*(v-.15*u-.23)**2;
@@ -254,7 +274,9 @@
       data[p+j]+=amount*light*colour+alpha*(glint-data[p+j])
     }
   }
-  window.gemFace=function gemFace(gem,size=320,angle=0,elev=0) {
+  window.gemFace=function gemFace(gem,size=320,angle=0,elev=0,rig='softbox') {
+    const environment=rig==='sunlight'?sunlight:rig==='indoor'?indoor:studio;
+    const body=rig==='sunlight'?.38:rig==='indoor'?.52:0;
     const data=new Uint8ClampedArray(size*size*4);
     const shape=gem.shape, emerald=shape==='emerald', E=Math.cos(elev),D=Math.sin(elev);
     const tex=gem.texture?.data?.length ? gem.texture : null;
@@ -325,12 +347,34 @@
       const nd=ix*nx+iy*ny+iz*nz;
       const rx=ix-2*nd*nx, ry=iy-2*nd*ny, rz=iz-2*nd*nz;
       const u=rx*A-ry*S,t=rx*S+ry*A,v=t*E-rz*D,w=t*D+rz*E;
-      entry[k]=studio(u,v,w,0,0);
+      // Fresnel return rises at grazing angles. Keep the photographed
+      // inclusions independent of the synthetic crown material.
+      const f0=((ior-1)/(ior+1))**2;
+      const fresnel=f0+(1-f0)*(1-clip(-nd))**5;
+      const gloss=studio(u,v,w,0,0);
+      entry[k]=(gloss+body*(environment(u,v,w,0,0)-gloss))*(tex?1:clip(.65+fresnel*5.1));
       entry[k+1]=.74*Math.pow(Math.max(0,-u*.528-v*.84+w*.12),88)
         +.47*Math.pow(Math.max(0,u*.79-v*.39+w*.47),48)
         +.43*Math.pow(Math.max(0,-u*.44-v*.58+w*.69),62)
         +.42*Math.pow(Math.max(0,-u*.18+v*.9+w*.39),55);
+      if(!tex){
+        const pin=rig==='sunlight'?clip(-.52*u-.78*v+.347*w):
+          rig==='indoor'?clip(.423*u-.808*v+.41*w):clip(-.44*u-.58*v+.69*w);
+        // The low fill card projects a cool highlight onto the crown
+        // mains that face the bench. Grazing facets receive less fill.
+        const low=clip(.8+w)*clip(2.8*w-1.25)*
+          (.63/(1+20*(v+.025+.17*u)**2)+.39/(1+110*(v-.34-.17*u)**2));
+        entry[k+1]=entry[k+1]*(1-.65*body)+blueBody*low*(.84-.40*body)+Math.pow(pin,rig==='sunlight'?162:98)*
+          (rig==='sunlight'?.85:rig==='indoor'?.54:.12)
+      }
     }
+    // Retain a little fill from the workshop so inset stones keep their
+    // body colour. Light directions and dispersion follow one environment
+    // at both motion and settled resolutions.
+    const radiance=body?(x,y,z,a,b)=>{
+      const old=studio(x,y,z,a,b);
+      return old+body*(environment(x,y,z,a,b)-old)
+    }:studio;
     const rgb=new Float32Array(193*3);
     for(let k=0;k<=192;k++) {
       const power=.79+.156*k/32+blueBody*(.15+.054*k/32);
@@ -361,23 +405,23 @@
         const v0=ux*S+uy*A;
         const lx=ux*A-uy*S,ly=v0*E-uz*D,lz=v0*D+uz*E;
         const x0=px*A-py*S,y0=px*S+py*A,weight=uz<0?.48:1;
-        const intensity=uz===0?.095:studio(lx,ly,lz,x0,y0)*weight;
+        const intensity=uz===0?.095:radiance(lx,ly,lz,x0,y0)*weight;
         // Split the reflected light around the green ray. The angular
         // separation results from the actual sequence of pavilion hits.
         // Inclusions in uploaded crops should not pick up synthetic fire.
         let red=0,blue=0;
-        if((size>=144||clear>.68)&&!tex&&uz!==0){
+        if(!tex&&uz!==0){
           const dx=map[q+8],dy=map[q+9],dz=map[q+10];
           const u=dx*A-dy*S,t=dx*S+dy*A,v=t*E-dz*D,w=t*D+dz*E;
           const a=map[q+11]*A-map[q+12]*S,b=map[q+11]*S+map[q+12]*A;
-          red=.91*(weight*studio(lx-u,ly-v,lz-w,x0-a,y0-b)-intensity);
-          blue=.91*(weight*studio(lx+u,ly+v,lz+w,x0+a,y0+b)-intensity)
+          red=.91*(weight*radiance(lx-u,ly-v,lz-w,x0-a,y0-b)-intensity);
+          blue=.91*(weight*radiance(lx+u,ly+v,lz+w,x0+a,y0+b)-intensity)
         }
         // Light returning from the pavilion carries the body colour.
         // A longer path absorbs more light, especially near the girdle.
         const focus=clip(1-r*r);
         const gain=albedo*(1.16+.23*clear-.096*Math.min(7,dist))*(.70+.30*focus);
-        const m=gain*intensity+albedo*(.078*focus+fill)+blueBody*(.129*focus+.055);
+        const m=gain*intensity+albedo*(.078*focus+fill)+blueBody*(.106*focus+.035);
         const path=3*Math.min(192,(dist*32+.5)|0);
         // White reflections lie above the coloured interior. A graduated
         // edge across the table and a narrow rim follow the key light.
@@ -395,10 +439,13 @@
         // A warm sweep and a cool overhead strip are most apparent
         // through clear facets and remain fixed to the light rig.
         const cast=clear*(.14*ly-.18*lx+.012);
-        const pigment=white*(1-.174*blueBody);
-        data[p]=channel(pigment+(m+gain*red)*rgb[path]*(1+cast));
-        data[p+1]=channel(pigment+m*rgb[path+1]*(1-.19*blueBody));
-        data[p+2]=channel(white+(m+gain*blue)*rgb[path+2]*(1-cast-.126*blueBody));
+        const deep=blueBody*clip(.35-.7*sy);
+        // Deep corundum attenuates the red end of the spectrum on long
+        // paths. The short crown reflection returns white at high energy.
+        const pigment=white*(1+.075*blueBody-.39*deep);
+        data[p]=channel(pigment+(m+gain*red)*rgb[path]*(1+cast-.59*deep)-.078*blueBody*(1-clip(white*3.15)));
+        data[p+1]=channel(pigment*(1+.05*blueBody)+m*rgb[path+1]*(1-.09*blueBody)-.045*blueBody);
+        data[p+2]=channel(white+(m+gain*blue)*rgb[path+2]*(1-cast-.21*blueBody-.15*deep)-.086*blueBody*(1-clip(m*1.12)));
         data[p+3]=255;
 
         // Keep the actual crop in the table and blend towards the cut

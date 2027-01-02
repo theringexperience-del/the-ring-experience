@@ -72,28 +72,22 @@ handheld.addEventListener('change',resizeStudio);
 let atelier=null;
 const viewState={};
 const recentPieces=new Map(),favourites=new Map();
-// A shortlist contains only public catalogue ids, scoped to this tab.
+// Import the legacy shortlist once. The Jewellery Box owns expiry and deletion.
 let picks=new Set();
 try{
  const saved=JSON.parse(sessionStorage.getItem(pickKey)||localStorage.getItem(pickKey)||'null');
  localStorage.removeItem(pickKey);
  if(saved?.until>Date.now()&&Array.isArray(saved.ids))picks=new Set(saved.ids.slice(0,48))
 }catch{}
-function persistPicks(){
- try{
-  if(picks.size)sessionStorage.setItem(pickKey,JSON.stringify({ids:[...picks],until:Date.now()+45*60000}));
-  else sessionStorage.removeItem(pickKey)
- }catch{}
-}
-persistPicks();
-const box=createBox({scope,prefix,editor,picks,persistPicks,models:featured,onChange:()=>atelier?.updateHeart()});
+const box=createBox({scope,prefix,editor,favourites,picks,models:featured,onChange:()=>atelier?.updateHeart()});
+try{sessionStorage.removeItem(pickKey)}catch{}
 function endDraft(){
  box.clear();
  for(const k of Object.keys(viewState))delete viewState[k];
- recentPieces.clear();favourites.clear();picks.clear();persistPicks();
+ recentPieces.clear();
  clearTimeout(draftTimer);
  try{sessionStorage.removeItem(draftKey);sessionStorage.removeItem(prefix+'studio.mounts')}catch{}
- $('draft').hidden=true;$('saveFeature')?.setAttribute('aria-pressed','false')
+ $('draft').hidden=true;atelier?.updateHeart()
 }
 function refreshDraft(){
  clearTimeout(draftTimer);
@@ -105,7 +99,7 @@ function refreshDraft(){
   $('draft').hidden=false;$('draft').querySelector('a').href=editor(item.mode==='client'?'client':'designer')+'#resume';draftTimer=setTimeout(endDraft,left)
  }catch{endDraft()}
 }
-$('endDraft').onclick=()=>{if(confirm('Clear all drafts, versions and saved designs in this tab?')){endDraft();atelier?.restart()}};
+$('endDraft').onclick=()=>{if(confirm(box.kept()?'Clear drafts and versions in this tab? Your saved Jewellery Box stays on this device.':'Clear all drafts, versions and saved designs in this tab?')){endDraft();atelier?.restart()}};
 refreshDraft();
 // Only the explicit Share design action includes validated jewellery parameters.
 const shareBox=$('studioShare'),shareUrl=$('studioUrl'),shareNote=$('shareNote');
@@ -206,11 +200,7 @@ $('moreStudio').onclick=()=>{
   row('Surprise me',atelier.surprise);
   row('Edit all details',atelier.advanced);
   row('Share Design Studio',()=>share());
-  const switcher=document.createElement('button');
-  switcher.id='switchLight';
-  switcher.textContent=atelier.lightLabel();
-  switcher.onclick=()=>{menu.close();atelier.light()};
-  links.append(switcher);
+  row('Showroom lighting · '+atelier.lightLabel(),atelier.light);
  }
  if(!$('draft').hidden)row('Resume design',$('draft').querySelector('a').href);
  if(download&&!download.hidden)row('Download app',()=>download.click());
@@ -426,6 +416,8 @@ function navigate(){
  // Bookmarks to retired boards can still open the editable collection.
  if(/^#prints?(?:-|$)/i.test(location.hash))history.replaceState(history.state,'','#collection');
  const page=location.hash.slice(1);
+ const transfer=page.startsWith('box=');
+ if(transfer||page==='saved')history.replaceState(history.state,'',location.pathname+location.search);
  const demo=page==='photo';
  const piece=demo?{type:'pendant',item:defaultPiece('pendant','halo')}:resolvePiece(page);
  const label=piece?.type?pieces[piece.type].name:new Map([['gold','Gold mix'],['silver','Silver guide'],['collection','Design collection'],['sets','Matching sets']]).get(page);
@@ -451,7 +443,7 @@ function navigate(){
  else if(piece?.type){
   const saved=recentPieces.get(piece.type);
   const initial=piece.item||(saved?.until>Date.now()?saved.item:firstPiece(piece.type));
-  pieceSession=mountPiece(root,initial,share,favourites);
+  pieceSession=mountPiece(root,initial,share,favourites,box);
   // Exercise the same image importer as a local upload. No private
   // reference or geometry is taken from a URL or from a guest session.
   if(demo){
@@ -481,6 +473,8 @@ function navigate(){
  }
  root.scrollTop=0;window.scrollTo(0,0);
  root.focus({preventScroll:true});
+ if(transfer)box.receive(page.slice(4));
+ else if(page==='saved')box.open();
 }
 window.addEventListener('hashchange',navigate);
 if(scope)window.addEventListener('pagehide',()=>{document.documentElement.style.visibility='hidden'});

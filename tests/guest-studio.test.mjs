@@ -74,11 +74,11 @@ function loadSuggestions(){
   source('consult-plan').match(/^function stockTask\b.*?^}/ms)[0],
   'const stockRequest=stockTask;',
   source('assistant'),
-  'return {parseBrief,suggestedDesigns,newRing,reviseRing};'
+  'return {parseBrief,suggestedDesigns,newRing,reviseRing,ideaBudget,personalBrief,ideaRank};'
  ].join('\n;\n');
  return new Function('window','RS',code)({alloyPlan,collectionModel},RingSettings);
 }
-const {parseBrief,suggestedDesigns,newRing,reviseRing}=loadSuggestions();
+const {parseBrief,suggestedDesigns,newRing,reviseRing,ideaBudget,personalBrief,ideaRank}=loadSuggestions();
 async function fiveIdeas(text){
  const base=newRing(),items=await suggestedDesigns(parseBrief(text,base),base,()=>true);
  assert.equal(items.length,5,text);
@@ -117,6 +117,56 @@ test('stone-free suggestions respect strict silver limits and stop when supersed
  const pending=suggestedDesigns(parseBrief(text,base),base,()=>current);
  current=false;
  assert.deepEqual(await pending,[]);
+});
+
+const ideaMenu={extraSilverRate:2000,packages:[
+ {id:'essential',price:14999,silver:3},
+ {id:'signature',price:29999,silver:5},
+ {id:'ceremony',price:46999,silver:8}
+]};
+test('occasion and style select different editable rings within the published silver allowance',async()=>{
+ const base=newRing(),parsed=parseBrief('',base);
+ for(const [occasion,mood,budget,gem,style,max] of [
+  ['wedding','fine',14999,null,'classic',3],
+  ['engagement','fluid',30000,'Blue sapphire','flow',5],
+  ['engagement','twist',14999,null,'twist',3],
+  ['anniversary','geometric',32000,'Ruby','chevron',5],
+  ['gift','floral',46999,'Moonstone','taper',5]
+ ]){
+  const q=personalBrief(parsed,{occasion,mood,budget,gem:'auto'},ideaMenu);
+  const items=await suggestedDesigns(q,base,()=>true);
+  assert.ok(items.length>=4&&items.length<=5,occasion);
+  assert.equal(items[0].model.c.style,style);
+  for(const {model,plan} of items){
+   assert.ok(collectionModel(model));
+   assert.equal(model.c.bare?null:model.c.gems[0].name,gem);
+   assert.ok(plan.total<=max)
+  }
+ }
+ assert.equal(parsed.target,null);
+ assert.ok(parsed.plain)
+});
+test('preferences respect explicit gemstones, alloys, dimensions, exclusions and current menu changes',()=>{
+ const prefs={budget:30000,occasion:'engagement',gem:'auto'};
+ const ring=desc=>parseBrief(desc,newRing());
+ const revised={...ideaMenu,packages:ideaMenu.packages.map(p=>({...p,price:p.price+2000}))};
+ assert.ok(personalBrief(ring(''),prefs,revised).plain);
+ assert.equal(personalBrief(ring(''),prefs,null).target,null);
+ assert.ok(personalBrief(ring('no stones'),prefs,ideaMenu).plain);
+ const exact=personalBrief(ring('18K rose gold with a 5 × 3 mm pear ruby'),prefs,revised);
+ assert.deepEqual([exact.metal,exact.stone,exact.length,exact.across,exact.cut,exact.target],['rose','Ruby',5,3,'pear',null]);
+ const hard=personalBrief(ring('Wedding band under 2.9 g'),{gem:'auto',budget:16000},ideaMenu);
+ assert.equal(hard.target,2.9);assert.ok(hard.strict);assert.equal(hard.profile,'round');
+ assert.equal(personalBrief(ring('2.5 mm wide and 1.3 mm thick'),prefs,ideaMenu).target,null)
+});
+test('monetary limits distinguish quoted, unknown and over-budget ideas',()=>{
+ assert.equal(ideaBudget(' 30,000 '),30000);
+ assert.equal(ideaBudget(''),null);
+ for(const bad of ['0','2.3','30,00','3g','18K','Infinity','-20'])assert.ok(Number.isNaN(ideaBudget(bad)));
+ assert.equal(ideaRank({cost:30000,unknown:false},30000),0);
+ assert.equal(ideaRank({cost:29999,unknown:true},30000),1);
+ assert.equal(ideaRank(null,30000),1);
+ assert.equal(ideaRank({cost:29999,unknown:true},24000),2)
 });
 
 import {catalog as studioModels} from '../public-studio/catalog.js';

@@ -27,6 +27,12 @@
           the original reference photo. Anyone you send an editable share link to can view the shared design.
         </p>
         <p class="mt-2 text-base leading-relaxed" style="opacity: 0.9;">
+          The Jewellery Box keeps designs in your current tab for 45 minutes by default. Choosing “Keep on device”
+          stores saved designs, names and engraving in this browser between visits. Select “Forget this box”
+          in Saved to delete these, or clear site data. A transfer link, QR code or file carries a copy of your
+          box. Anyone with that copy can open it. Removing your box does not remove copies you have shared.
+        </p>
+        <p class="mt-2 text-base leading-relaxed" style="opacity: 0.9;">
           In a live Design Studio session, anyone with the invitation link can see and change the pair of
           rings. The session stores the curves, metal and stone choices. Any voice recording used to draw
           a curve stays on the device. We use a temporary network identifier to limit requests. Live access

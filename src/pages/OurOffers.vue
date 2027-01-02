@@ -95,7 +95,7 @@
 
 <script setup>
 import { initialContent } from '../utils/sanity.js';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import WorkshopRequest from '../components/WorkshopRequest.vue';
 import GemstonesOffersCallout from '../components/GemstonesOffersCallout.vue';
@@ -109,6 +109,9 @@ import { fetchContactFormContentFromSanity, fetchOffersPageContentFromSanity, fe
 const route = useRoute();
 const request = ref(null);
 const makers = ref(1);
+watch(() => route.query.makers, value => {
+    makers.value = ['2','3'].includes(value) ? Number(value) : 1;
+}, {immediate:true});
 const comparisonRows = [
     { label: 'Sterling silver', values: { essential:'3 g', signature:'5 g', ceremony:'8 g' } },
     { label: 'One stone', values: { essential:'Extra', signature:'LKR 5,000', ceremony:'LKR 8,000' } },

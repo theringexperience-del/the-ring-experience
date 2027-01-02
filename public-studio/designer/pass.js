@@ -63,7 +63,7 @@ export async function decodePass(token){
  return cleanPass(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decoded)))
 }
 
-// A saved design lives only in this tab. Rebuild from the portable allowlist:
+// Rebuild each saved item from the portable allowlist.
 // no reference files, images, customer IDs, prices, editor history or job data.
 // Separate client storage from each signed-in workspace on a shared tablet.
 export function boxSnapshot(item){
@@ -74,32 +74,46 @@ export function boxSnapshot(item){
  const market=!model.c.bare&&/^GL-[A-F0-9]{12}$/.test(item.market)?item.market:'';
  return {id,title,model,market}
 }
-export function jewelleryShelf(prefix){
+export function jewelleryShelf(prefix=''){
  const key=(prefix||'studio-pending:design:guest:')+'jewellery-box.v1';
- const lifetime=45*60000;
- function clear(){try{sessionStorage.removeItem(key)}catch{}}
- function read(){
-  try{
-   const d=JSON.parse(sessionStorage.getItem(key));
-   if(!d)return [];
-   if(!(d.until>Date.now()&&d.until<=Date.now()+lifetime)||!Array.isArray(d.rows)){
-    clear();return []
-   }
-   const list=[];
-   for(const row of d.rows.slice(0,48)){
-    try{list.push(boxSnapshot(row))}catch{}
-   }
-   return list
-  }catch{return []}
- }
+ const device='tre.public.jewellery-box.v2',lifetime=45*60000;
  const signature=row=>JSON.stringify([row.model,row.market]);
- function write(rows){
-  if(rows.length>48)throw Error('Jewellery Box full. Remove a design before saving another.');
-  if(!rows.length){clear();return}
-  const content=JSON.stringify({rows:rows.map(boxSnapshot),until:Date.now()+lifetime});
-  if(content.length>1500000)throw Error('Jewellery Box full. Remove a design or keep a copy using Share.');
-  try{sessionStorage.setItem(key,content)}
-  catch{throw Error('Unable to save on this device. Use Share in the editor to keep a copy.')}
+ function kept(){
+  try{return !prefix&&localStorage.getItem(device)!=null}catch{return false}
+ }
+ // Session expiry must never delete an explicitly retained box.
+ function clear(){try{sessionStorage.removeItem(key)}catch{}}
+ function readAll(){
+  const persistent=kept();
+  const empty={rows:[],pieces:[],persistent};
+  try{
+   const d=JSON.parse(persistent?localStorage.getItem(device):sessionStorage.getItem(key));
+   if(!d)return empty;
+   if(!persistent&&!(d.until>Date.now()&&d.until<=Date.now()+lifetime)){clear();return empty}
+   if(!Array.isArray(d.rows))return empty;
+   const rows=[];
+   for(const row of d.rows.slice(0,48)){
+    try{rows.push(boxSnapshot(row))}catch{}
+   }
+   const pieces=Array.isArray(d.pieces)?d.pieces.slice(0,32).filter(s=>typeof s==='string'&&/^(?:piece|set)=[A-Za-z0-9.~-]{1,255}$/.test(s)):[];
+   return {rows,pieces,persistent}
+  }catch{return empty}
+ }
+ function read(){return readAll().rows}
+ function write(rows,pieces=readAll().pieces,persist=kept()){
+  if(rows.length>48||pieces.length>32)throw Error('Jewellery Box full. Remove a design before saving another.');
+  if(persist&&prefix)throw Error('Use a personal device to keep this box.');
+  if(!persist&&!rows.length&&!pieces.length){clear();return}
+  const content=JSON.stringify({rows:rows.map(boxSnapshot),pieces,...(persist?{}:{until:Date.now()+lifetime})});
+  if(content.length>1500000)throw Error('Jewellery Box full. Save a copy before removing a design.');
+  try{
+   if(persist){localStorage.setItem(device,content);clear()}
+   else sessionStorage.setItem(key,content)
+  }catch{throw Error('This browser could not save your designs. Download a copy from Saved.')}
+ }
+ function forget(){
+  if(prefix)return;
+  try{localStorage.removeItem(device);clear()}catch{throw Error('Clear this site’s data in browser settings to remove your saved box.')}
  }
  function add(items){
   const rows=read();
@@ -111,5 +125,5 @@ export function jewelleryShelf(prefix){
   }
   write(rows);return rows
  }
- return {read,write,add,signature,clear}
+ return {read,readAll,write,add,signature,clear,kept,forget,device}
 }

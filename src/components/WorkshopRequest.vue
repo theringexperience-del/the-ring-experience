@@ -74,7 +74,7 @@
       </template>
       <div v-if="!enquiry && !group" v-show="!details">
         <WorkshopCalendar ref="calendar" :active="!details" v-model:date="date" v-model:time="time"
-          :tier="tier" :people="people" @ask="setMode(true)" />
+          :tier="tier" :people="people" :requested="requested" @ask="setMode(true)" />
         <button type="button" class="ui-button ui-button-solid primary" :disabled="!date || !time" @click="next">
           Continue to details
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
@@ -140,6 +140,7 @@ import { catalog, clearStudioNotes, designReference, duration, readStudioDesign,
 import { clearRingBrief, readRingBrief } from '../utils/ringBrief.js'
 import { createLeadSender } from '../utils/leads.js'
 import { colomboDate, displayDay, displayTime, visitPayload } from '../utils/visit.js'
+import { requestedStart } from '../utils/openings.js'
 
 const props = defineProps({ packages:{ type:Array, required:true }, source:{ type:String, required:true }, newsletter:String, makers:Number })
 const emit = defineEmits(['changeMakers'])
@@ -148,6 +149,7 @@ const offers = props.source === 'our-offers'
 const panel = ref(null), calendar = ref(null), design = ref(null), brief = ref('')
 const snapshot = ref(null), shareModel = ref(false), missing = ref(false)
 const tier = ref(''), people = ref('1'), date = ref(''), time = ref(''), flexDate = ref('')
+const requested = ref(null)
 const enquiry = ref(false), details = ref(false), sent = ref(false), busy = ref(false)
 const error = ref(''), contactError = ref('')
 const empty = () => ({ name:'', email:'', phone:'', message:'', newsletterConsent:false })
@@ -178,6 +180,7 @@ function clearNotes() {
 }
 function removeBrief() { brief.value = ''; if (!snapshot.value) clearNotes() }
 function clearStep() {
+  requested.value = null
   details.value = false
   time.value = ''
   date.value = ''
@@ -197,6 +200,11 @@ function applyRoute() {
   shareModel.value = false
   enquiry.value = offers || route.query.mode === 'enquiry'
   clearStep()
+  // Never set the selected time from a URL. The calendar must confirm it.
+  if (!enquiry.value && tier.value && tier.value === route.query.tier && people.value === route.query.makers) {
+    requested.value = requestedStart(route.query)
+    if (requested.value) date.value = requested.value.date
+  }
 }
 watch(() => JSON.stringify(route.query), applyRoute, { immediate:true })
 watch(() => props.makers, value => {
@@ -339,7 +347,7 @@ async function send() {
 .step-row, .intro { display:flex; align-items:center; gap:.8rem; margin:1.4rem 0 1.15rem; color:var(--color-mutedbrown); font-size:.89rem; }
 .step-row .atelier-label { letter-spacing:.12em; }
 .progress { width:4rem; margin-left:auto; height:3px; border-radius:2px; background:linear-gradient(to right, #986039 48%, #e8dfd4 48%); }
-.progress.complete { background:#2c493f; }
+.progress.complete { background:var(--color-brown); }
 .design { display:flex; gap:.65rem; align-items:center; border-top:1px solid var(--color-border); padding:.9rem 0; }
 .design img { width:16%; border-radius:8px; }
 .design > div { min-width:0; overflow-wrap:anywhere; }
@@ -360,7 +368,7 @@ async function send() {
 textarea.control { resize:vertical; }
 .makers { background:transparent; gap:4px; padding:0; }
 .makers button { min-width:0; min-height:48px; font-size:1rem; border:1px solid #d4cabe; }
-.makers button[aria-pressed=true] { border-color:#2c493f; background:#2c493f; color:white; box-shadow:none; }
+.makers button[aria-pressed=true] { border-color:var(--color-brown); background:var(--color-brown); color:white; box-shadow:none; }
 .estimate { display:flex; gap:.2rem .75rem; align-items:center; justify-content:space-between; flex-wrap:wrap; }
 .estimate p { width:100%; }
 .estimate strong { font-weight:600; color:var(--color-darkbrown); }
@@ -380,13 +388,13 @@ textarea.control { resize:vertical; }
 .visit form .primary { margin-top:0; }
 .visit form .footnote, .whatsapp { margin-top:-.4rem; }
 .consent { display:flex; align-items:flex-start; gap:.6rem; }
-.consent input { width:17px; height:17px; flex-shrink:0; margin-top:2px; accent-color:#2c493f; }
+.consent input { width:17px; height:17px; flex-shrink:0; margin-top:2px; accent-color:var(--color-brown); }
 .whatsapp { justify-self:center; color:#265744; }
 .problem { background:#fbf1ea; border-left:3px solid #ad693d; color:#893e29; padding:.75rem; font-size:.87rem; margin-bottom:1rem; border-radius:5px; }
 .visit form .problem { margin:0; }
 .receipt { display:grid; justify-items:center; gap:.8rem; text-align:center; padding:2rem 0; }
 .receipt h2 { font:400 2.35rem/1.16 var(--atelier-serif); }
-.receipt-seal { color:#2c493f; }
+.receipt-seal { color:var(--color-brown); }
 .receipt .ui-button { padding:0 1rem; margin-top:1rem; }
 @media(max-width:580px) {
  .visit { padding:1rem; border-radius:18px; }

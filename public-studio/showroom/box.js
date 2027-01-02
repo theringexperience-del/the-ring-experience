@@ -2,6 +2,10 @@
 // validated models between the collection, this private tab and a form.
 import {cleanPass,encodePass,boxSnapshot,jewelleryShelf} from '../designer/pass.js';
 
+import qrcode from '../designer/qr.js';
+import {hashFor} from './sets.js';
+import {pieces} from './piece-model.js';
+import {portableBox,pieceFromKey,boxCode,boxFromCode,readBox} from './box-transfer.js';
 const website=true;
 const metal=c=>c.metal==='silver'?'Sterling silver':c.karat+'K '+c.metal+' gold';
 const dims=c=>c.width+' × '+c.thickness+' mm';
@@ -35,6 +39,17 @@ const style=`
 #jewelleryBox .jbRemove{font-weight:400;background:none;color:#855032;border:none;min-height:36px}
 #jewelleryBox .jbNotice{flex-basis:100%;margin:0;text-align:center;color:#6c3e1d}
 #jewelleryBox .jbNotice:empty{display:none}
+#jewelleryBox .jbTools,#jewelleryBox .jbPiece{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#jewelleryBox .jbTools{margin-bottom:12px}
+#jewelleryBox .jbTools button{font-size:13px;flex:1;padding-inline:6px}
+#jewelleryBox .jbPiece{border-top:1px solid var(--trim);padding:12px 0}
+#jewelleryBox .jbPiece a{color:#623d23;font-size:14px}
+#jewelleryBox .jbStack{display:grid;gap:9px;margin-top:12px}
+#jewelleryBox .jbStack input[hidden]{display:none}
+#jewelleryBox .jbLink{display:grid;gap:12px;grid-template-columns:1fr auto;align-items:center;margin-top:16px}
+#jewelleryBox .jbLink input{min-width:0;width:100%;height:44px;border-radius:9px;padding:8px 10px;background:#fff;border:1px solid var(--trim);font-size:16px}
+#jewelleryBox .jbLink canvas,#jewelleryBox .jbLink p{grid-column:1/-1;justify-self:center}
+#jewelleryBox .jbLink canvas{width:min(100%,326px);aspect-ratio:1}
 @media(max-width:620px){
  #jewelleryBox{width:100%;max-height:90dvh;border-radius:21px 21px 0 0;margin:auto auto 0}
  #jewelleryBox .jbHead,#jewelleryBox .jbFoot,#jewelleryBox .jbContents{padding-left:15px;padding-right:15px}
@@ -95,14 +110,15 @@ async function destination(rows,design,action,scope,editor){
 }
 
 
-export function createBox({scope,prefix='',editor,models=[],picks=new Set(),persistPicks=()=>{},onChange=()=>{}}){
+export function createBox({scope,prefix='',editor,models=[],favourites=new Map(),picks=new Set(),onChange=()=>{}}){
  const shelf=jewelleryShelf(prefix);
  const stock=new Map(models.map(item=>[item.id,item]));
  const signature=shelf.signature;
  // Migrate earlier shortlists without reviving a discarded custom design.
  let rows=shelf.read(),dialog,pending=false,notice,timer,revision=0,observer,frame=0;
+ readPieces(shelf.readAll().pieces);
  const ids=new Set(rows.map(item=>item.id));
- const legacy=[...picks].filter(id=>!ids.has(id)&&stock.has(id)).map(id=>boxSnapshot(stock.get(id)));
+ const legacy=shelf.kept()?[]:[...picks].filter(id=>!ids.has(id)&&stock.has(id)).map(id=>boxSnapshot(stock.get(id)));
  if(legacy.length){
   rows=rows.concat(legacy).slice(0,48);
   try{shelf.write(rows)}catch{}
@@ -110,7 +126,6 @@ export function createBox({scope,prefix='',editor,models=[],picks=new Set(),pers
  function sync(){
   picks.clear();
   for(const row of rows)if(row.id)picks.add(row.id);
-  persistPicks()
  }
  sync();
  function changed(){sync();onChange()}
@@ -121,25 +136,38 @@ export function createBox({scope,prefix='',editor,models=[],picks=new Set(),pers
   status.style.cssText='position:fixed;z-index:10000;inset:auto 50% 12% auto;transform:translateX(50%);width:max-content;max-width:92vw;font:14px/1.4 "DM Sans",Arial,sans-serif;border-radius:18px;padding:10px 16px;color:white;background:#40291f;pointer-events:none';
   setTimeout(()=>status.remove(),3400)
  }
- function write(next){
-  try{shelf.write(next);rows=next;changed();expire();return true}
+ function readPieces(tokens){
+  favourites.clear();
+  for(const key of tokens){const p=pieceFromKey(key);if(p)favourites.set(key,p)}
+ }
+ const pieceName=p=>pieces[p.type].styles[p.style]+' · '+(p.mate?'Matching set':pieces[p.type].name)+' · '+metal(p);
+ function write(next,tokens=[...favourites.keys()]){
+  try{shelf.write(next,tokens);rows=next;readPieces(tokens);changed();expire();return true}
   catch(e){inform(e.message);return false}
  }
+ function togglePiece(p){
+  const token=hashFor(p);
+  if(!token)return false;
+  const keys=new Set(favourites.keys());
+  if(keys.has(token))keys.delete(token);else keys.add(token);
+  return write(rows,[...keys])
+ }
  function clear(){
-  revision++;clearTimeout(timer);shelf.clear();rows=[];changed();dialog?.close()
+  revision++;clearTimeout(timer);shelf.clear();
+  const saved=shelf.readAll();rows=saved.rows;readPieces(saved.pieces);changed();dialog?.close()
  }
  function expire(){
   clearTimeout(timer);
-  if(rows.length)timer=setTimeout(clear,45*60*1000)
+  if(!shelf.kept()&&(rows.length||favourites.size))timer=setTimeout(clear,45*60*1000)
  }
  expire();
- // Returning through browser history must not restore a cleared tab's box.
  function recover(){
-  const next=shelf.read();
-  if(JSON.stringify(rows)!==JSON.stringify(next)){
-   rows=next;changed();dialog?.close();expire()
+  const saved=shelf.readAll();
+  if(JSON.stringify(rows)!==JSON.stringify(saved.rows)||JSON.stringify([...favourites.keys()])!==JSON.stringify(saved.pieces)){
+   rows=saved.rows;readPieces(saved.pieces);changed();dialog?.close();expire()
   }
  }
+ window.addEventListener('storage',e=>{if(e.key===shelf.device||e.key===null)recover()});
  window.addEventListener('pageshow',e=>{if(e.persisted)recover()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)recover()});
  function find(item){
@@ -201,32 +229,138 @@ export function createBox({scope,prefix='',editor,models=[],picks=new Set(),pers
    frame=requestAnimationFrame(paint)
   }
  }
- function open(){
+ function open(incoming=null){
   recover();
   if(!dialog){
    el(document.head,'style',style);
    dialog=el(document.body,'dialog');dialog.id='jewelleryBox';
    dialog.setAttribute('aria-labelledby','jbTitle');
-   dialog.addEventListener('close',()=>{stop();dialog.replaceChildren()});
+   dialog.addEventListener('close',()=>{if(!dialog.open){stop();dialog.replaceChildren()}});
    dialog.onclick=e=>{
     if(e.target!==dialog)return;
     const bounds=dialog.getBoundingClientRect();
-    if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)dialog.close()
+    if(e.clientX<bounds.left||e.clientY<bounds.top||e.clientX>bounds.right||e.clientY>bounds.bottom)dialog.close()
    }
   }
   let selected=rows.slice(0,2);
+  function frameFor(title){
+   stop();dialog.replaceChildren();
+   const head=el(dialog,'div','','jbHead');
+   el(head,'h2',title).id='jbTitle';
+   button(head,'×',()=>dialog.close(),'jbClose').setAttribute('aria-label','Close saved designs');
+   const body=el(dialog,'div','','jbContents');
+   const footer=el(dialog,'div','','jbFoot');
+   notice=el(footer,'p','','jbNotice');notice.setAttribute('role','status');
+   if(!dialog.open)dialog.showModal();
+   else dialog.querySelector('.jbClose').focus({preventScroll:true});
+   dialog.scrollTop=0;
+   return {body,footer}
+  }
+  function importBox(data){
+   const {body,footer}=frameFor('Open a Jewellery Box');
+   const count=data.rings.length+data.pieces.length;
+   el(body,'p',count+' saved '+(count===1?'design':'designs')+'. Add a copy to your '+(shelf.kept()?'saved box on this device':'temporary box in this tab')+'? Your current designs will stay here.');
+   for(const item of data.rings.slice(0,5))el(body,'p',item.title+' · '+metal(item.model.c)+' · '+item.model.c.width+' mm');
+   for(const token of data.pieces.slice(0,5))el(body,'p',pieceName(pieceFromKey(token)));
+   button(footer,'Cancel',()=>dialog.close());
+   button(footer,'Add to my box',()=>{
+    const updated=Array.from(new Map([...data.rings,...rows].map(row=>[signature(row),row])).values());
+    const all=[...new Set([...data.pieces,...favourites.keys()])];
+    if(write(updated,all)){selected=rows.slice(0,2);display();inform('Your designs are ready.')}
+   },'jbMain')
+  }
+  function transfer(){
+   const {body,footer}=frameFor('Keep a copy');
+   el(body,'p','Open a snapshot on another device. Changes made afterwards stay on each device.');
+   const stack=el(body,'div','','jbStack');
+   if(rows.length||favourites.size){
+    el(stack,'p','Anyone with the link or file can see the designs, names and engraving. Reference photos and contact details are left out.');
+    const snapshot=()=>portableBox(rows,[...favourites.keys()]);
+    const generate=button(stack,'Create transfer link',async()=>{
+     try{
+      generate.disabled=true;
+      const token=await boxCode(snapshot());
+      if(!stack.isConnected)return;
+      if(!token){generate.remove();inform('This box is too large for a link. Download it as a file instead.');return}
+      const link=new URL('/studio/#box='+token,location.origin).href;
+      const preview=el(body,'div','','jbLink');
+      const input=el(preview,'input');input.value=link;input.readOnly=true;input.setAttribute('aria-label','Jewellery Box transfer link');
+      input.onfocus=()=>input.select();
+      const copy=button(preview,'Copy link',async()=>{
+       try{await navigator.clipboard.writeText(link);copy.textContent='Copied'}
+       catch{input.focus();input.select();inform('Select and copy the link above.')}
+      },'jbMain');
+      if(link.length<=1350){
+       try{
+        const qr=qrcode(0,'M');qr.addData(link);qr.make();
+        const canvas=document.createElement('canvas'),n=qr.getModuleCount();
+        canvas.width=canvas.height=(n+8)*5;
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle='#25150b';
+        for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+4)*5,(y+4)*5,5,5);
+        canvas.setAttribute('aria-label','Scan with another device to open this copy');preview.append(canvas);
+        el(preview,'p','Scan with another device to open your designs.')
+       }catch{/* Copy and file transfer remain available. */}
+      }
+      generate.remove();preview.scrollIntoView({block:'nearest'})
+     }catch{generate.disabled=false;inform('Unable to create a link. Try downloading your box.')}
+    });
+    button(stack,'Download box',()=>{
+     try{
+      const blob=new Blob([JSON.stringify(snapshot())],{type:'application/json'});
+      const href=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=href;a.download='My-Jewellery-Box.json';document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(href),30000)
+     }catch(e){inform(e.message)}
+    })
+   }
+   const file=el(stack,'input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+   button(stack,'Open a box file',()=>file.click());
+   file.onchange=async()=>{
+    const f=file.files[0];if(!f)return;
+    try{
+     if(f.size>2000000)throw Error();
+     const data=readBox(await f.text());
+     if(stack.isConnected)importBox(data)
+    }catch{inform('Choose a valid Jewellery Box file up to 2 MB.')}
+    file.value=''
+   };
+   button(footer,'Back to my box',()=>display())
+  }
+  function preference(){
+   const saved=shelf.kept();
+   const {body,footer}=frameFor(saved?'Forget this box?':'Keep on this device?');
+   el(body,'p',saved?'This removes all saved rings and other jewellery from this browser and turns off saving. Copies on other devices are unaffected.':'Use only on your own device. Saved designs, names and engravings stay in this browser between visits. Anyone using it can see them.');
+   el(body,'p',saved?'You can download a copy first.':'Clear the box any time in Saved. Private browsing and clearing site data can erase designs. Download a copy for safekeeping.');
+   button(footer,'Cancel',()=>display());
+   button(footer,saved?'Forget this box':'Keep my box',()=>{
+    try{
+     if(saved){shelf.forget();rows=[];favourites.clear();selected=[];revision++}
+     else shelf.write(rows,[...favourites.keys()],true);
+     changed();expire();display();inform(saved?'Saved designs removed from this browser.':'Your box will stay in this browser.')
+    }catch(e){inform(e.message)}
+   },'jbMain')
+  }
   function display(compare=false){
    const list=compare?selected:rows;
    const thumbnails=new Map();
-   dialog.replaceChildren();
-   const head=el(dialog,'div','','jbHead');
-   el(head,'h2',compare?'Compare designs':'My Jewellery Box').id='jbTitle';
-   button(head,'×',()=>dialog.close(),'jbClose').setAttribute('aria-label','Close saved designs');
-   const body=el(dialog,'div','','jbContents');
-   el(body,'p',compare?'Edit either ring or open both as a pair.':!rows.length?'Use the heart to save a design, or save a version from the editor.':rows.length===1?'Your design stays in this tab for 45 minutes. Save a second ring to compare them.':'Select two designs to compare. These stay in this tab for 45 minutes.');
+   const {body,footer}=frameFor(compare?'Compare designs':'My Jewellery Box');
+   if(!compare){
+    const rail=el(body,'div','','jbTools');
+    button(rail,shelf.kept()?'Forget this box':'Keep on device',preference);
+    button(rail,'Transfer or backup',transfer);
+    const hint=!rows.length&&!favourites.size?'Tap a heart to save a design. ':rows.length>1?'Select two rings to compare. ':'';
+    el(body,'p',hint+(shelf.kept()?'Saved on this device.':'Saved in this tab for 45 minutes.'))
+   }else el(body,'p','Edit either ring or open both as a pair.');
    const grid=el(body,'div','','jbGrid');
-   const footer=el(dialog,'div','','jbFoot');
-   notice=el(footer,'p','','jbNotice');notice.setAttribute('role','status');
+   if(!compare&&favourites.size){
+    for(const [key,p] of favourites){
+     const group=el(body,'div','','jbPiece');
+     const link=el(group,'a',pieceName(p)+' →');link.href='#'+key;link.onclick=()=>dialog.close();
+     const remove=button(group,'Remove',()=>{if(togglePiece(p))display()},'jbRemove');
+     remove.setAttribute('aria-label','Remove '+pieceName(p))
+    }
+   }
    let compareButton;
    const checks=[];
    const update=()=>{
@@ -294,7 +428,12 @@ export function createBox({scope,prefix='',editor,models=[],picks=new Set(),pers
    dialog.scrollTop=0;
    drawVisible(thumbnails)
   }
-  display()
+  if(incoming)importBox(incoming);else display()
  }
- return {go,has,toggle,open,clear,size:()=>rows.length}
+ async function receive(token){
+  const version=revision;
+  try{const data=await boxFromCode(token);if(version===revision)open(data)}
+  catch{inform('This Jewellery Box link is invalid. Try a new link or box file.')}
+ }
+ return {go,has,toggle,togglePiece,open,receive,clear,kept:shelf.kept,size:()=>rows.length}
 }

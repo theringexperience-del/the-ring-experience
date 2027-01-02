@@ -45,6 +45,8 @@ uniform float sides[7];
 uniform mat2 lighting;
 uniform vec3 lightTint;
 uniform vec2 levels;
+uniform vec4 keyLight;
+uniform float radius;
 uniform vec3 tint;
 uniform vec4 trim;
 uniform vec3 inlayTint;
@@ -82,6 +84,9 @@ void main(){
   vec2 spec=normal*N.z;
   vec2 a=spec+vec2(.23,-.135),b=spec+vec2(-.085,.28);
   float glint=.085/(1.+pow(dot(a*a,vec2(490.,145.)),2.))+.058/(1.+pow(dot(b*b,vec2(145.,680.)),2.));
+  float alignment=2.*N.z*dot(vec3(normal,N.z),keyLight.xyz)-keyLight.z;
+  float peak=clamp((alignment-.96)*25.,0.,1.);
+  glint+=8.*keyLight.w*peak*peak;
   colour=vec4(lightTint*mix(texture(gems,atlas).rgb*ao*(1.012+.054*normal.y+levels.y),vec3(1.),glint*ao),1.);
   return;
  }
@@ -121,7 +126,7 @@ void main(){
  ao*=1.-.17*clamp((1.6+foot-projected.y)*.625,0.,1.)*clamp(.5-R.y,0.,1.);
  float rim=pow(max(0.,1.-abs(dot(V,N))),4.);
  float pDot=dot(p,R);
- float toLight=1./max(9.,sqrt(max(0.,pDot*pDot+43.*43.-dot(p,p)))-pDot);
+ float toLight=1./max(9.,sqrt(max(0.,pDot*pDot+radius*radius-dot(p,p)))-pDot);
  vec2 panel=ringPanel(R+p*toLight);
  R.xy=lighting*R.xy;
  N.xy=lighting*N.xy;
@@ -129,7 +134,8 @@ void main(){
  val+=bounce*(.109+.18*min(1.,reach*reach)+.67*reflected-.86*val);
  val=mix(val,.64+.19*sign(N.z)*N.y,soft*.54);
  val=(val-.58)*levels.x+.58+levels.y;
- val+=(.78-val)*.36*rim;
+ float k=clamp((dot(R,keyLight.xyz)-.979)*48.,0.,1.);
+ val+=(.78-val)*.36*rim+7.*keyLight.w*k*k*(1.-soft);
  if(val>.865)val=.865+.194*(val-.865)/(val-.671);
  float shine=clamp((val-.711)*2.77+.47*rim,0.,1.);
  float back=clamp(-depth*.1,0.,1.)*.075*(1.-shine);
@@ -152,6 +158,8 @@ void main(){
  float cool=chill?(.48+.52*R.y)*low:0.;
  vec3 albedo=vec3(1.+.016*low-.102*cool,mix(base.gb,vec2(1.),shine-vec2(.37)*bounce));
  albedo.b+=chill?.22*cool-.083*low:-.065*low;
+ float sky=keyLight.w*(1.-.6*shine)*(R.y-.28*R.x);
+ albedo+=sky*vec3(-1.,0.,1.33);
  vec3 rgb=lightTint*energy*albedo+(grain+jitter*2.4)/255.;
  if(engraving.x>0.&&material==1){
   vec2 size=vec2(textureSize(lettering,0));
@@ -191,7 +199,7 @@ function initialize(gl,plane){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
  gl.useProgram(program);
  const loc=name=>gl.getUniformLocation(program,name);
- const shank=loc('shank'),foot=loc('foot');
+ const shank=loc('shank'),foot=loc('foot'),radius=loc('radius'),keyLight=loc('keyLight');
  const trimLoc=loc('trim'),inlayTint=loc('inlayTint');
  const engraving=loc('engraving'),lightTint=loc('lightTint'),levels=loc('levels'),lighting=loc('lighting');
  const sides=loc('sides[0]'),sizes=new Float32Array(7);
@@ -256,19 +264,6 @@ function initialize(gl,plane){
    gl.uniform3fv(inlayTint,trim.tint)
   }else gl.uniform4f(trimLoc,-1,0,0,0);
   gl.uniform1i(coolMetal,c.metal==='silver'||c.metal==='white'?1:0);
-  if(c.finish!==lastFinish){
-   const id=['polished','hammered','brushed','satin'].indexOf(c.finish);
-   gl.uniform1i(textureType,id);
-   const gloss=window.ringPanels(0),diffuse=window.ringPanels([0,.26,.64,.97][id]||0);
-   const map=new Uint8Array(2*gloss.length);
-   for(let i=0;i<gloss.length;i++){
-    map[2*i]=Math.round(gloss[i]*255/1.12);
-    map[2*i+1]=Math.round(diffuse[i]*255/1.12)
-   }
-   gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,193,193,0,gl.RG,gl.UNSIGNED_BYTE,map);
-   gl.activeTexture(gl.TEXTURE1);lastFinish=c.finish
-  }
   const mask=c.engraving&&window.engravingMask?.(c);
   if(mask){
    if(mask!==uploadedMark){
@@ -281,6 +276,23 @@ function initialize(gl,plane){
    gl.uniform2f(engraving,Math.min(c.width*.89/mask.h,arc*.34/mask.span),!c.bare&&c.gems?.length?arc/2:0)
   }else gl.uniform2f(engraving,0,0);
   owner=token
+ }
+ // Lighting changes independently of geometry. Reuse the uploaded mesh.
+ function uploadPanels(c,rig){
+  const mapKey=rig+':'+c.finish;
+  if(mapKey!==lastFinish){
+   const id=['polished','hammered','brushed','satin'].indexOf(c.finish);
+   gl.uniform1i(textureType,id);
+   const gloss=window.ringPanels(0,rig),diffuse=window.ringPanels([0,.26,.64,.97][id]||0,rig);
+   const map=new Uint8Array(2*gloss.length);
+   for(let i=0;i<gloss.length;i++){
+    map[2*i]=Math.round(gloss[i]*255/1.12);
+    map[2*i+1]=Math.round(diffuse[i]*255/1.12)
+   }
+   gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,193,193,0,gl.RG,gl.UNSIGNED_BYTE,map);
+   gl.activeTexture(gl.TEXTURE1);lastFinish=mapKey
+  }
  }
  // Use measured frame cost for motion only. Keep final renders and
  // downloadable artwork at full resolution even on memory-limited phones.
@@ -326,13 +338,16 @@ function initialize(gl,plane){
   gl.uniform4f(fit,2*scale/w,2*scale/h,2*dx/w-1,1-2*dy/h);
   const profile=window.ringLightProfile(angle.light);
   const {cs,sn}=profile;
+  uploadPanels(design.cfg,profile.rig);
+  gl.uniform1f(radius,profile.radius);
+  gl.uniform4f(keyLight,...profile.key,profile.bias);
   gl.uniformMatrix2fv(lighting,false,[cs,-sn,sn,cs]);
   gl.uniform3fv(lightTint,profile.tint);
   gl.uniform2f(levels,profile.contrast,profile.exposure);
   // Upload directly into the matching tile. Small accents keep a smaller
   // ray field; sampling from texel centres avoids bleeding between stones.
   for(const [i,f] of faces.entries()){
-   const face=window.ringFace(f.mat.gem,az+f.mat.angle+profile.angle,elev);
+   const face=window.ringFace(f.mat.gem,az+f.mat.angle+profile.angle,elev,profile.rig);
    if(f.face===face)continue;
    gl.texSubImage2D(gl.TEXTURE_2D,0,i*128,0,face.width,face.height,gl.RGBA,gl.UNSIGNED_BYTE,bytes(face.data));
    sizes[i]=face.width;f.face=face

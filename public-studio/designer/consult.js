@@ -232,12 +232,12 @@ function pairRings(){
 function switchRing(i){
  remember();sideIndex=i;loadSlot();mobilePanel(false);redraw();close();window.scrollTo(0,0)
 }
-function saveJewelleryBox(both=false){
+function saveJewelleryBox(both=false,customName=''){
  if(invalidPlan())return false;
  remember();
  try{
   const items=(both?slots:[currentSlot()]).map(s=>({
-   title:styleName(s.model.c)+' · '+s.model.c.width+' mm',
+   title:customName.trim()||styleName(s.model.c)+' · '+s.model.c.width+' mm',
    model:s.model,package:s.pkg,market:marketRef(s,s.model.c)
   }));
   jewelleryShelf(sessionPrefix).add(items);
@@ -246,12 +246,12 @@ function saveJewelleryBox(both=false){
 }
 function saveVersion(){
  if(invalidPlan())return;
- show(title('Save a version')+'<label>Version name<input id="vName" maxlength="44" autocomplete="off"></label><p>Up to 12 versions stay in this tab until you end the session. Use Share for a lasting copy.</p><label class="vBoxOption"><input type="checkbox" id="vAlsoBox" style="width:auto;display:inline-block;margin-right:7px;accent-color:#613d25">Also save this ring to Jewellery Box</label><button class="primary" id="vKeep">Save version</button>','vDialog');
+ show(title('Save a version')+'<label>Version name<input id="vName" maxlength="44" autocomplete="off"></label><p>Up to 12 versions stay in this tab until you end the session. Choose Keep on device in the Jewellery Box to keep saved rings between visits.</p><label class="vBoxOption"><input type="checkbox" id="vAlsoBox" style="width:auto;display:inline-block;margin-right:7px;accent-color:#613d25">Also save this ring to Jewellery Box</label><button class="primary" id="vKeep">Save version</button>','vDialog');
  const name=$('vName');name.value=styleName(c)+' · '+c.width+' mm';name.select();
  name.onkeydown=e=>{if(e.key==='Enter')$('vKeep').click()};
  $('vKeep').onclick=()=>{
   const include=$('vAlsoBox').checked;
-  if(include&&!saveJewelleryBox())return;
+  if(include&&!saveJewelleryBox(false,name.value))return;
   versions.unshift({model:ownRing(),name:name.value.trim()||styleName(c)});
   versions.length=Math.min(versions.length,12);consultChanged();flushDraft();close();toast(include?'Saved to Versions and Jewellery Box':'Saved to Versions')
  }
@@ -262,7 +262,7 @@ function restoreVersion(item){
 function showVersions(){
  if(invalidPlan())return;
  const rows=[{name:'Current ring',model:ownRing()},...versions];
- show(title('Versions')+'<p>'+(!versions.length?'Save a version to compare it with your next edit.':'Compare two rings or reopen a version to edit it.')+'</p><div class="vRows">'+rows.map(({model:m,name},i)=>'<div><canvas width="190" height="135"></canvas><label><input type="checkbox" value="'+i+'" '+(i<2?'checked':'')+'><span>'+esc(name)+'<small>'+esc(metalName(m.c))+' · '+m.c.width+' mm</small></span></label>'+(i?'<button class="link" data-version="'+i+'">Edit</button>':'')+'</div>').join('')+'</div><div class="vRow"><button class="secondary" id="vRecord">Save current</button><button class="primary" id="vCompare" disabled>Compare</button></div><button class="secondary" id="vBoxSave">Save '+(slots.length===2?'both rings ':'')+'to Jewellery Box</button><p>Saved designs and any engraving stay in this tab for 45 minutes. Open Saved on the Studio home screen to compare or edit.</p>','vDialog');
+ show(title('Versions')+'<p>'+(!versions.length?'Save a version to compare it with your next edit.':'Compare two rings or reopen a version to edit it.')+'</p><div class="vRows">'+rows.map(({model:m,name},i)=>'<div><canvas width="190" height="135"></canvas><label><input type="checkbox" value="'+i+'" '+(i<2?'checked':'')+'><span>'+esc(name)+'<small>'+esc(metalName(m.c))+' · '+m.c.width+' mm</small></span></label>'+(i?'<button class="link" data-version="'+i+'">Edit</button>':'')+'</div>').join('')+'</div><div class="vRow"><button class="secondary" id="vRecord">Save current</button><button class="primary" id="vCompare" disabled>Compare</button></div><button class="secondary" id="vBoxSave">Save '+(slots.length===2?'both rings ':'')+'to Jewellery Box</button><p>'+(jewelleryShelf(sessionPrefix).kept()?'Your Jewellery Box is saved on this device.':'Saved designs and engravings stay in this tab for 45 minutes.')+(deskRole?'':' <a href="/studio/#saved" style="color:inherit;text-decoration:underline">Open Jewellery Box</a>')+'</p>','vDialog');
  previews(rows);
  const checks=[...modal.querySelectorAll('input')];
  const selected=()=>checks.filter(b=>b.checked).map(b=>rows[b.value]);

@@ -79,6 +79,16 @@ if (home.includes('id="packages"')) {
     assert.ok(card.includes('href="/bookexperience/?package='), `Missing booking link for ${pkg.key}`);
   }
 }
+if (packages.some(p => p.key === 'essential' && p.isVisible !== false)) {
+  for (const html of [home, await readFile(new URL('gallery/index.html', dist), 'utf8')]) {
+    const pair = html.match(/<section id="finished-rings"[^>]*>([\s\S]*?)<\/section>/)?.[1] || '';
+    assert.match(pair, /Workshop photo/);
+    assert.match(pair, /3D inspiration/);
+    assert.match(pair, /Make this ring/);
+    const model = pair.match(/href="\/studio\/client\?id=([\w-]+)"/)?.[1];
+    assert.ok(model && pair.includes('design=' + model), 'The booking and editor must open the pictured design');
+  }
+}
 for(const source of ['sawing-silver-ring-negombo.jpeg','negombo-ring-making-bench.webp','shaping-a-band-negombo.jpeg']){
   assert.ok(home.includes('<img src="/uploads/'+source+'"') && !hero.includes(source), 'Show supplied workbench images below the original carousel');
 }

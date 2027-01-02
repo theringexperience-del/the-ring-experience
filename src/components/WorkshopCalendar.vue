@@ -60,8 +60,9 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { colomboDate, addDays, displayDay, displayTime, availableTimes, groupStarts } from '../utils/visit.js'
+import { checkWorkshopCalendar } from '../utils/openings.js'
 
-const props = defineProps({ tier:String, people:String, active:Boolean })
+const props = defineProps({ tier:String, people:String, active:Boolean, requested:Object })
 const date = defineModel('date', { type:String, required:true })
 const selected = defineModel('time', { type:String, required:true })
 const emit = defineEmits(['ask'])
@@ -110,14 +111,6 @@ function move(n) {
   date.value = ''
   invalid.value = false
 }
-async function check(params, controller) {
-  const response = await fetch('/api/workshop-availability?' + new URLSearchParams(params), {
-    cache:'no-store', signal:controller.signal
-  })
-  if (!response.ok) throw new Error('Calendar unavailable')
-  return response.json()
-}
-
 // Month-level data only marks closed dates. Each time comes from a fresh day lookup.
 const months = computed(() => [...new Set(week.value.filter(d => d <= last.value).map(d => d.slice(0,7)))].join(','))
 watch([ready, months, () => props.tier, () => props.people, refresh], async ([on, visible, tier, people], _, onCleanup) => {
@@ -126,17 +119,17 @@ watch([ready, months, () => props.tier, () => props.people, refresh], async ([on
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), 6000)
   onCleanup(() => { clearTimeout(timer); abort.abort() })
-  const results = await Promise.allSettled(visible.split(',').map(month => check({ month, tier, people }, abort)))
+  const results = await Promise.allSettled(visible.split(',').map(month => checkWorkshopCalendar({ month, tier, people }, abort.signal)))
   clearTimeout(timer)
   if (abort.signal.aborted) return
   full.value = new Set(results.flatMap(r => Array.isArray(r.value?.days) ? r.value.days : [])
     .filter(d => d?.status === 'full').map(d => d.date))
 })
-watch([ready, date, () => props.tier, () => props.people, refresh], async ([on, day, tier, people], [, oldDay, oldTier, oldPeople], onCleanup) => {
+watch([ready, date, () => props.tier, () => props.people, () => props.requested, refresh], async ([on, day, tier, people, requested], [mounted, oldDay, oldTier, oldPeople, oldRequested], onCleanup) => {
   // Keep the grid in place when a guest returns from another app. Only a
   // fresh calendar response can re-enable Continue, even on overlapping retries.
   const sameVisit = day && day === oldDay && tier === oldTier && people === oldPeople
-  if (sameVisit) {
+  if (sameVisit && requested === oldRequested) {
     pendingTime.value = selected.value || pendingTime.value
   } else {
     pendingTime.value = ''
@@ -147,13 +140,17 @@ watch([ready, date, () => props.tier, () => props.people, refresh], async ([on, 
   selected.value = ''
   status.value = ''
   if (!on || !day || day < today.value || day > last.value) return
+  if (requested?.date === day && (!mounted || requested !== oldRequested)) {
+    start.value = day
+    pendingTime.value = requested.time
+  }
   status.value = 'loading'
   let current = true
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), 6500)
   onCleanup(() => { current = false; clearTimeout(timer); abort.abort() })
   try {
-    const response = await check({date:day, tier, people}, abort)
+    const response = await checkWorkshopCalendar({date:day, tier, people}, abort.signal)
     if (!current) return
     const safeTimes = availableTimes(response, day)
     if (!safeTimes) throw new Error('Incomplete schedule')
@@ -222,7 +219,7 @@ defineExpose({ recheck })
 @media(hover:hover) {
   .schedule button:enabled:hover { border-color:var(--color-action); background:#f6efe4; }
 }
-.schedule button[aria-pressed=true], .schedule button[aria-pressed=true]:hover { background:#2c493f; color:#fff; border-color:#2c493f; }
+.schedule button[aria-pressed=true], .schedule button[aria-pressed=true]:hover { background:var(--color-brown); color:#fff; border-color:var(--color-brown); }
 .schedule .hours button[aria-pressed=true] { background:#f2ede5; color:var(--color-brown); border-color:var(--color-action); font-weight:600; }
 @media(max-width:480px) {
   .days button { padding:.64rem 0; border-radius:9px; }

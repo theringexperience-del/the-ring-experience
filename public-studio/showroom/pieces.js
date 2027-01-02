@@ -43,9 +43,9 @@ const view=(p,key='angle')=>{
  return {az,elev,roll,zoom:.96}
 };
 const lights={
- velvet:{mode:'boutique',angle:.13,label:'Velvet'},
- daylight:{mode:'daylight',angle:-.22,label:'Daylight'},
- sunset:{mode:'evening',angle:.64,label:'Dusk'}
+ velvet:{mode:'softbox',angle:-.062,label:'Studio'},
+ daylight:{mode:'sunlight',angle:-.28,label:'Sunlight'},
+ sunset:{mode:'indoor',angle:.4,label:'Indoor'}
 };
 function paint(canvas,p,pose,quick=false,meshes){
  const {cfg,v}=toRing(p);
@@ -290,7 +290,7 @@ function stageHTML(){
    <button type="button" id="jwRotate">${symbol('turn')}Rotate</button>
   </div>
   <div class="jwTools">
-   <button class="jwLight" id="jwLight" aria-label="Switch lighting, Velvet" title="Switch lighting"><i></i><span>Velvet</span></button>
+   <button class="jwLight" id="jwLight" aria-label="Switch lighting, Studio" title="Switch lighting"><i></i><span>Studio</span></button>
    <div class="jwViews">${group('view',{angle:'3D',front:'Front',side:'Side'})}</div>
    <button id="jwPair" aria-pressed="false">${symbol('set')}<span>Matching set</span></button>
   </div>
@@ -472,7 +472,7 @@ function filterStyle(type,style){
  return ['lotus','leaf','moon','sun'].includes(style)?'botanical':['knot','wave','lantern','heart','compass'].includes(style)?'form':'classic'
 }
 const normalize=n=>String(n).padStart(2,'0');
-export function mountPiece(root,initial,share,book=new Map()){
+export function mountPiece(root,initial,share,book=new Map(),box=null){
  let p=initial,valid=true,history=[],forward=[],lastInput='',error='',tab='styles',row='stone',filter='all',light='velvet';
  let thumbFrame,statusTimer;
  const controller=new AbortController(),{signal}=controller;
@@ -573,6 +573,16 @@ export function mountPiece(root,initial,share,book=new Map()){
   return {move,end(event){move(event);lastInput=''},cancel(){lastInput=''}}
  }
  const viewer=stage(canvas,()=>p,signal,status,$('Spin'),adjust);
+ try{
+  const mode=sessionStorage.getItem('tre.public.lighting.v1');
+  light=Object.keys(lights).find(key=>lights[key].mode===mode)||light
+ }catch{}
+ function updateLight(){
+  const button=$('Light');
+  studio.dataset.light=light;button.querySelector('span').textContent=lights[light].label;
+  button.setAttribute('aria-label','Switch lighting, '+lights[light].label);viewer.lighting(light)
+ }
+ updateLight();
  // Keep the keyboard action in place until its click has been dispatched.
  $('Done').addEventListener('pointerdown',e=>e.preventDefault(),{signal});
 
@@ -665,7 +675,7 @@ export function mountPiece(root,initial,share,book=new Map()){
    if(selected)active=button
   }
   settingsBox.querySelector('.jwSavedNote').textContent=saved?
-   (list.length?'Your favourites stay here during this visit. Share a link to keep a design.':'Tap the heart above your design to save a version here.'):'';
+   (list.length?(box?.kept()?'Saved in this browser.':'Open Saved on the Studio home screen to keep your designs.'):'Tap the heart above your design to save a version here.'):'';
   // On a phone the thumbnails form a single swipeable strip. Rebuilding the
   // controls after a selection must not send the strip back to its start.
   if(grid.scrollWidth>grid.clientWidth){
@@ -856,8 +866,8 @@ export function mountPiece(root,initial,share,book=new Map()){
   if(b===$('Plus')||b===$('Minus'))return viewer.zoom(b===$('Plus')?1.2:1/1.2);
   if(b===$('Light')){
    const list=Object.keys(lights);light=list[(list.indexOf(light)+1)%list.length];
-   studio.dataset.light=light;b.querySelector('span').textContent=lights[light].label;
-   b.setAttribute('aria-label','Switch lighting, '+lights[light].label);viewer.lighting(light);return
+   try{sessionStorage.setItem('tre.public.lighting.v1',lights[light].mode)}catch{}
+   updateLight();return
   }
   if(b===$('Reference')){viewer.stop();window.PhotoOutline.pick(p.type);return}
   if(b===$('Expand'))return enter();
@@ -897,14 +907,15 @@ export function mountPiece(root,initial,share,book=new Map()){
   }
   if(b===$('Pin')){
    const token=hashFor(p);
-   if(book.has(token))book.delete(token);
+   if(box){if(!box.togglePiece(p))return}
+   else if(book.has(token))book.delete(token);
    else{
     if(book.size>=32){status('Favourites full. Remove one to save this version.');return}
     book.set(token,p)
    }
    if(tab==='styles')paintStyles();
    refresh(false);
-   status(book.has(token)?'Saved to favourites for this visit.':'Removed from favourites.');return
+   status(book.has(token)?(box?.kept()?'Saved on this device.':'Saved to favourites for this visit.'):'Removed from favourites.');return
   }
   if(b===$('Weight')||b===$('Share')||b===$('Image')||b===$('Save')){viewer.stop();viewer.render()}
   if(b===$('Weight')){updateWeight();$('Breakdown').showModal();return}

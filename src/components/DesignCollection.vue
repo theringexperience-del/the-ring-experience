@@ -61,10 +61,10 @@
         </div>
         <div class="design-actions">
           <a :href="studioModel(selected)" class="ui-button ui-button-solid" target="_blank" rel="noopener noreferrer">
-            Open in 3D
+            Edit in 3D
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
           </a>
-          <RouterLink :to="bookingLink(active, selected, makers)" class="ui-button ui-button-outline">Enquire about this ring</RouterLink>
+          <RouterLink :to="bookingLink(active, selected, makers)" class="ui-button ui-button-outline">Make this ring</RouterLink>
         </div>
         <p class="design-check">{{ active.summary }} Your jeweller will confirm the design, stone availability and any extra costs.</p>
         <RouterLink v-if="gallery" :to="'/ouroffers/?tier=' + active.key + '#compare'" class="atelier-text-link">Compare workshop packages →</RouterLink>

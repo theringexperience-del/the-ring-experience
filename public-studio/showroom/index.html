@@ -29,7 +29,7 @@
 </div></header>
 <dialog id="studioMenu" aria-labelledby="menuTitle">
  <div><h2 id="menuTitle">Design Studio</h2><button id="dismissMenu" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
- <div id="moreLinks"><a href="/studio/client">Guided editor</a><a href="/studio/designer">Advanced editor</a><a href="/studio/client?ideas=1">Describe your ring</a><button id="switchLight">Switch lighting</button></div>
+ <div id="moreLinks"><a href="/studio/client">Guided editor</a><a href="/studio/designer">Advanced editor</a><a href="/studio/client?ideas=1">Describe your ring</a></div>
 </dialog>
 <dialog id="studioShare" aria-labelledby="shareTitle">
  <button aria-label="Close" id="closeShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
@@ -55,7 +55,7 @@
 <section class="workspace"><div class="stage">
 <div class="floor"></div>
 <div id="turn" role="group" aria-label="Rotate design using the arrow keys or drag" tabindex="0"><canvas id="feature"></canvas><img id="beauty" src="/studio/luxe/lagoon.webp" decoding="async" fetchpriority="high" alt="Lagoon in 18K yellow gold with an oval blue sapphire and two accents" draggable="false"></div>
-<div class="topstage"><div class="index" id="featureCount">01 <span>/ 110</span></div><button class="round" aria-label="Full screen view" data-action="expand"><i data-i="expand"></i></button></div>
+<div class="topstage"><div class="index" id="featureCount">01 <span>/ 110</span></div><button id="switchLight" type="button" data-action="light" aria-label="Showroom lighting" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Studio</span></button><button class="round" aria-label="Full screen view" data-action="expand"><i data-i="expand"></i></button></div>
 <div class="gesture"><i data-i="orbit"></i> Drag to rotate</div><button id="reset" class="navbtn" aria-label="Reset angle" data-action="reset" hidden><i data-i="reset"></i></button>
 <button id="zoomed" class="round" data-action="expand" hidden aria-label="Close full screen"><i data-i="close"></i></button></div>
 <section id="detail" aria-label="Customise">

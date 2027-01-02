@@ -1,6 +1,6 @@
 import '../designer/gpu.js';
 import {pieces,defaultPiece,stones as gems,fields,toRing} from './piece-model.js';
-import {scene,hashFor,resolvePiece,checkDesign} from './sets.js';
+import {hashFor,checkDesign} from './sets.js';
 import {pieceMeshes} from './piece-mesh.js';
 
 const categories={ring:'Rings',bangle:'Bracelets',earrings:'Earrings',nose:'Nose studs',pendant:'Pendants'};
@@ -46,7 +46,35 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
  }),...shelf()};
  const orig=()=>rows[current.type][current.index];
  const memory=viewState.resume;
- let current={...(memory||rows.ring[0])},undo,edit=false,daylight=!!viewState.daylight;
+ let current={...(memory||rows.ring[0])},undo,edit=false;
+ const lights=window.ringLights,lightKey='tre.public.lighting.v1';
+ let light=lights[0];
+ try{light=lights.find(l=>l.mode===sessionStorage.getItem(lightKey))||light}catch{}
+ const chooser=document.createElement('dialog');
+ chooser.className='lxLights';
+ chooser.setAttribute('aria-label','Showroom lighting');
+ chooser.innerHTML='<div><h2>Showroom lighting</h2><button type="button" aria-label="Close lighting">×</button></div><p>See the same design in a different light.</p>';
+ chooser.querySelector('button').onclick=()=>chooser.close();
+ chooser.onclick=e=>{if(e.target===chooser)chooser.close()};
+ inStudio.append(chooser);
+ function showLight(){
+  $('switchLight').querySelector('span').textContent=light.name;
+  $('switchLight').setAttribute('aria-label','Showroom lighting, '+light.name);
+  stage.parentElement.dataset.light=light.mode;
+  for(const b of chooser.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===light.mode))
+ }
+ for(const item of lights){
+  const b=document.createElement('button');
+  b.type='button';b.dataset.mode=item.mode;b.textContent=item.name;
+  b.onclick=()=>{
+   light=item;
+   try{sessionStorage.setItem(lightKey,item.mode)}catch{}
+   showLight();chooser.close();schedule()
+  };
+  chooser.append(b)
+ }
+ showLight();
+ function pickLight(){chooser.showModal();chooser.querySelector('[aria-pressed=true]').focus()}
  let frame=0,timer,post,orbit={},drag,yaw=0,pitch=0,activeAsset='',lastKey='',photoKey='',model;
  let panels=0;
  const device=matchMedia('(max-width:760px)'),motion=device.matches?window.ringMotion(820,600):window.ringMotion(1060,790);
@@ -98,22 +126,9 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
    if(!token)return inform('Check the dimensions in the full editor.');
    add=!favourites.has(token);
    if(add&&favourites.size>=32)return inform('Remove one saved piece to make room.');
-   if(add)favourites.set(token,p);else favourites.delete(token)
+   if(!box.togglePiece(p))return
   }
-  updateHeart();inform(add?'Saved for this visit':'Removed from saved designs')
- }
- function openSaved(){
-  if(!favourites.size)return box.open();
-  const dlg=document.createElement('dialog');
-  dlg.className='lxSaved';dlg.innerHTML='<form method="dialog"><button aria-label="Close">×</button><h2>Saved designs</h2></form>';
-  const link=document.createElement('button');link.textContent='My Jewellery Box · '+box.size()+' rings';
-  link.onclick=()=>{dlg.close();box.open()};dlg.append(link);
-  for(const [key,p] of favourites){
-   const a=document.createElement('a');a.href='#'+key;
-   a.textContent=pieces[p.type].styles[p.style]+' · '+categories[p.type]+' · '+metals[p.metal];
-   a.onclick=()=>dlg.close();dlg.append(a)
-  }
-  dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal()
+  updateHeart();inform(add?(box.kept()?'Saved on this device':'Saved for this visit'):'Removed from saved designs')
  }
  function draw(quick=false){
   clearTimeout(post);
@@ -131,7 +146,7 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
   }
   // A Cycles render of this exact mesh covers initial paint only at its
   // matching material and pose. Every movement and edit uses real geometry.
-  const artName=r&&!yaw&&!pitch&&!daylight&&orig().width===c.width&&orig().stone===c.stone&&art[c.item.id]?.[c.metal];
+  const artName=r&&!yaw&&!pitch&&light.mode==='softbox'&&orig().width===c.width&&orig().stone===c.stone&&art[c.item.id]?.[c.metal];
   $('reset').hidden=!(yaw||pitch);
   if(artName){
    if(activeAsset!==artName){
@@ -146,7 +161,6 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
   }else activeAsset='';
   shot.hidden=true;canvas.style.visibility='visible';
   const [az,el,roll]=r?[.30,.55,-.2]:c.type==='bangle'?[.21,.54,-.13]:c.type==='pendant'?[.18,.105,-.022]:c.type==='nose'?[.76,.39,-.14]:c.p.style==='hoop'?[.44,.09,0]:c.p.style==='stud'?[.28,.09,0]:[.155,.08,.003];
-  const light=daylight?{mode:'daylight',angle:-.28}:{mode:'softbox',angle:-.062};
   const pose={az:az+yaw,elev:clamp(el+pitch,-1.56,1.56),roll,zoom:1,light};
   const ratio=ch/cw;
   if(r&&quick&&window.studioGPU?.draw(canvas,model,pose,orbit,cw,ratio)){
@@ -240,7 +254,7 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
   cancel:()=>choose(undo||current),revert:()=>{current={...orig()};reset();refresh()},
   done:()=>{edit=false;refresh()},detail:()=>open('client'),
   describe:()=>current.type==='ring'?location.assign(editor('client',{ideas:1})):open('designer'),
-  saved:openSaved,design:()=>{edit=false;refresh()},
+  saved:()=>box.open(),light:pickLight,design:()=>{edit=false;refresh()},
   contact:()=>open(website?'commission':'designer'),book:()=>open(website?'book':'plan'),
   collection:()=>{location.hash='collection'}
  };
@@ -264,8 +278,7 @@ export function mountAtelier({root,box,viewState,featured,workspace,menu,editor,
  };
  refresh();
  return {surprise,updateHeart,advanced:()=>open('designer'),restart:()=>choose(orig()),
-  lightLabel:()=>daylight?'Use studio lighting':'Use daylight',
-  light(){daylight=!daylight;viewState.daylight=daylight;schedule()},
+  lightLabel:()=>light.name,light:pickLight,
   dispose(){signal.abort();cancelAnimationFrame(frame);clearTimeout(timer);clearTimeout(post);layout.disconnect();shot.onload=shot.onerror=null}
  }
 }

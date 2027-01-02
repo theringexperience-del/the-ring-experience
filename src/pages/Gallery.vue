@@ -7,6 +7,7 @@
         <p>See how a ring takes shape, from a first sketch to the final polish.</p>
         <a href="#ring-designs" class="atelier-text-link">Browse ring designs ↓</a>
       </header>
+      <WorkshopResults :packages="packages" />
       <section aria-label="Photographs of the workshop" class="photo-grid">
         <button v-for="(shot, n) in bench" :key="shot.image" type="button" :aria-label="'Enlarge ' + shot.caption" @click="openPhoto(n)">
           <img :src="shot.image" :alt="shot.caption" :loading="n < 4 ? 'eager' : 'lazy'" decoding="async" width="640" height="720">
@@ -52,6 +53,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import WorkshopResults from '../components/WorkshopResults.vue'
 import DesignCollection from '../components/DesignCollection.vue'
 import SocialSection from '../components/SocialSection.vue'
 import { currentWorkshopPackages } from '../content/workshopPackages.js'

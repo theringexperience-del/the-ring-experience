@@ -34,21 +34,29 @@ function sevenEvolve(){
 }
 function sevenLight(){
  const {mode,angle}=StudioDisplay.getLight();
- show(title('Studio lighting')+'<div class="sevenStage"><canvas id="sevenLit" aria-label="Rotate the ring to inspect reflections"></canvas></div>'+
- '<div class="sevenSwitch">'+['Daylight','Boutique','Evening'].map(k=>'<button data-source="'+k.toLowerCase()+'">'+k+'</button>').join('')+'</div>'+
- '<label>Light direction <output id="sevenDegree"></output><input type="range" id="sevenSun" aria-label="Light direction" min="0" max="360" value="'+Math.round(angle*180/Math.PI)+'"></label>'+
+ const sources=window.ringLights;
+ const degrees=rad=>Math.round(Math.atan2(Math.sin(rad),Math.cos(rad))*180/Math.PI);
+ show(title('View in different light')+'<div class="sevenStage"><canvas id="sevenLit" aria-label="Rotate the ring to inspect reflections"></canvas></div>'+
+ '<div class="sevenSwitch lightScenes" role="group" aria-label="Lighting">'+sources.map(({mode,name})=>'<button type="button" data-source="'+mode+'">'+name+'</button>').join('')+'</div>'+
+ '<label>Light direction <output id="sevenDegree" for="sevenSun"></output><input type="range" id="sevenSun" aria-label="Light direction" min="-180" max="180"></label>'+
  '<button class="primary edWide" data-do="close">Back to design</button>','vDialog');
- const t=$('sevenLit'),ctrl=StudioDisplay.rotate(t,{cfg:c,v:currentHead()},{...stage.angle,zoom:1});
+ const ctrl=StudioDisplay.rotate($('sevenLit'),{cfg:c,v:currentHead()},{...stage.angle,zoom:1});
  const slider=$('sevenSun'),buttons=[...modal.querySelectorAll('[data-source]')];
  let source=mode;
- function change(){
+ function update(value){
   for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.source===source);
-  document.body.dataset.light=source;
-  $('sevenDegree').textContent=slider.value+'°';
-  StudioDisplay.setLight(source,slider.value*Math.PI/180)
+  slider.value=value;
+  $('sevenDegree').textContent=value+'°';
+  slider.setAttribute('aria-valuetext',value+' degrees')
  }
- for(const b of buttons)b.onclick=()=>{source=b.dataset.source;change()};
- slider.oninput=change;change();disposeGuide=()=>ctrl.dispose()
+ for(const b of buttons)b.onclick=()=>{
+  const option=sources.find(o=>o.mode===b.dataset.source);
+  source=option.mode;
+  update(degrees(option.angle));
+  StudioDisplay.setLight(source,option.angle)
+ };
+ slider.oninput=()=>{update(slider.value);StudioDisplay.setLight(source,+slider.value*Math.PI/180)};
+ update(degrees(angle));disposeGuide=()=>ctrl.dispose()
 }
 async function sevenPortrait(){
  const ctrl=StudioDisplay.controller($('workRing'));
@@ -110,7 +118,9 @@ function sevenLens(x,y){
 }
 function sevenGestures(){
  const t=$('workRing'),tools=document.querySelector('.workTools');
- if(guided)tools.insertAdjacentHTML('afterbegin','<button class="sevenLight" aria-label="Studio lighting" data-ed="light"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button><button class="sevenLight" data-ed="lens" aria-label="Magnifying loupe"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></button>');
+ const lightButton='<button class="sevenLight" type="button" aria-label="Studio lighting" title="Lighting" data-ed="light"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>';
+ if(guided)tools.insertAdjacentHTML('afterbegin',lightButton+'<button class="sevenLight" data-ed="lens" aria-label="Magnifying loupe"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></button>');
+ else $('homeView').insertAdjacentHTML('beforebegin',lightButton);
  if(guided)tools.querySelector('span').insertAdjacentHTML('afterend','<button type="button" data-ed="arrange" id="sevenMove" hidden>Place stones</button>');
  const touches=new Set();
  let start,hold,wait,last,compare;

@@ -18,7 +18,8 @@ dialog.olDialog[open]{display:flex;flex-direction:column}
 .olTitle button:last-child{font-size:26px;line-height:1;border:1px solid var(--olLine);border-radius:50%;width:41px}
 .olMain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(345px,1fr);grid-template-rows:100%;gap:clamp(18px,2.5vw,38px);padding:6px 26px 24px 18px}
 .olStage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 46% 42%,#fffdf8,#fcf9f3 47%,#f4eadc);padding:16px 12px;--olLine:#d6c4ac;color:var(--olText);user-select:none}
-.olStage[data-light=daylight]{background:radial-gradient(ellipse at center,#fff,#ede6db 80%);color:#393126;--olLine:#35271040}
+.olStage[data-light=indoor]{background:radial-gradient(ellipse at center,#fffaf1,#ead7c1 95%)}
+.olStage[data-light=sunlight]{background:radial-gradient(ellipse at center,#fff,#ede6db 80%);color:#393126;--olLine:#35271040}
 .olStage :is(.olModes,.olViews){display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;font-size:13px}
 .olStage button{border-radius:30px;min-height:38px;padding:8px 15px;min-width:38px}
 .olStage button[aria-pressed=true],.olStage [data-act=done]{background:var(--olAccent);color:var(--olPaper);border-color:var(--olAccent)}
